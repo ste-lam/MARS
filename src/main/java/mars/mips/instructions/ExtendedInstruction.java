@@ -99,19 +99,6 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
        public ExtendedInstruction(String example, String translation) {
          this(example, translation, "");
       }  
-    
-    /**
-     * Get length in bytes that this extended instruction requires in its 
-     * binary form. The answer depends on how many basic instructions it 
-     * expands to.  This may vary, if expansion includes a nop, depending on
-     * whether or not delayed branches are enabled. Each requires 4 bytes.
-     * @return int length in bytes of corresponding binary instruction(s).
-     */
-   
-       public int getInstructionLength() {
-         return getInstructionLength(translationStrings);
-      }
-
    
     /**
      * Get List of Strings that represent list of templates for
@@ -122,23 +109,6 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
        public List<String> getBasicIntructionTemplateList() {
          return translationStrings;
       }
-   
-    /**
-     * Get length in bytes that this extended instruction requires in its 
-     * binary form if it includes an alternative expansion for compact 
-     * memory (16 bit addressing) configuration. The answer depends on 
-     * how many basic instructions it expands to.  This may vary, if 
-     * expansion includes a nop, depending on whether or not delayed 
-     * branches are enabled. Each requires 4 bytes.
-     * @return int length in bytes of corresponding binary instruction(s).
-     * Returns 0 if an alternative expansion is not defined for this
-     * instruction.
-     */
-     
-       public int getCompactInstructionLength() {
-         return getInstructionLength(compactTranslationStrings);
-      }
-   
    
      /**
       * Determine whether or not this pseudo-instruction has a second
@@ -627,31 +597,4 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
          }		
          return translationList;
       }
-      
-   	
-   	   
-    /*
-     * Get length in bytes that this extended instruction requires in its 
-     * binary form. The answer depends on how many basic instructions it 
-     * expands to.  This may vary, if expansion includes a nop, depending on
-     * whether or not delayed branches are enabled. Each requires 4 bytes.
-     * Returns length in bytes of corresponding binary instruction(s).
-     * Returns 0 if the List is null or empty.
-     */   
-       private int getInstructionLength(List<String> translationList) {
-         if (translationList == null || translationList.size() == 0) {
-            return 0;
-         }
-       // If instruction template is DBNOP, that means generate a "nop" instruction but only
-       // if Delayed branching is enabled.  Otherwise generate nothing.  If generating nothing,
-       // then don't count the nop in the instruction length.   DPS 23-Jan-2008
-         int instructionCount = 0;
-         for (String entry: translationList) {
-            if (entry.indexOf("DBNOP")>=0 && !Globals.getSettings().getDelayedBranchingEnabled()) 
-               continue;
-            instructionCount++;
-         }
-         return 4 * instructionCount;
-      }
-      
    }
