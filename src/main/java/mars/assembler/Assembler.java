@@ -16,6 +16,8 @@
    import mars.util.Binary;
    import mars.util.SystemIO;
 
+   import static mars.mips.instructions.Instruction.INSTRUCTION_LENGTH;
+
 /*
  Copyright (c) 2003-2012,  Pete Sanderson and Kenneth Vollmar
 
@@ -236,7 +238,7 @@
                this.parseLine(parsedList, tokenList.get(i),
                   sourceLineList.get(i).getSource(), 
                   sourceLineList.get(i).getLineNumber(), 
-                  extendedAssemblerEnabled);
+                  extendedAssemblerEnabled, false);
             }
             if (inMacroSegment) {
                errors.add(new ErrorMessage(fileCurrentlyBeingAssembled,
@@ -314,55 +316,24 @@
                   TokenList theTokenList = pass2Tokenizer.tokenizeLine(sourceLine,
                      basicAssembly, errors, false);
                
-               // ////////////////////////////////////////////////////////////////////////////
-               // If we are using compact memory config and there is a compact expansion, use it
-                  List<String> templateList;
-                  if (compactTranslationCanBeApplied(statement)) {
-                     templateList = inst.getCompactBasicIntructionTemplateList();
-                  } 
-                  else {
-                     templateList = inst.getBasicIntructionTemplateList();
-                  }
-               
                // subsequent ProgramStatement constructor needs the correct text segment address.
                   textAddress.set(statement.getAddress());
-               // Will generate one basic instruction for each template in the list.
-                  for (int instrNumber = 0; instrNumber < templateList.size(); instrNumber++) {
-                     String instruction = ExtendedInstruction.makeTemplateSubstitutions(
-                        this.fileCurrentlyBeingAssembled,
-                        templateList.get(instrNumber), theTokenList);
-                  // 23 Jan 2008 by DPS. Template substitution may result in no instruction.
-                  // If this is the case, skip remainder of loop iteration. This should only
-                  // happen if template substitution was for "nop" instruction but delayed branching
-                  // is disabled so the "nop" is not generated.
-                     if (instruction == null || instruction == "") {
-                        continue;
-                     }
-                  
-                  // All substitutions have been made so we have generated
-                  // a valid basic instruction!
+                  List<ProgramStatement> pseudoStatements = parsePseudoInstruction(statement.getSource(), sourceLine, inst, theTokenList, errors);
+                  if (errors.errorsOccurred()) {
+                     throw new ProcessingException(errors);
+                  }
+                  for (ProgramStatement pseudoStatement : pseudoStatements) {
+                     // All substitutions have been made so we have generated
+                     // a valid basic instruction!
                      if (Globals.debug)
-                        System.out.println("PSEUDO generated: " + instruction);
-                  // For generated instruction: tokenize, build program
-                  // statement, add to list.
-                     TokenList newTokenList = pass2Tokenizer.tokenizeLine(sourceLine,
-                        instruction, errors,false);
-                     List<Instruction> instrMatches = this.matchInstruction(newTokenList.get(0));
-                     if (instrMatches == null || instrMatches.isEmpty()) 
-                        continue;
-                     Instruction instr = OperandFormat.bestOperandMatch(newTokenList, instrMatches, true);
-                     if (instr == null) {
-                        OperandFormat.tokenOperandMatch(newTokenList, instrMatches.get(0), true, errors);
-                        continue;
+                        System.out.println("PSEUDO generated: " + pseudoStatement.getInstruction());
+                     
+                     pseudoStatement.buildBasicStatementFromBasicInstruction(errors);
+                     if (errors.errorsOccurred()) {
+                        throw new ProcessingException(errors);
                      }
-                  // Only first generated instruction is linked to original source
-                     ProgramStatement ps = new ProgramStatement(
-                        this.fileCurrentlyBeingAssembled,
-                        (instrNumber == 0) ? statement.getSource() : "", newTokenList,
-                        newTokenList, instr, textAddress.get(), statement.getSourceLine());
-                     textAddress.increment(Instruction.INSTRUCTION_LENGTH);
-                     ps.buildBasicStatementFromBasicInstruction(errors);
-                     this.machineList.add(ps);
+                     assert pseudoStatement.getInstruction() instanceof BasicInstruction;
+                     this.machineList.add(pseudoStatement);
                   } // end of FOR loop, repeated for each template in list.
                } // end of ELSE part for extended instruction.
               	
@@ -435,16 +406,17 @@
     * of tokens, but original source is also provided. It also carries out
     * directives, which includes initializing the data segment. This method is
     * invoked in the assembler first pass.
-    * 
+    *
     * @param statements List of ProgramStatements because parsing a macro expansion
     *                   request will return a list of ProgramStatements expanded
     * @param tokenList
     * @param source
     * @param sourceLineNumber
     * @param extendedAssemblerEnabled
+    * @param allowRawAddressing
     */
       private void parseLine(List<ProgramStatement> statements, TokenList tokenList, String source,
-       	int sourceLineNumber, boolean extendedAssemblerEnabled) {
+       	int sourceLineNumber, boolean extendedAssemblerEnabled, boolean allowRawAddressing) {
       
          TokenList tokens = this.stripComment(tokenList);
       
@@ -520,7 +492,7 @@
                
                   // recursively parse lines of expanded macro
                   parseLine(statements, tokenList2, "<" + (i-macro.getFromLine()+macro.getOriginalFromLine()) + "> "
-                     + substituted.trim(), sourceLineNumber, extendedAssemblerEnabled);
+                     + substituted.trim(), sourceLineNumber, extendedAssemblerEnabled, allowRawAddressing);
                }
                macroPool.popFromCallStack();
             }
@@ -573,11 +545,11 @@
             if (instrMatches == null || instrMatches.isEmpty())
                return;
          // OK, we've got an operator match, let's check the operands.
-            Instruction inst = OperandFormat.bestOperandMatch(tokens, instrMatches, false);
+            Instruction inst = OperandFormat.bestOperandMatch(tokens, instrMatches, allowRawAddressing);
             final boolean matched = inst != null;
             if (! matched) {
                inst = instrMatches.get(0);
-               OperandFormat.tokenOperandMatch(tokens, inst, false, errors);
+               OperandFormat.tokenOperandMatch(tokens, inst, allowRawAddressing, errors);
             }
          // Here's the place to flag use of extended (pseudo) instructions
          // when setting disabled.
@@ -588,37 +560,49 @@
             }
             
             if (matched) {
-               ProgramStatement programStatement = new ProgramStatement(this.fileCurrentlyBeingAssembled, source,
-                  tokenList, tokens, inst, textAddress.get(), sourceLineNumber);
-            // instruction length is 4 for all basic instruction, varies for extended instruction
-            // Modified to permit use of compact expansion if address fits
-            // in 15 bits. DPS 4-Aug-2009
-               int instLength = inst.getInstructionLength();
-               if (compactTranslationCanBeApplied(programStatement)) {
-                  instLength = ((ExtendedInstruction) inst).getCompactInstructionLength();
-               }
-               textAddress.increment(instLength);
-               statements.add(programStatement);
+                ProgramStatement programStatement = new ProgramStatement(this.fileCurrentlyBeingAssembled, source,
+                        tokenList, tokens, inst, textAddress.get(), sourceLineNumber);
+                
+                if (inst instanceof ExtendedInstruction) {
+                    // dry run calculates textAddresses
+                   parsePseudoInstruction(source, sourceLineNumber, (ExtendedInstruction) inst, tokens, new ErrorList());
+                } 
+                else {
+                   textAddress.increment(INSTRUCTION_LENGTH);
+                }
+                
+                statements.add(programStatement);
             }
          }
          
       } // parseLine()
+
+   private List<ProgramStatement> parsePseudoInstruction(String source, int sourceLineNumber, ExtendedInstruction extendedInstruction, TokenList tokens, ErrorList errorList) {
+      ArrayList<ProgramStatement> ret = new ArrayList<>();
+
+      boolean first = true;
+      for (String template : extendedInstruction.getInstructionTemplateList()) {
+         String instruction = ExtendedInstruction.makeTemplateSubstitutions(
+                 this.fileCurrentlyBeingAssembled, template, tokens);
+         // 23 Jan 2008 by DPS. Template substitution may result in no instruction.
+         // If this is the case, skip remainder of loop iteration. This should only
+         // happen if template substitution was for "nop" instruction but delayed branching
+         // is disabled so the "nop" is not generated.
+         if (instruction == null || instruction.isEmpty()) {
+            continue;
+         }
+
+         TokenList newTokenList = new Tokenizer().tokenizeLine(sourceLineNumber, instruction, errorList, false);
+         parseLine(ret, newTokenList, first ? source : "", sourceLineNumber, false, true);
+
+         first = false;
+      }
+      return ret;
+   }
    
       private void detectLabels(TokenList tokens, Macro current) {
          if (tokenListBeginsWithLabel(tokens))
             current.addLabel(tokens.get(0).getValue());
-      }
-   
-   // Determine whether or not a compact (16-bit) translation from
-   // pseudo-instruction to basic instruction can be applied. If
-   // the argument is a basic instruction, obviously not. If an
-   // extended instruction, we have to be operating under a 16-bit
-   // memory model and the instruction has to have defined an
-   // alternate compact translation.
-      private boolean compactTranslationCanBeApplied(ProgramStatement statement) {
-         return (statement.getInstruction() instanceof ExtendedInstruction
-            && Globals.memory.usingCompactMemoryConfiguration() && ((ExtendedInstruction) statement
-            	.getInstruction()).hasCompactTranslation());
       }
    
    // //////////////////////////////////////////////////////////////////////////////////
