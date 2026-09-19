@@ -401,7 +401,7 @@
       // Such occurances will be flagged as errors.
       // Yes, I would not have to sort here if I used SortedSet rather than ArrayList
       // but in case of duplicate I like having both statements handy for error message.
-         this.machineList.sort(new ProgramStatementComparator());
+         machineList.sort(Comparator.comparing(ProgramStatement::getAddress, Integer::compareUnsigned));
          catchDuplicateAddresses(this.machineList, errors);
          if (errors.errorsOccurred() || errors.warningsOccurred() && warningsAreErrors) {
             throw new ProcessingException(errors);
@@ -1402,22 +1402,6 @@
             fileCurrentlyBeingAssembled.getLocalSymbolTable().fixSymbolTableAddress(address,
                alignedAddress);
             return alignedAddress;
-         }
-      }
-   
-   // ///////////////////////////////////////////////////////////////////////////////////
-   // Private class used as Comparator to sort the final List of
-   // ProgramStatements.
-   // Sorting is based on unsigned integer value of
-   // ProgramStatement.getAddress()
-      private static class ProgramStatementComparator implements Comparator<ProgramStatement> {
-      // Will be used to sort the collection. Unsigned int compare, because
-      // all kernel 32-bit
-      // addresses have 1 in high order bit, which makes the int negative.
-      // "Unsigned" compare
-      // is needed when signs of the two operands differ.
-         public int compare(ProgramStatement obj1, ProgramStatement obj2) {
-            return Integer.compareUnsigned(obj1.getAddress(), obj2.getAddress());
          }
       }
    
