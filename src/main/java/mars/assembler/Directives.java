@@ -83,7 +83,17 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
          this.description = description;
          directiveList.add(this);
       }
-   
+
+    public boolean matches(String str) {
+        return descriptor.equalsIgnoreCase(str);
+    }
+
+    public boolean matchesPrefix(String str) {
+        return str != null 
+            && str.length() <= descriptor.length()
+            && descriptor.regionMatches(true, 0, str, 0, str.length());
+    }
+    
    /**
     * Find Directive object, if any, which matches the given String.
     * 
@@ -93,7 +103,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     
        public static Directives matchDirective(String str) {
          for (Directives match: directiveList) {
-            if (str.equalsIgnoreCase(match.descriptor)) {
+            if (match.matches(str)) {
                return match;
             }
          }
@@ -112,7 +122,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
        public static List<Directives> prefixMatchDirectives(String str) {
          List<Directives> matches = null;
          for (Directives d: directiveList) {
-            if (d.descriptor.toLowerCase().startsWith(str.toLowerCase())) {
+            if (d.matchesPrefix(str)) {
                if (matches == null) {
                   matches = new ArrayList<>();
                }
