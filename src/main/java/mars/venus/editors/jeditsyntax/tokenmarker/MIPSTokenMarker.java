@@ -383,7 +383,7 @@
    	// if no matches.
        private List<PopupHelpItem> getTextFromDirectiveMatch(String tokenText, boolean exact) {
          List<PopupHelpItem> matches = null;
-         List<Directives> directiveMatches = null;
+         List<Directives> directiveMatches = Collections.emptyList();
          if (exact) {
             Directives dir = Directives.matchDirective(tokenText);
             if (dir != null) {
@@ -474,7 +474,7 @@
                cKeywords.add( i.getName(), Token.KEYWORD1 );
             }
          	// add assembler directives
-            for (Directives d: Directives.getDirectiveList()) {
+            for (Directives d: Directives.values()) {
                cKeywords.add( d.getName(), Token.KEYWORD2 );
             }
          	// add integer register file

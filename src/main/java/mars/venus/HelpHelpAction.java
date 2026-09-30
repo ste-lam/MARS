@@ -286,7 +286,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
        private JScrollPane createMipsDirectivesHelpPane() {
          Vector<String> exampleList = new Vector<>();
          String blanks = "            ";  // 12 blanks
-         for (Directives direct: Directives.getDirectiveList()) {
+         for (Directives direct: Directives.values()) {
             exampleList.add(direct.toString()
                             + blanks.substring(0,Math.max(0,blanks.length()-direct.toString().length()))
                      			  + direct.getDescription());
