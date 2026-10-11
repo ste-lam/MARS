@@ -149,7 +149,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                   {
                      int[] operands = statement.getOperands();
                      int add1 = RegisterFile.getValue(operands[1]);
-                     int add2 = operands[2] << 16 >> 16;
+                     int add2 = signExtend16(operands[2]);
                      int sum = add1 + add2;
                   // overflow on A+B detected when A and B have same sign and A+B has other sign.
                      if ((add1 >= 0 && add2 >= 0 && sum < 0)
@@ -203,7 +203,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                      int[] operands = statement.getOperands();
                      RegisterFile.updateRegister(operands[0],
                         RegisterFile.getValue(operands[1])
-                        + (operands[2] << 16 >> 16));
+                        + signExtend16(operands[2]));
                   }
                }));
          instructionList.add(
@@ -489,7 +489,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                   // ANDing with 0x0000FFFF zero-extends the immediate (high 16 bits always 0).
                      RegisterFile.updateRegister(operands[0],
                         RegisterFile.getValue(operands[1])
-                        & (operands[2] & 0x0000FFFF));
+                        & zeroExtend16(operands[2]));
                   }
                }));
          instructionList.add(
@@ -505,7 +505,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                   // ANDing with 0x0000FFFF zero-extends the immediate (high 16 bits always 0).
                      RegisterFile.updateRegister(operands[0],
                         RegisterFile.getValue(operands[1])
-                        | (operands[2] & 0x0000FFFF));
+                        | zeroExtend16(operands[2]));
                   }
                }));
          instructionList.add(
@@ -551,7 +551,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                   // ANDing with 0x0000FFFF zero-extends the immediate (high 16 bits always 0).
                      RegisterFile.updateRegister(operands[0],
                         RegisterFile.getValue(operands[1])
-                        ^ (operands[2] & 0x0000FFFF));
+                        ^ zeroExtend16(operands[2]));
                   }
                }));					
          instructionList.add(
@@ -660,7 +660,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                      {
                         RegisterFile.updateRegister(operands[0],
                             Globals.memory.getWord(
-                            RegisterFile.getValue(operands[2]) + (operands[1] << 16 >> 16)));
+                            RegisterFile.getValue(operands[2]) + signExtend16(operands[1])));
                      } 
                          catch (AddressErrorException e)
                         {
@@ -690,7 +690,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                      {
                         RegisterFile.updateRegister(operands[0],
                             Globals.memory.getWord(
-                            RegisterFile.getValue(operands[2]) + (operands[1] << 16 >> 16)));
+                            RegisterFile.getValue(operands[2]) + signExtend16(operands[1])));
                      } 
                          catch (AddressErrorException e)
                         {
@@ -710,7 +710,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                      int[] operands = statement.getOperands();
                      try
                      {
-                        int address = RegisterFile.getValue(operands[2]) + (operands[1] << 16 >> 16);
+                        int address = RegisterFile.getValue(operands[2]) + signExtend16(operands[1]);
                         int result = RegisterFile.getValue(operands[0]);
                         for (int i=0; i<=(address & 3); i++) {
                            result = Binary.setByte(result,3-i,Globals.memory.getByte(address-i));
@@ -735,7 +735,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                      int[] operands = statement.getOperands();
                      try
                      {
-                        int address = RegisterFile.getValue(operands[2]) + (operands[1] << 16 >> 16);
+                        int address = RegisterFile.getValue(operands[2]) + signExtend16(operands[1]);
                         int result = RegisterFile.getValue(operands[0]);
                         for (int i=0; i<=3-(address & 3); i++) {
                            result = Binary.setByte(result,i,Globals.memory.getByte(address+i));
@@ -761,7 +761,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                      try
                      {
                         Globals.memory.setWord(
-                            RegisterFile.getValue(operands[2]) + (operands[1] << 16 >> 16),
+                            RegisterFile.getValue(operands[2]) + signExtend16(operands[1]),
                             RegisterFile.getValue(operands[0]));
                      } 
                          catch (AddressErrorException e)
@@ -785,7 +785,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                      try
                      {
                         Globals.memory.setWord(
-                            RegisterFile.getValue(operands[2]) + (operands[1] << 16 >> 16),
+                            RegisterFile.getValue(operands[2]) + signExtend16(operands[1]),
                             RegisterFile.getValue(operands[0]));
                      } 
                          catch (AddressErrorException e)
@@ -807,7 +807,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                      int[] operands = statement.getOperands();
                      try
                      {
-                        int address = RegisterFile.getValue(operands[2]) + (operands[1] << 16 >> 16);
+                        int address = RegisterFile.getValue(operands[2]) + signExtend16(operands[1]);
                         int source = RegisterFile.getValue(operands[0]);
                         for (int i=0; i<=(address & 3); i++) {
                            Globals.memory.setByte(address-i,Binary.getByte(source,3-i));
@@ -831,7 +831,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                      int[] operands = statement.getOperands();
                      try
                      {
-                        int address = RegisterFile.getValue(operands[2]) + (operands[1] << 16 >> 16);
+                        int address = RegisterFile.getValue(operands[2]) + signExtend16(operands[1]);
                         int source = RegisterFile.getValue(operands[0]);
                         for (int i=0; i<=3-(address & 3); i++) {
                            Globals.memory.setByte(address+i,Binary.getByte(source,i));
@@ -1081,7 +1081,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                   // 16 bit immediate value in operands[2] is sign-extended
                      RegisterFile.updateRegister(operands[0],
                         (RegisterFile.getValue(operands[1])
-                        < (operands[2] << 16 >> 16))
+                        < signExtend16(operands[2]))
                                 ? 1
                                 : 0);
                   }
@@ -1098,7 +1098,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                      int[] operands = statement.getOperands();
                      int first = RegisterFile.getValue(operands[1]);
                   // 16 bit immediate value in operands[2] is sign-extended
-                     int second = operands[2] << 16 >> 16;
+                     int second = signExtend16(operands[2]);
                      if (first >= 0 && second >= 0 || first < 0 && second < 0)
                      {
                         RegisterFile.updateRegister(operands[0],
@@ -1325,7 +1325,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                         RegisterFile.updateRegister(operands[0],
                             Globals.memory.getByte(
                             RegisterFile.getValue(operands[2])
-                                    + (operands[1] << 16 >> 16))
+                                    + signExtend16(operands[1]))
                                             << 24
                                             >> 24);
                      } 
@@ -1350,7 +1350,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                         RegisterFile.updateRegister(operands[0],
                             Globals.memory.getHalf(
                             RegisterFile.getValue(operands[2])
-                                    + (operands[1] << 16 >> 16))
+                                    + signExtend16(operands[1]))
                                             << 16
                                             >> 16);
                      } 
@@ -1376,7 +1376,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                         RegisterFile.updateRegister(operands[0],
                             Globals.memory.getHalf(
                             RegisterFile.getValue(operands[2])
-                                    + (operands[1] << 16 >> 16))
+                                    + signExtend16(operands[1]))
                                             & 0x0000ffff);
                      } 
                          catch (AddressErrorException e)
@@ -1400,7 +1400,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                         RegisterFile.updateRegister(operands[0],
                             Globals.memory.getByte(
                             RegisterFile.getValue(operands[2])
-                                    + (operands[1] << 16 >> 16))
+                                    + signExtend16(operands[1]))
                                             & 0x000000ff);
                      } 
                          catch (AddressErrorException e)
@@ -1423,7 +1423,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                      {
                         Globals.memory.setByte(
                             RegisterFile.getValue(operands[2])
-                                    + (operands[1] << 16 >> 16),
+                                    + signExtend16(operands[1]),
                                     RegisterFile.getValue(operands[0])
                                             & 0x000000ff);
                      } 
@@ -1447,7 +1447,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                      {
                         Globals.memory.setHalf(
                             RegisterFile.getValue(operands[2])
-                                    + (operands[1] << 16 >> 16),
+                                    + signExtend16(operands[1]),
                                     RegisterFile.getValue(operands[0])
                                             & 0x0000ffff);
                      } 
@@ -2859,7 +2859,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                    public void simulate(ProgramStatement statement) throws ProcessingException
                   {
                      int[] operands = statement.getOperands();
-                     if (RegisterFile.getValue(operands[0]) == (operands[1] << 16 >> 16)) 
+                     if (RegisterFile.getValue(operands[0]) == signExtend16(operands[1])) 
                      {
                         throw new ProcessingException(statement,
                             "trap",Exceptions.TRAP_EXCEPTION);
@@ -2893,7 +2893,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                    public void simulate(ProgramStatement statement) throws ProcessingException
                   {
                      int[] operands = statement.getOperands();
-                     if (RegisterFile.getValue(operands[0]) != (operands[1] << 16 >> 16)) 
+                     if (RegisterFile.getValue(operands[0]) != signExtend16(operands[1])) 
                      {
                         throw new ProcessingException(statement,
                             "trap",Exceptions.TRAP_EXCEPTION);
@@ -2947,7 +2947,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                    public void simulate(ProgramStatement statement) throws ProcessingException
                   {
                      int[] operands = statement.getOperands();
-                     if (RegisterFile.getValue(operands[0]) >= (operands[1] << 16 >> 16)) 
+                     if (RegisterFile.getValue(operands[0]) >= signExtend16(operands[1])) 
                      {
                         throw new ProcessingException(statement,
                             "trap",Exceptions.TRAP_EXCEPTION);
@@ -2966,7 +2966,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                      int[] operands = statement.getOperands();
                      int first = RegisterFile.getValue(operands[0]);
                      // 16 bit immediate value in operands[1] is sign-extended
-                     int second = operands[1] << 16 >> 16;
+                     int second = signExtend16(operands[1]);
                   	// if signs same, do straight compare; if signs differ & first negative then first greater else second
                      if ((first >= 0 && second >= 0 || first < 0 && second < 0) ? (first >= second) : (first < 0) ) 
                      {
@@ -3022,7 +3022,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                    public void simulate(ProgramStatement statement) throws ProcessingException
                   {
                      int[] operands = statement.getOperands();
-                     if (RegisterFile.getValue(operands[0]) < (operands[1] << 16 >> 16)) 
+                     if (RegisterFile.getValue(operands[0]) < signExtend16(operands[1])) 
                      {
                         throw new ProcessingException(statement,
                             "trap",Exceptions.TRAP_EXCEPTION);
@@ -3041,7 +3041,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                      int[] operands = statement.getOperands();
                      int first = RegisterFile.getValue(operands[0]);
                      // 16 bit immediate value in operands[1] is sign-extended
-                     int second = operands[1] << 16 >> 16;
+                     int second = signExtend16(operands[1]);
                   	// if signs same, do straight compare; if signs differ & first positive then first is less else second
                      if ((first >= 0 && second >= 0 || first < 0 && second < 0) ? (first < second) : (first >= 0) ) 
                      {
@@ -3274,7 +3274,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
    	 // the bottom (currently line 194, heavily commented).
    	 
        private void processBranch(int displacement) {
-           processJump(RegisterFile.getProgramCounter() + (displacement << 2));
+           processJump(RegisterFile.getProgramCounter() + (signExtend16(displacement) << 2));
       }
    
    	/*
@@ -3327,6 +3327,14 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                  ((Globals.getSettings().getDelayedBranchingEnabled()) ? 
             	  Instruction.INSTRUCTION_LENGTH : 0) );	 
       }
+
+    private static int zeroExtend16(int i) {
+        return i & 0xFFFF;
+    }
+
+    private static int signExtend16(int i) {
+        return (i << 16) >> 16;
+    }
 
 	  private static class MatchMap implements Comparable<MatchMap> {
 	  	private int mask;
