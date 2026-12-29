@@ -1,0 +1,102 @@
+package mars.util;
+
+import mars.mips.hardware.Coprocessor1;
+import mars.mips.hardware.RegisterFile;
+import mars.simulator.DelayedBranch;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.OptionalInt;
+
+import static mars.util.Cpu.Cp0.CAUSE;
+import static mars.util.Cpu.Fcr.FCCR;
+import static mars.util.Cpu.Fpr.$f1;
+import static mars.util.Cpu.Gpr.$t0;
+import static mars.util.Cpu.Special.HI;
+import static mars.util.Cpu.Special.LO;
+import static mars.util.Cpu.Special.PC;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class CpuTest {
+
+    private final Cpu cpu = new Cpu();
+
+    @Test
+    void resetClearsTheRegisters() {
+        cpu.setRegister($t0, 0xDEAD_BEEF);
+        cpu.reset();
+        assertEquals(0, cpu.getRegister($t0));
+    }
+
+    @Test
+    void resetSetsThePcToTheStartOfTheTextSegment() {
+        cpu.setRegister(PC, 0x00400100);
+        cpu.reset();
+        assertEquals(0x00400000, cpu.getRegister(PC));
+    }
+
+    @Test
+    void resetClearsTheCauseRegister() {
+        cpu.setRegister(CAUSE, 0xDEAD_BEEF);
+        cpu.reset();
+        assertEquals(0, cpu.getRegister(CAUSE));
+    }
+
+    @Test
+    void resetClearsTheFloatingPointRegisters() {
+        cpu.setRegister($f1, 0xDEAD_BEEF);
+        cpu.reset();
+        assertEquals(0, cpu.getRegister($f1));
+    }
+
+    @Test
+    void hiAndLoAreSetAndRead() {
+        cpu.setRegister(HI, 5);
+        cpu.setRegister(LO, 7);
+        assertEquals(5, cpu.getRegister(HI));
+        assertEquals(7, cpu.getRegister(LO));
+    }
+
+    // as a float this is a signaling NaN, a conversion on the way could change it
+    @Test
+    void floatingPointRegisterKeepsAllBits() {
+        cpu.setRegister($f1, 0x7f800001);
+        assertEquals(0x7f800001, cpu.getRegister($f1));
+    }
+
+    @Test
+    void fccrIsSetAndRead() {
+        cpu.setRegister(FCCR, 0b0111_1110);
+        cpu.setRegister(FCCR, 0b1000_0001); // the bits of the first value are gone
+        assertEquals(0b1000_0001, cpu.getRegister(FCCR));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0x0040000c, 0}) // 0 is an address, not the absence of a target
+    void branchTargetIsRead(int target) throws Exception {
+        cpu.reset();
+        DelayedBranch.register(target);
+        assertEquals(OptionalInt.of(target), cpu.getBranchTarget());
+    }
+
+    @Test
+    void resetClearsTheBranchTarget() throws Exception {
+        DelayedBranch.register(0x0040000c);
+        cpu.reset();
+        assertEquals(OptionalInt.empty(), cpu.getBranchTarget());
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    void gprIsTheRegisterOfThisNameInMars(Cpu.Gpr register) {
+        assertEquals(register.number, RegisterFile.getUserRegister(register.name()).getNumber());
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    void fprIsTheRegisterOfThisNameInMars(Cpu.Fpr register) {
+        assertEquals(register.number, Coprocessor1.getRegisterNumber(register.name()));
+    }
+}

@@ -1,0 +1,241 @@
+package mars.util;
+
+import mars.Globals;
+import mars.mips.hardware.Coprocessor0;
+import mars.mips.hardware.Coprocessor1;
+import mars.mips.hardware.MemoryConfigurations;
+import mars.mips.hardware.RegisterFile;
+import mars.simulator.DelayedBranch;
+
+import java.lang.reflect.Field;
+import java.util.Objects;
+import java.util.OptionalInt;
+
+/**
+ * The state of the processor: registers, pc, coprocessors and pending jump.
+ *
+ * Known limitation: the state is not in this class, RegisterFile, Coprocessor0, Coprocessor1 and DelayedBranch are
+ * singletons in MARS. All instances of Cpu show the same processor, also one from before a {@link MarsRunner#reset()}:
+ * get the Cpu from the runner after each reset.
+ *
+ * To remove the limitation these classes must allow several instances. That is an extensive change, because simulator,
+ * instructions, tools and user interface call their static methods directly. Until then this wrapper keeps the
+ * singletons out of the tests, so that the tests do not have to change with MARS.
+ */
+public final class Cpu {
+
+    /** general purpose registers */
+    public enum Gpr {
+        $zero(0),
+        $at(1),
+        $v0(2),
+        $v1(3),
+        $a0(4),
+        $a1(5),
+        $a2(6),
+        $a3(7),
+        $t0(8),
+        $t1(9),
+        $t2(10),
+        $t3(11),
+        $t4(12),
+        $t5(13),
+        $t6(14),
+        $t7(15),
+        $s0(16),
+        $s1(17),
+        $s2(18),
+        $s3(19),
+        $s4(20),
+        $s5(21),
+        $s6(22),
+        $s7(23),
+        $t8(24),
+        $t9(25),
+        $k0(26),
+        $k1(27),
+        $gp(28),
+        $sp(29),
+        $fp(30),
+        $ra(31);
+
+        public final int number;
+
+        Gpr(int number) {
+            this.number = number;
+        }
+    }
+
+    /** floating point registers */
+    public enum Fpr {
+        $f0(0),
+        $f1(1),
+        $f2(2),
+        $f3(3),
+        $f4(4),
+        $f5(5),
+        $f6(6),
+        $f7(7),
+        $f8(8),
+        $f9(9),
+        $f10(10),
+        $f11(11),
+        $f12(12),
+        $f13(13),
+        $f14(14),
+        $f15(15),
+        $f16(16),
+        $f17(17),
+        $f18(18),
+        $f19(19),
+        $f20(20),
+        $f21(21),
+        $f22(22),
+        $f23(23),
+        $f24(24),
+        $f25(25),
+        $f26(26),
+        $f27(27),
+        $f28(28),
+        $f29(29),
+        $f30(30),
+        $f31(31);
+
+        public final int number;
+
+        Fpr(int number) {
+            this.number = number;
+        }
+    }
+
+    /** floating point control registers; MARS has only this one */
+    public enum Fcr {
+        FCCR
+    }
+
+    /** registers of the processor that have no number in the instructions */
+    public enum Special {
+        PC,
+        HI,
+        LO
+    }
+
+    /** registers of coprocessor 0, identified by number and select; MARS knows only select 0 and ignores it */
+    public enum Cp0 {
+        BADVADDR(8, 0),
+        STATUS(12, 0),
+        CAUSE(13, 0),
+        EPC(14, 0);
+
+        public final int number;
+        final int select;
+
+        Cp0(int number, int select) {
+            this.number = number;
+            this.select = select;
+        }
+    }
+
+    // numbers of MARS, not of the MIPS specification
+    private static final int HI_NUMBER = 33;
+    private static final int LO_NUMBER = 34;
+
+    static {
+        Globals.initialize(false);
+        // MARS starts with the memory configuration the user has saved, the tests rely on the default addresses
+        MemoryConfigurations.setCurrentConfiguration(MemoryConfigurations.getDefaultConfiguration());
+    }
+
+    public void reset() {
+        RegisterFile.resetRegisters(); // also the pc
+        Coprocessor0.resetRegisters();
+        Coprocessor1.resetRegisters(); // also the condition flags
+        DelayedBranch.clear();
+    }
+
+    public void setRegister(Gpr register, int value) {
+        Objects.requireNonNull(register);
+        RegisterFile.updateRegister(register.number, value);
+    }
+
+    public int getRegister(Gpr register) {
+        Objects.requireNonNull(register);
+        return RegisterFile.getValue(register.number);
+    }
+
+    public void setRegister(Fpr register, int bits) {
+        Objects.requireNonNull(register);
+        Coprocessor1.setRegisterToInt(register.number, bits);
+    }
+
+    public int getRegister(Fpr register) {
+        Objects.requireNonNull(register);
+        return Coprocessor1.getIntFromRegister(register.number);
+    }
+
+    public void setRegister(Special register, int value) {
+        Objects.requireNonNull(register);
+        switch (register) {
+            case PC:
+                RegisterFile.initializeProgramCounter(value);
+                break;
+            case HI:
+                RegisterFile.updateRegister(HI_NUMBER, value);
+                break;
+            case LO:
+                RegisterFile.updateRegister(LO_NUMBER, value);
+                break;
+        }
+    }
+
+    public int getRegister(Special register) {
+        Objects.requireNonNull(register);
+        switch (register) {
+            case PC:
+                return RegisterFile.getProgramCounter();
+            case HI:
+                return RegisterFile.getValue(HI_NUMBER);
+            case LO:
+                return RegisterFile.getValue(LO_NUMBER);
+            default:
+                throw new AssertionError(register);
+        }
+    }
+
+    public void setRegister(Cp0 register, int value) {
+        Objects.requireNonNull(register);
+        Coprocessor0.updateRegister(register.number, value);
+    }
+
+    public int getRegister(Cp0 register) {
+        Objects.requireNonNull(register);
+        return Coprocessor0.getValue(register.number);
+    }
+
+    public void setRegister(Fcr register, int value) {
+        Objects.requireNonNull(register);
+        Coprocessor1.clearConditionFlags();
+        for (int bit = 0; bit < Coprocessor1.getConditionFlagCount(); bit++)
+            if ((value & 1 << bit) != 0)
+                Coprocessor1.setConditionFlag(bit);
+    }
+
+    public int getRegister(Fcr register) {
+        Objects.requireNonNull(register);
+        return Coprocessor1.getConditionFlags();
+    }
+
+    /** where the program continues after the delay slot, empty if the instruction was not a taken branch */
+    public OptionalInt getBranchTarget() throws ReflectiveOperationException {
+        if (readDelayedBranch("state") != readDelayedBranch("REGISTERED"))
+            return OptionalInt.empty();
+        return OptionalInt.of(readDelayedBranch("branchTargetAddress"));
+    }
+
+    // DelayedBranch has no public access to its state
+    private static int readDelayedBranch(String name) throws ReflectiveOperationException {
+        Field field = DelayedBranch.class.getDeclaredField(name);
+        field.setAccessible(true);
+        return field.getInt(null);
+    }
+}
