@@ -7,14 +7,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import static mars.util.Cpu.Cp0.CAUSE;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
 import static mars.util.Cpu.Gpr.$t3;
 import static mars.util.Cpu.Gpr.$zero;
 import static mars.util.Cpu.Special.HI;
 import static mars.util.Cpu.Special.LO;
+import static mars.util.Cpu.Special.PC;
 import static mars.util.InstructionSimulator.simulate;
+import static mars.util.StateAssertions.assertExceptionState;
 import static mars.util.StateAssertions.assertRegister;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -26,7 +27,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * Values the instruction does not name, such as hi and lo of mult, come after them.
  * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
  * that the instruction did not write its result, or that the test forgot an operand.
- * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
+ * PC already points to the next instruction during the execution, EPC is the address of the instruction itself.
+ * Expected values: MIPS32 specification, not MARS. Checked with qemu-mips, except for the registers of coprocessor 0.
  */
 class BasicArithmeticExecutionTest {
 
@@ -71,8 +73,9 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
+        cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("add", $t1.number, $t2.number, $t3.number));
-        assertRegister(CAUSE_OVERFLOW, cpu, CAUSE);
+        assertExceptionState(CAUSE_OVERFLOW, 0x00400004, cpu);
         assertRegister(0xDEAD_BEEF, cpu, $t1);
     }
 
@@ -130,8 +133,9 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
+        cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("sub", $t1.number, $t2.number, $t3.number));
-        assertRegister(CAUSE_OVERFLOW, cpu, CAUSE);
+        assertExceptionState(CAUSE_OVERFLOW, 0x00400004, cpu);
         assertRegister(0xDEAD_BEEF, cpu, $t1);
     }
 
@@ -192,8 +196,9 @@ class BasicArithmeticExecutionTest {
     void addiOverflow(int value, int immediate) throws Exception {
         cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
+        cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("addi", $t1.number, $t2.number, immediate));
-        assertRegister(CAUSE_OVERFLOW, cpu, CAUSE);
+        assertExceptionState(CAUSE_OVERFLOW, 0x00400004, cpu);
         assertRegister(0xDEAD_BEEF, cpu, $t1);
     }
 

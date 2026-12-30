@@ -11,14 +11,15 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static mars.util.Cpu.Cp0.BADVADDR;
-import static mars.util.Cpu.Cp0.CAUSE;
 import static mars.util.Cpu.Fpr.$f1;
 import static mars.util.Cpu.Fpr.$f2;
 import static mars.util.Cpu.Fpr.$f3;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
 import static mars.util.Cpu.Gpr.$t3;
+import static mars.util.Cpu.Special.PC;
 import static mars.util.InstructionSimulator.simulate;
+import static mars.util.StateAssertions.assertExceptionState;
 import static mars.util.StateAssertions.assertMemory;
 import static mars.util.StateAssertions.assertRegister;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -30,7 +31,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * 100 above the address. The tests ...Offset have the limits of the offset.
  * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
  * that the instruction did not write its result, or that the test forgot an operand.
- * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
+ * PC already points to the next instruction during the execution, EPC is the address of the instruction itself.
+ * Expected values: MIPS32 specification, not MARS. Checked with qemu-mips, except for the registers of coprocessor 0.
  */
 class BasicLoadStoreExecutionTest {
 
@@ -127,8 +129,10 @@ class BasicLoadStoreExecutionTest {
     @Test
     void lhFromAMisalignedAddress() throws Exception {
         cpu.setRegister($t2, 0x10010001 + 100);
+        cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("lh", $t1.number, -100, $t2.number));
-        assertRegister(CAUSE_LOAD_ADDRESS, cpu, CAUSE);
+        assertExceptionState(CAUSE_LOAD_ADDRESS, 0x00400004, cpu);
+        assertRegister(0x10010001, cpu, BADVADDR);
     }
 
     @ParameterizedTest(name = "[offset={0}]")
@@ -163,8 +167,10 @@ class BasicLoadStoreExecutionTest {
     @Test
     void lhuFromAMisalignedAddress() throws Exception {
         cpu.setRegister($t2, 0x10010001 + 100);
+        cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("lhu", $t1.number, -100, $t2.number));
-        assertRegister(CAUSE_LOAD_ADDRESS, cpu, CAUSE);
+        assertExceptionState(CAUSE_LOAD_ADDRESS, 0x00400004, cpu);
+        assertRegister(0x10010001, cpu, BADVADDR);
     }
 
     @ParameterizedTest(name = "[offset={0}]")
@@ -198,15 +204,10 @@ class BasicLoadStoreExecutionTest {
     })
     void lwFromAMisalignedAddress(int address) throws Exception {
         cpu.setRegister($t2, address + 100);
+        cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("lw", $t1.number, -100, $t2.number));
-        assertRegister(CAUSE_LOAD_ADDRESS, cpu, CAUSE);
-    }
-
-    @Test
-    void lwSetsBadVAddr() {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("lw", $t1.number, -100, $t2.number));
-        assertRegister(0x10010001, cpu, BADVADDR);
+        assertExceptionState(CAUSE_LOAD_ADDRESS, 0x00400004, cpu);
+        assertRegister(address, cpu, BADVADDR);
     }
 
     @ParameterizedTest(name = "[offset={0}]")
@@ -240,8 +241,10 @@ class BasicLoadStoreExecutionTest {
     })
     void llFromAMisalignedAddress(int address) throws Exception {
         cpu.setRegister($t2, address + 100);
+        cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("ll", $t1.number, -100, $t2.number));
-        assertRegister(CAUSE_LOAD_ADDRESS, cpu, CAUSE);
+        assertExceptionState(CAUSE_LOAD_ADDRESS, 0x00400004, cpu);
+        assertRegister(address, cpu, BADVADDR);
     }
 
     @ParameterizedTest(name = "[offset={0}]")
@@ -365,8 +368,10 @@ class BasicLoadStoreExecutionTest {
     @Test
     void shToAMisalignedAddress() throws Exception {
         cpu.setRegister($t2, 0x10010001 + 100);
+        cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("sh", $t1.number, -100, $t2.number));
-        assertRegister(CAUSE_STORE_ADDRESS, cpu, CAUSE);
+        assertExceptionState(CAUSE_STORE_ADDRESS, 0x00400004, cpu);
+        assertRegister(0x10010001, cpu, BADVADDR);
     }
 
     @ParameterizedTest(name = "[offset={0}]")
@@ -400,15 +405,10 @@ class BasicLoadStoreExecutionTest {
     })
     void swToAMisalignedAddress(int address) throws Exception {
         cpu.setRegister($t2, address + 100);
+        cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("sw", $t1.number, -100, $t2.number));
-        assertRegister(CAUSE_STORE_ADDRESS, cpu, CAUSE);
-    }
-
-    @Test
-    void swSetsBadVAddr() {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("sw", $t1.number, -100, $t2.number));
-        assertRegister(0x10010001, cpu, BADVADDR);
+        assertExceptionState(CAUSE_STORE_ADDRESS, 0x00400004, cpu);
+        assertRegister(address, cpu, BADVADDR);
     }
 
     @ParameterizedTest(name = "[offset={0}]")
@@ -452,8 +452,10 @@ class BasicLoadStoreExecutionTest {
     })
     void scToAMisalignedAddress(int address) throws Exception {
         cpu.setRegister($t2, address + 100);
+        cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("sc", $t1.number, -100, $t2.number));
-        assertRegister(CAUSE_STORE_ADDRESS, cpu, CAUSE);
+        assertExceptionState(CAUSE_STORE_ADDRESS, 0x00400004, cpu);
+        assertRegister(address, cpu, BADVADDR);
     }
 
     @ParameterizedTest(name = "[offset={0}]")
@@ -559,8 +561,10 @@ class BasicLoadStoreExecutionTest {
     })
     void lwc1FromAMisalignedAddress(int address) throws Exception {
         cpu.setRegister($t2, address + 100);
+        cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("lwc1", $f1.number, -100, $t2.number));
-        assertRegister(CAUSE_LOAD_ADDRESS, cpu, CAUSE);
+        assertExceptionState(CAUSE_LOAD_ADDRESS, 0x00400004, cpu);
+        assertRegister(address, cpu, BADVADDR);
     }
 
     // the bits are not changed: this value is a NaN, a conversion to float and back could replace it by 0x7fc00000
@@ -593,15 +597,10 @@ class BasicLoadStoreExecutionTest {
     })
     void ldc1FromAMisalignedAddress(int address) throws Exception {
         cpu.setRegister($t2, address + 100);
+        cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("ldc1", $f2.number, -100, $t2.number));
-        assertRegister(CAUSE_LOAD_ADDRESS, cpu, CAUSE);
-    }
-
-    @Test
-    void ldc1SetsBadVAddr() {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("ldc1", $f2.number, -100, $t2.number));
-        assertRegister(0x10010001, cpu, BADVADDR);
+        assertExceptionState(CAUSE_LOAD_ADDRESS, 0x00400004, cpu);
+        assertRegister(address, cpu, BADVADDR);
     }
 
     // the register with the even number gets the low word (little endian)
@@ -637,8 +636,10 @@ class BasicLoadStoreExecutionTest {
     })
     void swc1ToAMisalignedAddress(int address) throws Exception {
         cpu.setRegister($t2, address + 100);
+        cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("swc1", $f1.number, -100, $t2.number));
-        assertRegister(CAUSE_STORE_ADDRESS, cpu, CAUSE);
+        assertExceptionState(CAUSE_STORE_ADDRESS, 0x00400004, cpu);
+        assertRegister(address, cpu, BADVADDR);
     }
 
     // the bits are not changed: this value is a NaN, a conversion to float and back could replace it by 0x7fc00000
@@ -671,15 +672,10 @@ class BasicLoadStoreExecutionTest {
     })
     void sdc1ToAMisalignedAddress(int address) throws Exception {
         cpu.setRegister($t2, address + 100);
+        cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("sdc1", $f2.number, -100, $t2.number));
-        assertRegister(CAUSE_STORE_ADDRESS, cpu, CAUSE);
-    }
-
-    @Test
-    void sdc1SetsBadVAddr() {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("sdc1", $f2.number, -100, $t2.number));
-        assertRegister(0x10010001, cpu, BADVADDR);
+        assertExceptionState(CAUSE_STORE_ADDRESS, 0x00400004, cpu);
+        assertRegister(address, cpu, BADVADDR);
     }
 
     // the low word is in the register with the even number (little endian)

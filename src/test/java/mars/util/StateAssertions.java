@@ -34,6 +34,16 @@ public final class StateAssertions {
         assertWord(expected, cpu.getRegister(register), register.name());
     }
 
+    /**
+     * What every exception leaves behind: Cause with ExcCode and BD, EPC, and the bit EXL of Status.
+     * The other bits of Status have to be as after {@link Cpu#reset()}.
+     */
+    public static void assertExceptionState(int expectedCause, int expectedEpc, Cpu cpu) {
+        assertRegister(expectedCause, cpu, Cpu.Cp0.CAUSE);
+        assertRegister(expectedEpc, cpu, Cpu.Cp0.EPC);
+        assertRegister(0b11111111_000_1_0_0_1_1, cpu, Cpu.Cp0.STATUS); // IM, 0, UM, 0, ERL, EXL, IE
+    }
+
     /** The condition codes are shown as bits, FCC0 is the last one. */
     public static void assertRegister(int expected, Cpu cpu, Cpu.Fcr register) {
         int actual = cpu.getRegister(register);

@@ -16,6 +16,7 @@ import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
 import static mars.util.Cpu.Special.PC;
 import static mars.util.InstructionSimulator.simulate;
+import static mars.util.StateAssertions.assertExceptionState;
 import static mars.util.StateAssertions.assertRegister;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -24,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
  * that the instruction did not write its result, or that the test forgot an operand.
+ * PC already points to the next instruction during the execution, EPC is the address of the instruction itself.
  * Expected values: MIPS32 specification, not MARS.
  */
 class BasicExceptionExecutionTest {
@@ -42,8 +44,9 @@ class BasicExceptionExecutionTest {
 
     @Test
     void breakRaisesAnException() {
+        cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("break"));
-        assertRegister(CAUSE_BREAKPOINT, cpu, CAUSE);
+        assertExceptionState(CAUSE_BREAKPOINT, 0x00400004, cpu);
     }
 
     // break has no operands: 20 bits of the instruction are free for the software, the processor ignores them
@@ -53,8 +56,9 @@ class BasicExceptionExecutionTest {
             1048575 // all bits 1
     })
     void breakIgnoresTheFreeBits(int code) {
+        cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("break", code));
-        assertRegister(CAUSE_BREAKPOINT, cpu, CAUSE);
+        assertExceptionState(CAUSE_BREAKPOINT, 0x00400004, cpu);
     }
 
     @Test
