@@ -7,8 +7,8 @@ import mars.mips.hardware.InvalidRegisterAccessException;
 import mars.mips.hardware.MemoryConfigurations;
 import mars.mips.hardware.RegisterFile;
 import mars.simulator.DelayedBranch;
+import mars.simulator.DelayedBranchState;
 
-import java.lang.reflect.Field;
 import java.util.Objects;
 import java.util.OptionalInt;
 
@@ -254,16 +254,7 @@ public final class Cpu {
     }
 
     /** where the program continues after the delay slot, empty if the instruction was not a taken branch */
-    public OptionalInt getBranchTarget() throws ReflectiveOperationException {
-        if (readDelayedBranch("state") != readDelayedBranch("REGISTERED"))
-            return OptionalInt.empty();
-        return OptionalInt.of(readDelayedBranch("branchTargetAddress"));
-    }
-
-    // DelayedBranch has no public access to its state
-    private static int readDelayedBranch(String name) throws ReflectiveOperationException {
-        Field field = DelayedBranch.class.getDeclaredField(name);
-        field.setAccessible(true);
-        return field.getInt(null);
+    public OptionalInt getBranchTarget() {
+        return DelayedBranchState.getTarget();
     }
 }

@@ -121,7 +121,7 @@ class StateAssertionsTest {
     }
 
     @Test
-    void sameBranchTarget() throws Exception {
+    void sameBranchTarget() {
         DelayedBranch.register(0x0040000c);
         assertBranchTarget(0x0040000c, cpu);
     }
@@ -140,7 +140,7 @@ class StateAssertionsTest {
     }
 
     @Test
-    void noBranch() throws Exception {
+    void noBranch() {
         assertNoBranch(cpu);
     }
 

@@ -187,14 +187,14 @@ class CpuTest {
 
     @ParameterizedTest
     @ValueSource(ints = {0x0040000c, 0}) // 0 is an address, not the absence of a target
-    void branchTargetIsRead(int target) throws Exception {
+    void branchTargetIsRead(int target) {
         cpu.reset();
         DelayedBranch.register(target);
         assertEquals(OptionalInt.of(target), cpu.getBranchTarget());
     }
 
     @Test
-    void resetClearsTheBranchTarget() throws Exception {
+    void resetClearsTheBranchTarget() {
         DelayedBranch.register(0x0040000c);
         cpu.reset();
         assertEquals(OptionalInt.empty(), cpu.getBranchTarget());

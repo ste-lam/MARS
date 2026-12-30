@@ -55,7 +55,7 @@ public final class StateAssertions {
     }
 
     /** The branch is taken, the program continues at the address after the delay slot. */
-    public static void assertBranchTarget(int expectedAddress, Cpu cpu) throws ReflectiveOperationException {
+    public static void assertBranchTarget(int expectedAddress, Cpu cpu) {
         OptionalInt target = cpu.getBranchTarget();
         if (!target.isPresent())
             assertionFailure().message("branch target").expected(address(expectedAddress)).actual("no branch").buildAndThrow();
@@ -63,7 +63,7 @@ public final class StateAssertions {
             assertionFailure().message("branch target").expected(address(expectedAddress)).actual(address(target.getAsInt())).buildAndThrow();
     }
 
-    public static void assertNoBranch(Cpu cpu) throws ReflectiveOperationException {
+    public static void assertNoBranch(Cpu cpu) {
         OptionalInt target = cpu.getBranchTarget();
         if (target.isPresent())
             assertionFailure().message("branch target").expected("no branch").actual(address(target.getAsInt())).buildAndThrow();
