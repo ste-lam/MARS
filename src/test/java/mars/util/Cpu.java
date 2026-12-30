@@ -243,8 +243,17 @@ public final class Cpu {
         return Coprocessor1.getConditionFlags();
     }
 
-    /** where the program continues after the delay slot, empty if the instruction was not a taken branch */
+    /** where the program continues after the delay slot, empty if the instruction has no delay slot */
     public OptionalInt getBranchTarget() {
         return DelayedBranchState.getTarget();
+    }
+
+    /**
+     * The next instruction is executed in the delay slot of the jump or branch before it.
+     * PC then points to the instruction after the delay slot, as for every instruction that is executed.
+     */
+    public void enterDelaySlot() {
+        DelayedBranchState.enterDelaySlot();
+        setRegister(Special.PC, getRegister(Special.PC) + 4);
     }
 }

@@ -5,6 +5,7 @@ import mars.mips.hardware.Coprocessor1;
 import mars.mips.hardware.InvalidRegisterAccessException;
 import mars.mips.hardware.RegisterFile;
 import mars.simulator.DelayedBranch;
+import mars.simulator.Simulator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -24,6 +25,7 @@ import static mars.util.Cpu.Special.LO;
 import static mars.util.Cpu.Special.PC;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CpuTest {
 
@@ -197,6 +199,23 @@ class CpuTest {
         DelayedBranch.register(0x0040000c);
         cpu.reset();
         assertEquals(OptionalInt.empty(), cpu.getBranchTarget());
+    }
+
+    @Test
+    void delaySlotIsEntered() {
+        cpu.reset();
+        cpu.setRegister(PC, 0x00400004);
+        DelayedBranch.register(0x0040000c);
+        cpu.enterDelaySlot();
+        assertTrue(Simulator.inDelaySlot());
+        assertEquals(0x00400008, cpu.getRegister(PC));
+    }
+
+    @Test
+    void delaySlotWithoutAJumpIsRejected() {
+        cpu.reset();
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> cpu.enterDelaySlot());
+        assertEquals("no jump or branch before the delay slot", error.getMessage());
     }
 
     @ParameterizedTest
