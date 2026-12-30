@@ -1,6 +1,7 @@
 package mars.simulator;
 
 import mars.ProcessingException;
+import mars.util.Bits;
 import mars.util.MarsRunner;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
@@ -11,6 +12,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import static mars.util.Cpu.Cp0.CAUSE;
 import static mars.util.Cpu.Cp0.EPC;
 import static mars.util.Cpu.Gpr.$t0;
+import static mars.util.Cpu.Gpr.$t1;
+import static mars.util.Cpu.Gpr.$t2;
+import static mars.util.Cpu.Gpr.$t3;
+import static mars.util.StateAssertions.assertExceptionState;
 import static mars.util.StateAssertions.assertRegister;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -60,6 +65,49 @@ class BasicDelaySlotExceptionTest {
         assertThrows(ProcessingException.class, () -> runner.run());
         assertRegister(0x00400000, runner.cpu(), EPC);
         assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, runner.cpu(), CAUSE);
+    }
+
+    // the instructions whose exceptions are checked in the execution tests, here in the delay slot of the jump at 0x00400000
+    // instruction | Cause: BD, 24 bits that are 0 here, ExcCode and two bits that are always 0
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "teq $t1, $t1      | 0b1_000000000000000000000000_01101_00", // Tr, 13
+            "tne $t1, $0       | 0b1_000000000000000000000000_01101_00",
+            "tge $t1, $0       | 0b1_000000000000000000000000_01101_00",
+            "tgeu $t1, $0      | 0b1_000000000000000000000000_01101_00",
+            "tlt $0, $t1       | 0b1_000000000000000000000000_01101_00",
+            "tltu $0, $t1      | 0b1_000000000000000000000000_01101_00",
+            "teqi $0, 0        | 0b1_000000000000000000000000_01101_00",
+            "tnei $t1, 0       | 0b1_000000000000000000000000_01101_00",
+            "tgei $0, 0        | 0b1_000000000000000000000000_01101_00",
+            "tgeiu $0, 0       | 0b1_000000000000000000000000_01101_00",
+            "tlti $0, 1        | 0b1_000000000000000000000000_01101_00",
+            "tltiu $0, 1       | 0b1_000000000000000000000000_01101_00",
+            "break             | 0b1_000000000000000000000000_01001_00", // Bp, 9
+            "add $t4, $t1, $t1 | 0b1_000000000000000000000000_01100_00", // Ov, 12
+            "sub $t4, $t2, $t1 | 0b1_000000000000000000000000_01100_00",
+            "addi $t4, $t1, 1  | 0b1_000000000000000000000000_01100_00",
+            "lh $t4, 0($t3)    | 0b1_000000000000000000000000_00100_00", // AdEL, 4
+            "lhu $t4, 0($t3)   | 0b1_000000000000000000000000_00100_00",
+            "lw $t4, 0($t3)    | 0b1_000000000000000000000000_00100_00",
+            "ll $t4, 0($t3)    | 0b1_000000000000000000000000_00100_00",
+            "lwc1 $f1, 0($t3)  | 0b1_000000000000000000000000_00100_00",
+            "ldc1 $f2, 0($t3)  | 0b1_000000000000000000000000_00100_00",
+            "sh $t1, 0($t3)    | 0b1_000000000000000000000000_00101_00", // AdES, 5
+            "sw $t1, 0($t3)    | 0b1_000000000000000000000000_00101_00",
+            "sc $t1, 0($t3)    | 0b1_000000000000000000000000_00101_00",
+            "swc1 $f1, 0($t3)  | 0b1_000000000000000000000000_00101_00",
+            "sdc1 $f2, 0($t3)  | 0b1_000000000000000000000000_00101_00"
+    })
+    void instructionInADelaySlot(String instruction, @Bits int cause) throws Exception {
+        runner.assemble("j next\n"
+                + instruction + "\n"
+                + "next: nop");
+        runner.cpu().setRegister($t1, 0x7fffffff); // largest word
+        runner.cpu().setRegister($t2, 0x80000000); // smallest word
+        runner.cpu().setRegister($t3, 0x10010001); // misaligned address
+        assertThrows(ProcessingException.class, () -> runner.run());
+        assertExceptionState(cause, 0x00400000, runner.cpu());
     }
 
     // the branch is at 0x00400000, it is not taken but has a delay slot too
