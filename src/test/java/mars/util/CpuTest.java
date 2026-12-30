@@ -159,13 +159,12 @@ class CpuTest {
     }
 
     @Test
-    void doubleInAnOddRegisterIsRejected() {
-        assertThrows(InvalidRegisterAccessException.class, () -> cpu.setRegisterPair($f3, 0));
+    void doubleIsNotReadFromAnOddRegister() {
         assertThrows(InvalidRegisterAccessException.class, () -> cpu.getRegisterPair($f3));
     }
 
     @Test
-    void rejectedDoubleChangesNoRegister() {
+    void doubleIsNotSetInAnOddRegister() {
         cpu.setRegister($f3, 0);
         assertThrows(InvalidRegisterAccessException.class, () -> cpu.setRegisterPair($f3, 0x81234567_89abcdefL));
         assertEquals(0, cpu.getRegister($f3));
