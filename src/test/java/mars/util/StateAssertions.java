@@ -41,9 +41,9 @@ public final class StateAssertions {
             assertionFailure().message(register.name()).expected(conditionCodes(expected)).actual(conditionCodes(actual)).buildAndThrow();
     }
 
-    /** The double is in the given register, which has an even number, and in the next one. */
-    public static void assertDouble(long expectedBits, Cpu cpu, Cpu.Fpr register) throws InvalidRegisterAccessException {
-        long actualBits = cpu.getDouble(register);
+    /** The two registers of a double: the given one, which has an even number, and the next one. */
+    public static void assertRegisterPair(long expectedBits, Cpu cpu, Cpu.Fpr register) throws InvalidRegisterAccessException {
+        long actualBits = cpu.getRegisterPair(register);
         if (expectedBits != actualBits)
             assertionFailure().message("double in " + register)
                     .expected(doubleword(expectedBits)).actual(doubleword(actualBits)).buildAndThrow();

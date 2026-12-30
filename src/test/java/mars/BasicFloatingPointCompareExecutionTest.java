@@ -224,8 +224,8 @@ class BasicFloatingPointCompareExecutionTest {
             "0x00000000_00000000 | 0x80000000_00000000"  // 0 and -0 are equal
     })
     void c_eq_dTrue(@Bits long value1, @Bits long value2) throws Exception {
-        cpu.setDouble($f2, value1);
-        cpu.setDouble($f4, value2);
+        cpu.setRegisterPair($f2, value1);
+        cpu.setRegisterPair($f4, value2);
         simulate("c.eq.d", $f2.number, $f4.number);
         assertRegister(0b1, cpu, FCCR);
     }
@@ -242,8 +242,8 @@ class BasicFloatingPointCompareExecutionTest {
             "0x3ff00000_00000000 | 0x7ff7ffff_ffffffff"  // on both sides
     })
     void c_eq_dFalse(@Bits long value1, @Bits long value2) throws Exception {
-        cpu.setDouble($f2, value1);
-        cpu.setDouble($f4, value2);
+        cpu.setRegisterPair($f2, value1);
+        cpu.setRegisterPair($f4, value2);
         cpu.setRegister(FCCR, 0b1);
         simulate("c.eq.d", $f2.number, $f4.number);
         assertRegister(0b0, cpu, FCCR);
@@ -252,8 +252,8 @@ class BasicFloatingPointCompareExecutionTest {
     // 1 and 1: equal
     @Test
     void c_eq_dSetsOnlyTheNamedConditionCode() throws Exception {
-        cpu.setDouble($f2, 0x3ff00000_00000000L);
-        cpu.setDouble($f4, 0x3ff00000_00000000L);
+        cpu.setRegisterPair($f2, 0x3ff00000_00000000L);
+        cpu.setRegisterPair($f4, 0x3ff00000_00000000L);
         simulate("c.eq.d", 1, $f2.number, $f4.number);
         assertRegister(0b10, cpu, FCCR);
     }
@@ -261,8 +261,8 @@ class BasicFloatingPointCompareExecutionTest {
     // next double above 1, on both sides
     @Test
     void c_eq_dNamedConditionCodeTrue() throws Exception {
-        cpu.setDouble($f2, 0x3ff00000_00000001L);
-        cpu.setDouble($f4, 0x3ff00000_00000001L);
+        cpu.setRegisterPair($f2, 0x3ff00000_00000001L);
+        cpu.setRegisterPair($f4, 0x3ff00000_00000001L);
         simulate("c.eq.d", 1, $f2.number, $f4.number);
         assertRegister(0b10, cpu, FCCR);
     }
@@ -278,8 +278,8 @@ class BasicFloatingPointCompareExecutionTest {
             "0x3ff00000_00000000 | 0x7ff7ffff_ffffffff"  // on both sides
     })
     void c_eq_dNamedConditionCodeFalse(@Bits long value1, @Bits long value2) throws Exception {
-        cpu.setDouble($f2, value1);
-        cpu.setDouble($f4, value2);
+        cpu.setRegisterPair($f2, value1);
+        cpu.setRegisterPair($f4, value2);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.eq.d", 1, $f2.number, $f4.number);
         assertRegister(0b01, cpu, FCCR);
@@ -288,8 +288,8 @@ class BasicFloatingPointCompareExecutionTest {
     // 1 and 2: smaller
     @Test
     void c_lt_dTrue() throws Exception {
-        cpu.setDouble($f2, 0x3ff00000_00000000L);
-        cpu.setDouble($f4, 0x40000000_00000000L);
+        cpu.setRegisterPair($f2, 0x3ff00000_00000000L);
+        cpu.setRegisterPair($f4, 0x40000000_00000000L);
         simulate("c.lt.d", $f2.number, $f4.number);
         assertRegister(0b1, cpu, FCCR);
     }
@@ -297,8 +297,8 @@ class BasicFloatingPointCompareExecutionTest {
     // smaller, only in the low word
     @Test
     void c_lt_dTrueByTheLowWord() throws Exception {
-        cpu.setDouble($f2, 0x3ff00000_00000001L);
-        cpu.setDouble($f4, 0x3ff00000_00000002L);
+        cpu.setRegisterPair($f2, 0x3ff00000_00000001L);
+        cpu.setRegisterPair($f4, 0x3ff00000_00000002L);
         simulate("c.lt.d", $f2.number, $f4.number);
         assertRegister(0b1, cpu, FCCR);
     }
@@ -315,8 +315,8 @@ class BasicFloatingPointCompareExecutionTest {
             "0x3ff00000_00000000 | 0x7ff7ffff_ffffffff"  // on both sides
     })
     void c_lt_dFalse(@Bits long value1, @Bits long value2) throws Exception {
-        cpu.setDouble($f2, value1);
-        cpu.setDouble($f4, value2);
+        cpu.setRegisterPair($f2, value1);
+        cpu.setRegisterPair($f4, value2);
         cpu.setRegister(FCCR, 0b1);
         simulate("c.lt.d", $f2.number, $f4.number);
         assertRegister(0b0, cpu, FCCR);
@@ -325,8 +325,8 @@ class BasicFloatingPointCompareExecutionTest {
     // 1 and 1: equal
     @Test
     void c_lt_dClearsOnlyTheNamedConditionCode() throws Exception {
-        cpu.setDouble($f2, 0x3ff00000_00000000L);
-        cpu.setDouble($f4, 0x3ff00000_00000000L);
+        cpu.setRegisterPair($f2, 0x3ff00000_00000000L);
+        cpu.setRegisterPair($f4, 0x3ff00000_00000000L);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.lt.d", 1, $f2.number, $f4.number);
         assertRegister(0b01, cpu, FCCR);
@@ -339,8 +339,8 @@ class BasicFloatingPointCompareExecutionTest {
             "0x3ff00000_00000001 | 0x3ff00000_00000002"  // smaller, only in the low word
     })
     void c_lt_dNamedConditionCodeTrue(@Bits long value1, @Bits long value2) throws Exception {
-        cpu.setDouble($f2, value1);
-        cpu.setDouble($f4, value2);
+        cpu.setRegisterPair($f2, value1);
+        cpu.setRegisterPair($f4, value2);
         simulate("c.lt.d", 1, $f2.number, $f4.number);
         assertRegister(0b10, cpu, FCCR);
     }
@@ -355,8 +355,8 @@ class BasicFloatingPointCompareExecutionTest {
             "0x3ff00000_00000000 | 0x7ff7ffff_ffffffff"  // on both sides
     })
     void c_lt_dNamedConditionCodeFalse(@Bits long value1, @Bits long value2) throws Exception {
-        cpu.setDouble($f2, value1);
-        cpu.setDouble($f4, value2);
+        cpu.setRegisterPair($f2, value1);
+        cpu.setRegisterPair($f4, value2);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.lt.d", 1, $f2.number, $f4.number);
         assertRegister(0b01, cpu, FCCR);
@@ -371,8 +371,8 @@ class BasicFloatingPointCompareExecutionTest {
             "0x00000000_00000000 | 0x80000000_00000000"  // 0 and -0 are equal
     })
     void c_le_dTrue(@Bits long value1, @Bits long value2) throws Exception {
-        cpu.setDouble($f2, value1);
-        cpu.setDouble($f4, value2);
+        cpu.setRegisterPair($f2, value1);
+        cpu.setRegisterPair($f4, value2);
         simulate("c.le.d", $f2.number, $f4.number);
         assertRegister(0b1, cpu, FCCR);
     }
@@ -387,8 +387,8 @@ class BasicFloatingPointCompareExecutionTest {
             "0x3ff00000_00000000 | 0x7ff7ffff_ffffffff"  // on both sides
     })
     void c_le_dFalse(@Bits long value1, @Bits long value2) throws Exception {
-        cpu.setDouble($f2, value1);
-        cpu.setDouble($f4, value2);
+        cpu.setRegisterPair($f2, value1);
+        cpu.setRegisterPair($f4, value2);
         cpu.setRegister(FCCR, 0b1);
         simulate("c.le.d", $f2.number, $f4.number);
         assertRegister(0b0, cpu, FCCR);
@@ -397,8 +397,8 @@ class BasicFloatingPointCompareExecutionTest {
     // 1 and 1: equal
     @Test
     void c_le_dSetsOnlyTheNamedConditionCode() throws Exception {
-        cpu.setDouble($f2, 0x3ff00000_00000000L);
-        cpu.setDouble($f4, 0x3ff00000_00000000L);
+        cpu.setRegisterPair($f2, 0x3ff00000_00000000L);
+        cpu.setRegisterPair($f4, 0x3ff00000_00000000L);
         simulate("c.le.d", 1, $f2.number, $f4.number);
         assertRegister(0b10, cpu, FCCR);
     }
@@ -406,8 +406,8 @@ class BasicFloatingPointCompareExecutionTest {
     // smaller, only in the low word
     @Test
     void c_le_dNamedConditionCodeTrue() throws Exception {
-        cpu.setDouble($f2, 0x3ff00000_00000001L);
-        cpu.setDouble($f4, 0x3ff00000_00000002L);
+        cpu.setRegisterPair($f2, 0x3ff00000_00000001L);
+        cpu.setRegisterPair($f4, 0x3ff00000_00000002L);
         simulate("c.le.d", 1, $f2.number, $f4.number);
         assertRegister(0b10, cpu, FCCR);
     }
@@ -422,8 +422,8 @@ class BasicFloatingPointCompareExecutionTest {
             "0x3ff00000_00000000 | 0x7ff7ffff_ffffffff"  // on both sides
     })
     void c_le_dNamedConditionCodeFalse(@Bits long value1, @Bits long value2) throws Exception {
-        cpu.setDouble($f2, value1);
-        cpu.setDouble($f4, value2);
+        cpu.setRegisterPair($f2, value1);
+        cpu.setRegisterPair($f4, value2);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.le.d", 1, $f2.number, $f4.number);
         assertRegister(0b01, cpu, FCCR);

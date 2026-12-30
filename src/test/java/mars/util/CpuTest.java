@@ -145,7 +145,7 @@ class CpuTest {
     // both words have the sign bit
     @Test
     void doubleIsSetInTwoRegisters() throws Exception {
-        cpu.setDouble($f2, 0x81234567_89abcdefL);
+        cpu.setRegisterPair($f2, 0x81234567_89abcdefL);
         assertEquals(0x81234567, cpu.getRegister($f3));
         assertEquals(0x89abcdef, cpu.getRegister($f2));
     }
@@ -155,19 +155,19 @@ class CpuTest {
     void doubleIsReadFromTwoRegisters() throws Exception {
         cpu.setRegister($f3, 0x81234567);
         cpu.setRegister($f2, 0x89abcdef);
-        assertEquals(0x81234567_89abcdefL, cpu.getDouble($f2));
+        assertEquals(0x81234567_89abcdefL, cpu.getRegisterPair($f2));
     }
 
     @Test
     void doubleInAnOddRegisterIsRejected() {
-        assertThrows(InvalidRegisterAccessException.class, () -> cpu.setDouble($f3, 0));
-        assertThrows(InvalidRegisterAccessException.class, () -> cpu.getDouble($f3));
+        assertThrows(InvalidRegisterAccessException.class, () -> cpu.setRegisterPair($f3, 0));
+        assertThrows(InvalidRegisterAccessException.class, () -> cpu.getRegisterPair($f3));
     }
 
     @Test
     void rejectedDoubleChangesNoRegister() {
         cpu.setRegister($f3, 0);
-        assertThrows(InvalidRegisterAccessException.class, () -> cpu.setDouble($f3, 0x81234567_89abcdefL));
+        assertThrows(InvalidRegisterAccessException.class, () -> cpu.setRegisterPair($f3, 0x81234567_89abcdefL));
         assertEquals(0, cpu.getRegister($f3));
     }
 

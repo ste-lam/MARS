@@ -187,13 +187,13 @@ public final class Cpu {
         return Coprocessor1.getIntFromRegister(register.number);
     }
 
-    /** A double is in two registers: the low word is in the given one, which has an even number, the high word in the next. */
-    public void setDouble(Fpr register, long bits) throws InvalidRegisterAccessException {
+    /** The two registers of a double: the low word is in the given one, which has an even number, the high word in the next. */
+    public void setRegisterPair(Fpr register, long bits) throws InvalidRegisterAccessException {
         Objects.requireNonNull(register);
         Coprocessor1.setRegisterPairToLong(register.number, bits);
     }
 
-    public long getDouble(Fpr register) throws InvalidRegisterAccessException {
+    public long getRegisterPair(Fpr register) throws InvalidRegisterAccessException {
         Objects.requireNonNull(register);
         return Coprocessor1.getLongFromRegisterPair(register.number);
     }

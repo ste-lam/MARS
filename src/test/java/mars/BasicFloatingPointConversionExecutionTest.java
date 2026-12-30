@@ -10,8 +10,8 @@ import static mars.util.Cpu.Fpr.$f0;
 import static mars.util.Cpu.Fpr.$f1;
 import static mars.util.Cpu.Fpr.$f2;
 import static mars.util.InstructionSimulator.simulate;
-import static mars.util.StateAssertions.assertDouble;
 import static mars.util.StateAssertions.assertRegister;
+import static mars.util.StateAssertions.assertRegisterPair;
 
 /**
  * Conversions between single, double and word.
@@ -159,7 +159,7 @@ class BasicFloatingPointConversionExecutionTest {
             "2147483647  | 0x7ff7ffff_ffffffff"  // NaN
     })
     void ceil_w_d(int result, @Bits long value) throws Exception {
-        cpu.setDouble($f2, value);
+        cpu.setRegisterPair($f2, value);
         simulate("ceil.w.d", $f1.number, $f2.number);
         assertRegister(result, cpu, $f1);
     }
@@ -182,7 +182,7 @@ class BasicFloatingPointConversionExecutionTest {
             "2147483647  | 0x7ff7ffff_ffffffff"  // NaN
     })
     void floor_w_d(int result, @Bits long value) throws Exception {
-        cpu.setDouble($f2, value);
+        cpu.setRegisterPair($f2, value);
         simulate("floor.w.d", $f1.number, $f2.number);
         assertRegister(result, cpu, $f1);
     }
@@ -206,7 +206,7 @@ class BasicFloatingPointConversionExecutionTest {
             "2147483647  | 0x7ff7ffff_ffffffff"  // NaN
     })
     void round_w_d(int result, @Bits long value) throws Exception {
-        cpu.setDouble($f2, value);
+        cpu.setRegisterPair($f2, value);
         simulate("round.w.d", $f1.number, $f2.number);
         assertRegister(result, cpu, $f1);
     }
@@ -229,7 +229,7 @@ class BasicFloatingPointConversionExecutionTest {
             "2147483647  | 0x7ff7ffff_ffffffff"  // NaN
     })
     void trunc_w_d(int result, @Bits long value) throws Exception {
-        cpu.setDouble($f2, value);
+        cpu.setRegisterPair($f2, value);
         simulate("trunc.w.d", $f1.number, $f2.number);
         assertRegister(result, cpu, $f1);
     }
@@ -254,7 +254,7 @@ class BasicFloatingPointConversionExecutionTest {
             "2147483647  | 0x7ff7ffff_ffffffff"  // NaN
     })
     void cvt_w_d(int result, @Bits long value) throws Exception {
-        cpu.setDouble($f2, value);
+        cpu.setRegisterPair($f2, value);
         simulate("cvt.w.d", $f1.number, $f2.number);
         assertRegister(result, cpu, $f1);
     }
@@ -280,7 +280,7 @@ class BasicFloatingPointConversionExecutionTest {
     void cvt_d_w(@Bits long result, int value) throws Exception {
         cpu.setRegister($f1, value);
         simulate("cvt.d.w", $f2.number, $f1.number);
-        assertDouble(result, cpu, $f2);
+        assertRegisterPair(result, cpu, $f2);
     }
 
     // bits of result | bits of value
@@ -293,7 +293,7 @@ class BasicFloatingPointConversionExecutionTest {
     void cvt_d_s(@Bits long result, @Bits int value) throws Exception {
         cpu.setRegister($f1, value);
         simulate("cvt.d.s", $f2.number, $f1.number);
-        assertDouble(result, cpu, $f2);
+        assertRegisterPair(result, cpu, $f2);
     }
 
     // bits of result | bits of value
@@ -304,7 +304,7 @@ class BasicFloatingPointConversionExecutionTest {
             "0x7f800000 | 0x7e37e43c_8800759c"  // 1E300: too large, infinity
     })
     void cvt_s_d(@Bits int result, @Bits long value) throws Exception {
-        cpu.setDouble($f2, value);
+        cpu.setRegisterPair($f2, value);
         simulate("cvt.s.d", $f1.number, $f2.number);
         assertRegister(result, cpu, $f1);
     }

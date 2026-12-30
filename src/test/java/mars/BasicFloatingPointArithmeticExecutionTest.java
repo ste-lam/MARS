@@ -16,8 +16,8 @@ import static mars.util.Cpu.Fpr.$f4;
 import static mars.util.Cpu.Fpr.$f6;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.InstructionSimulator.simulate;
-import static mars.util.StateAssertions.assertDouble;
 import static mars.util.StateAssertions.assertRegister;
+import static mars.util.StateAssertions.assertRegisterPair;
 
 /**
  * Floating point arithmetic and moves without a condition.
@@ -166,10 +166,10 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0x7ff00000_00000000 | 0x7fefffff_ffffffff | 0x7fefffff_ffffffff"  // largest + largest: largest value twice: infinity
     })
     void add_d(@Bits long result, @Bits long value1, @Bits long value2) throws Exception {
-        cpu.setDouble($f4, value1);
-        cpu.setDouble($f6, value2);
+        cpu.setRegisterPair($f4, value1);
+        cpu.setRegisterPair($f6, value2);
         simulate("add.d", $f2.number, $f4.number, $f6.number);
-        assertDouble(result, cpu, $f2);
+        assertRegisterPair(result, cpu, $f2);
     }
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
@@ -177,10 +177,10 @@ class BasicFloatingPointArithmeticExecutionTest {
     @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN in MIPS32 Release 1")
     @Test
     void add_dNewNaNKnownDefect() throws Exception {
-        cpu.setDouble($f4, 0x7ff00000_00000000L);
-        cpu.setDouble($f6, 0xfff00000_00000000L);
+        cpu.setRegisterPair($f4, 0x7ff00000_00000000L);
+        cpu.setRegisterPair($f6, 0xfff00000_00000000L);
         simulate("add.d", $f2.number, $f4.number, $f6.number);
-        assertDouble(0x7ff7ffff_ffffffffL, cpu, $f2);
+        assertRegisterPair(0x7ff7ffff_ffffffffL, cpu, $f2);
     }
 
     // result | value1 | value2, the bits of the registers
@@ -192,10 +192,10 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0xfff00000_00000000 | 0xffefffff_ffffffff | 0x7fefffff_ffffffff"  // smallest - largest: smallest value twice: -infinity
     })
     void sub_d(@Bits long result, @Bits long value1, @Bits long value2) throws Exception {
-        cpu.setDouble($f4, value1);
-        cpu.setDouble($f6, value2);
+        cpu.setRegisterPair($f4, value1);
+        cpu.setRegisterPair($f6, value2);
         simulate("sub.d", $f2.number, $f4.number, $f6.number);
-        assertDouble(result, cpu, $f2);
+        assertRegisterPair(result, cpu, $f2);
     }
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
@@ -203,10 +203,10 @@ class BasicFloatingPointArithmeticExecutionTest {
     @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN in MIPS32 Release 1")
     @Test
     void sub_dNewNaNKnownDefect() throws Exception {
-        cpu.setDouble($f4, 0x7ff00000_00000000L);
-        cpu.setDouble($f6, 0x7ff00000_00000000L);
+        cpu.setRegisterPair($f4, 0x7ff00000_00000000L);
+        cpu.setRegisterPair($f6, 0x7ff00000_00000000L);
         simulate("sub.d", $f2.number, $f4.number, $f6.number);
-        assertDouble(0x7ff7ffff_ffffffffL, cpu, $f2);
+        assertRegisterPair(0x7ff7ffff_ffffffffL, cpu, $f2);
     }
 
     // result | value1 | value2, the bits of the registers
@@ -218,10 +218,10 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0x7ff00000_00000000 | 0x7fefffff_ffffffff | 0x40000000_00000000"  // largest * 2: infinity
     })
     void mul_d(@Bits long result, @Bits long value1, @Bits long value2) throws Exception {
-        cpu.setDouble($f4, value1);
-        cpu.setDouble($f6, value2);
+        cpu.setRegisterPair($f4, value1);
+        cpu.setRegisterPair($f6, value2);
         simulate("mul.d", $f2.number, $f4.number, $f6.number);
-        assertDouble(result, cpu, $f2);
+        assertRegisterPair(result, cpu, $f2);
     }
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
@@ -229,10 +229,10 @@ class BasicFloatingPointArithmeticExecutionTest {
     @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN in MIPS32 Release 1")
     @Test
     void mul_dNewNaNKnownDefect() throws Exception {
-        cpu.setDouble($f4, 0x7ff00000_00000000L);
-        cpu.setDouble($f6, 0x00000000_00000000L);
+        cpu.setRegisterPair($f4, 0x7ff00000_00000000L);
+        cpu.setRegisterPair($f6, 0x00000000_00000000L);
         simulate("mul.d", $f2.number, $f4.number, $f6.number);
-        assertDouble(0x7ff7ffff_ffffffffL, cpu, $f2);
+        assertRegisterPair(0x7ff7ffff_ffffffffL, cpu, $f2);
     }
 
     // result | value1 | value2, the bits of the registers
@@ -244,10 +244,10 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0xfff00000_00000000 | 0x3ff00000_00000000 | 0x80000000_00000000"  // 1 / -0: division by zero keeps the sign
     })
     void div_d(@Bits long result, @Bits long value1, @Bits long value2) throws Exception {
-        cpu.setDouble($f4, value1);
-        cpu.setDouble($f6, value2);
+        cpu.setRegisterPair($f4, value1);
+        cpu.setRegisterPair($f6, value2);
         simulate("div.d", $f2.number, $f4.number, $f6.number);
-        assertDouble(result, cpu, $f2);
+        assertRegisterPair(result, cpu, $f2);
     }
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
@@ -255,10 +255,10 @@ class BasicFloatingPointArithmeticExecutionTest {
     @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN in MIPS32 Release 1")
     @Test
     void div_dNewNaNKnownDefect() throws Exception {
-        cpu.setDouble($f4, 0x00000000_00000000L);
-        cpu.setDouble($f6, 0x00000000_00000000L);
+        cpu.setRegisterPair($f4, 0x00000000_00000000L);
+        cpu.setRegisterPair($f6, 0x00000000_00000000L);
         simulate("div.d", $f2.number, $f4.number, $f6.number);
-        assertDouble(0x7ff7ffff_ffffffffL, cpu, $f2);
+        assertRegisterPair(0x7ff7ffff_ffffffffL, cpu, $f2);
     }
 
     // result | value, the bits of the registers
@@ -325,9 +325,9 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0x00000000_00000000 | 0x80000000_00000000"  // -0 too
     })
     void abs_d(@Bits long result, @Bits long value) throws Exception {
-        cpu.setDouble($f4, value);
+        cpu.setRegisterPair($f4, value);
         simulate("abs.d", $f2.number, $f4.number);
-        assertDouble(result, cpu, $f2);
+        assertRegisterPair(result, cpu, $f2);
     }
 
     // result | value, the bits of the registers
@@ -338,9 +338,9 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0x80000000_00000000 | 0x00000000_00000000"  // 0 too
     })
     void neg_d(@Bits long result, @Bits long value) throws Exception {
-        cpu.setDouble($f4, value);
+        cpu.setRegisterPair($f4, value);
         simulate("neg.d", $f2.number, $f4.number);
-        assertDouble(result, cpu, $f2);
+        assertRegisterPair(result, cpu, $f2);
     }
 
     // result | value, the bits of the registers
@@ -352,25 +352,25 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0x80000000_00000000 | 0x80000000_00000000"  // -0: the only negative value with a root
     })
     void sqrt_d(@Bits long result, @Bits long value) throws Exception {
-        cpu.setDouble($f4, value);
+        cpu.setRegisterPair($f4, value);
         simulate("sqrt.d", $f2.number, $f4.number);
-        assertDouble(result, cpu, $f2);
+        assertRegisterPair(result, cpu, $f2);
     }
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
     @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN in MIPS32 Release 1")
     @Test
     void sqrt_dNewNaNKnownDefect() throws Exception {
-        cpu.setDouble($f4, 0xbff00000_00000000L); // -1
+        cpu.setRegisterPair($f4, 0xbff00000_00000000L); // -1
         simulate("sqrt.d", $f2.number, $f4.number);
-        assertDouble(0x7ff7ffff_ffffffffL, cpu, $f2);
+        assertRegisterPair(0x7ff7ffff_ffffffffL, cpu, $f2);
     }
 
     // a NaN: no bit is changed
     @Test
     void mov_d() throws Exception {
-        cpu.setDouble($f4, 0x7ff80000_00000001L);
+        cpu.setRegisterPair($f4, 0x7ff80000_00000001L);
         simulate("mov.d", $f2.number, $f4.number);
-        assertDouble(0x7ff80000_00000001L, cpu, $f2);
+        assertRegisterPair(0x7ff80000_00000001L, cpu, $f2);
     }
 }

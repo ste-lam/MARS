@@ -13,10 +13,10 @@ import static mars.util.Cpu.Fpr.$f2;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Special.HI;
 import static mars.util.StateAssertions.assertBranchTarget;
-import static mars.util.StateAssertions.assertDouble;
 import static mars.util.StateAssertions.assertMemory;
 import static mars.util.StateAssertions.assertNoBranch;
 import static mars.util.StateAssertions.assertRegister;
+import static mars.util.StateAssertions.assertRegisterPair;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -79,15 +79,15 @@ class StateAssertionsTest {
 
     @Test
     void sameDouble() throws Exception {
-        cpu.setDouble($f2, 0xbff80000_00000001L);
-        assertDouble(0xbff80000_00000001L, cpu, $f2);
+        cpu.setRegisterPair($f2, 0xbff80000_00000001L);
+        assertRegisterPair(0xbff80000_00000001L, cpu, $f2);
     }
 
     // only the low word is different
     @Test
     void differenceInADouble() throws Exception {
-        cpu.setDouble($f2, 0xbff80000_80000001L);
-        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertDouble(0xbff80000_00000001L, cpu, $f2));
+        cpu.setRegisterPair($f2, 0xbff80000_80000001L);
+        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertRegisterPair(0xbff80000_00000001L, cpu, $f2));
         assertEquals("double in $f2 ==> expected: <0xbff80000_00000001> but was: <0xbff80000_80000001>", error.getMessage());
     }
 

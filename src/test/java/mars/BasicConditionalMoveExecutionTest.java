@@ -15,8 +15,8 @@ import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
 import static mars.util.Cpu.Gpr.$t3;
 import static mars.util.InstructionSimulator.simulate;
-import static mars.util.StateAssertions.assertDouble;
 import static mars.util.StateAssertions.assertRegister;
+import static mars.util.StateAssertions.assertRegisterPair;
 
 /**
  * Moves that depend on a register (movn, movz) or on a condition code (movf, movt).
@@ -185,11 +185,11 @@ class BasicConditionalMoveExecutionTest {
             "0xdeadbeef_deadbeef | 00000001"  // not moved
     })
     void movf_d(@Bits long result, String fccr) throws Exception {
-        cpu.setDouble($f2, 0xdeadbeef_deadbeefL);
-        cpu.setDouble($f4, 0x00000008_00000007L);
+        cpu.setRegisterPair($f2, 0xdeadbeef_deadbeefL);
+        cpu.setRegisterPair($f4, 0x00000008_00000007L);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movf.d", $f2.number, $f4.number);
-        assertDouble(result, cpu, $f2);
+        assertRegisterPair(result, cpu, $f2);
     }
 
     // result | FCCR in binary
@@ -199,11 +199,11 @@ class BasicConditionalMoveExecutionTest {
             "0xdeadbeef_deadbeef | 00000010"  // not moved
     })
     void movf_dNamedConditionCode(@Bits long result, String fccr) throws Exception {
-        cpu.setDouble($f2, 0xdeadbeef_deadbeefL);
-        cpu.setDouble($f4, 0x00000008_00000007L);
+        cpu.setRegisterPair($f2, 0xdeadbeef_deadbeefL);
+        cpu.setRegisterPair($f4, 0x00000008_00000007L);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movf.d", $f2.number, $f4.number, 1);
-        assertDouble(result, cpu, $f2);
+        assertRegisterPair(result, cpu, $f2);
     }
 
     // result | FCCR in binary
@@ -213,11 +213,11 @@ class BasicConditionalMoveExecutionTest {
             "0x00000008_00000007 | 00000001"  // moved
     })
     void movt_d(@Bits long result, String fccr) throws Exception {
-        cpu.setDouble($f2, 0xdeadbeef_deadbeefL);
-        cpu.setDouble($f4, 0x00000008_00000007L);
+        cpu.setRegisterPair($f2, 0xdeadbeef_deadbeefL);
+        cpu.setRegisterPair($f4, 0x00000008_00000007L);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movt.d", $f2.number, $f4.number);
-        assertDouble(result, cpu, $f2);
+        assertRegisterPair(result, cpu, $f2);
     }
 
     // result | FCCR in binary
@@ -227,11 +227,11 @@ class BasicConditionalMoveExecutionTest {
             "0x00000008_00000007 | 00000010"  // moved
     })
     void movt_dNamedConditionCode(@Bits long result, String fccr) throws Exception {
-        cpu.setDouble($f2, 0xdeadbeef_deadbeefL);
-        cpu.setDouble($f4, 0x00000008_00000007L);
+        cpu.setRegisterPair($f2, 0xdeadbeef_deadbeefL);
+        cpu.setRegisterPair($f4, 0x00000008_00000007L);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movt.d", $f2.number, $f4.number, 1);
-        assertDouble(result, cpu, $f2);
+        assertRegisterPair(result, cpu, $f2);
     }
 
     // result | condition
@@ -272,11 +272,11 @@ class BasicConditionalMoveExecutionTest {
             "0x00000008_00000007 | 0x80000000"  // only the highest bit: moved
     })
     void movn_d(@Bits long result, @Bits int condition) throws Exception {
-        cpu.setDouble($f2, 0xdeadbeef_deadbeefL);
-        cpu.setDouble($f4, 0x00000008_00000007L);
+        cpu.setRegisterPair($f2, 0xdeadbeef_deadbeefL);
+        cpu.setRegisterPair($f4, 0x00000008_00000007L);
         cpu.setRegister($t3, condition);
         simulate("movn.d", $f2.number, $f4.number, $t3.number);
-        assertDouble(result, cpu, $f2);
+        assertRegisterPair(result, cpu, $f2);
     }
 
     // result | condition
@@ -287,10 +287,10 @@ class BasicConditionalMoveExecutionTest {
             "0xdeadbeef_deadbeef | 0x80000000"  // only the highest bit: not moved
     })
     void movz_d(@Bits long result, @Bits int condition) throws Exception {
-        cpu.setDouble($f2, 0xdeadbeef_deadbeefL);
-        cpu.setDouble($f4, 0x00000008_00000007L);
+        cpu.setRegisterPair($f2, 0xdeadbeef_deadbeefL);
+        cpu.setRegisterPair($f4, 0x00000008_00000007L);
         cpu.setRegister($t3, condition);
         simulate("movz.d", $f2.number, $f4.number, $t3.number);
-        assertDouble(result, cpu, $f2);
+        assertRegisterPair(result, cpu, $f2);
     }
 }
