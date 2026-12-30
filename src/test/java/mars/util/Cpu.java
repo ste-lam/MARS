@@ -168,38 +168,31 @@ public final class Cpu {
     }
 
     public void setRegister(Gpr register, int value) {
-        Objects.requireNonNull(register);
         RegisterFile.updateRegister(register.number, value);
     }
 
     public int getRegister(Gpr register) {
-        Objects.requireNonNull(register);
         return RegisterFile.getValue(register.number);
     }
 
     public void setRegister(Fpr register, int bits) {
-        Objects.requireNonNull(register);
         Coprocessor1.setRegisterToInt(register.number, bits);
     }
 
     public int getRegister(Fpr register) {
-        Objects.requireNonNull(register);
         return Coprocessor1.getIntFromRegister(register.number);
     }
 
     /** The two registers of a double: the low word is in the given one, which has an even number, the high word in the next. */
     public void setRegisterPair(Fpr register, long bits) throws InvalidRegisterAccessException {
-        Objects.requireNonNull(register);
         Coprocessor1.setRegisterPairToLong(register.number, bits);
     }
 
     public long getRegisterPair(Fpr register) throws InvalidRegisterAccessException {
-        Objects.requireNonNull(register);
         return Coprocessor1.getLongFromRegisterPair(register.number);
     }
 
     public void setRegister(Special register, int value) {
-        Objects.requireNonNull(register);
         switch (register) {
             case PC:
                 RegisterFile.initializeProgramCounter(value);
@@ -214,7 +207,6 @@ public final class Cpu {
     }
 
     public int getRegister(Special register) {
-        Objects.requireNonNull(register);
         switch (register) {
             case PC:
                 return RegisterFile.getProgramCounter();
@@ -228,12 +220,10 @@ public final class Cpu {
     }
 
     public void setRegister(Cp0 register, int value) {
-        Objects.requireNonNull(register);
         Coprocessor0.updateRegister(register.number, value);
     }
 
     public int getRegister(Cp0 register) {
-        Objects.requireNonNull(register);
         return Coprocessor0.getValue(register.number);
     }
 
