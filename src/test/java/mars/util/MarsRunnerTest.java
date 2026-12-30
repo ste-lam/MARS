@@ -16,6 +16,7 @@ import static mars.util.ErrorAssertions.assertErrorInLine;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MarsRunnerTest {
 
@@ -38,6 +39,14 @@ class MarsRunnerTest {
     void assemblerErrorNamesTheLine() {
         runner.reset();
         assertErrorInLine(2, () -> runner.assemble("nop\nadd $t0, $t1"));
+    }
+
+    // MARS only warns about an unknown directive and goes on without the data
+    @Test
+    void assemblerWarningIsRejected() {
+        runner.reset();
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> runner.assemble("nop\n.worrd 5"));
+        assertTrue(error.getMessage().startsWith("warning in line 2: "), error.getMessage());
     }
 
     @Test

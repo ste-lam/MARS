@@ -1,5 +1,7 @@
 package mars.util;
 
+import mars.ErrorList;
+import mars.ErrorMessage;
 import mars.Globals;
 import mars.MIPSprogram;
 import mars.ProcessingException;
@@ -26,7 +28,7 @@ import static mars.util.Cpu.Special.PC;
  * runner.cpu().getRegister($t0);  // 6
  * </pre>
  *
- * Assembler and runtime errors are the {@link ProcessingException} of MARS.
+ * Assembler and runtime errors are the {@link ProcessingException} of MARS, a warning of the assembler is rejected.
  * MARS has only one machine, its state is static: all runners share it, tests must not run in parallel.
  */
 public final class MarsRunner {
@@ -109,8 +111,16 @@ public final class MarsRunner {
         program = read(source);
         program.tokenize();
         List<MIPSprogram> allFiles = Collections.singletonList(program);
-        program.assemble(allFiles, pseudoInstructions);
+        rejectWarnings(program.assemble(allFiles, pseudoInstructions));
         statements = program.getMachineList();
+    }
+
+    // MARS ignores what it warns about, the test would run another program than the one it shows
+    private static void rejectWarnings(ErrorList warnings) {
+        if (!warnings.getErrorMessages().isEmpty()) {
+            ErrorMessage warning = warnings.getErrorMessages().get(0);
+            throw new IllegalStateException("warning in line " + warning.getLine() + ": " + warning.getMessage());
+        }
     }
 
     // MARS has no other way to restore the memory a program has changed
