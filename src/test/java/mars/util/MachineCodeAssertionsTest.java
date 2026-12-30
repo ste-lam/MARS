@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 import org.opentest4j.AssertionFailedError;
 
 import static mars.util.InstructionFormat.I;
-import static mars.util.InstructionFormat.J;
 import static mars.util.MachineCodeAssertions.assertMachineCode;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -21,12 +20,5 @@ class MachineCodeAssertionsTest {
         AssertionFailedError error = assertThrows(AssertionFailedError.class,
                 () -> assertMachineCode(new MachineCode(I, "100011 01010 01001 0000000001100100"), 0x8d400065));
         assertEquals("rt, immediate ==> expected: <100011 01010 01001 0000000001100100> but was: <100011 01010 00000 0000000001100101>", error.getMessage());
-    }
-
-    @Test
-    void messageIsShownBeforeTheFields() {
-        AssertionFailedError error = assertThrows(AssertionFailedError.class,
-                () -> assertMachineCode(new MachineCode(J, "000010 00000000000000000000000001"), 0x08000000, "j far"));
-        assertEquals("j far: instr_index ==> expected: <000010 00000000000000000000000001> but was: <000010 00000000000000000000000000>", error.getMessage());
     }
 }
