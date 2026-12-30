@@ -27,7 +27,8 @@ import static mars.util.StateAssertions.assertRegister;
  * The last operand of a branch is the offset in instructions, the one of j and jal the instr_index.
  * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
  * that the instruction did not write its result, or that the test forgot an operand.
- * Expected values: MIPS32 specification, not MARS.
+ * Expected values: MIPS32 specification, not MARS. Only the tests with the name ...WithoutDelayedBranching show a setting of
+ * MARS, which is described in its help: no delay slot, the instruction changes the pc itself.
  */
 class BasicBranchExecutionTest {
 

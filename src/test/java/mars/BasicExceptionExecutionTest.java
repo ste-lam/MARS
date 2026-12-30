@@ -12,7 +12,6 @@ import static mars.util.Cpu.Cp0.EPC;
 import static mars.util.Cpu.Cp0.STATUS;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
-import static mars.util.Cpu.Gpr.$v0;
 import static mars.util.Cpu.Special.PC;
 import static mars.util.InstructionSimulator.simulate;
 import static mars.util.StateAssertions.assertRegister;
@@ -23,13 +22,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
  * that the instruction did not write its result, or that the test forgot an operand.
- * Expected values: MIPS32 specification, only the unknown syscall is behaviour of MARS.
+ * Expected values: MIPS32 specification, not MARS.
  */
 class BasicExceptionExecutionTest {
 
     // Cause register: ExcCode (bits 6..2) and two bits that are always 0; all higher bits are 0 here
     private static final int CAUSE_BREAKPOINT = 0b01001_00; // Bp, 9
-    private static final int CAUSE_SYSCALL = 0b01000_00; // Sys, 8
     private static final int CAUSE_TRAP = 0b01101_00; // Tr, 13
 
     private final Cpu cpu = new Cpu();
@@ -50,14 +48,6 @@ class BasicExceptionExecutionTest {
     void breakWithACodeRaisesAnException() {
         assertThrows(ProcessingException.class, () -> simulate("break", 100));
         assertRegister(CAUSE_BREAKPOINT, cpu, CAUSE);
-    }
-
-    // MARS executes the services itself; there is none with the number 0
-    @Test
-    void syscallOfAnUnknownServiceRaisesAnException() {
-        cpu.setRegister($v0, 0);
-        assertThrows(ProcessingException.class, () -> simulate("syscall"));
-        assertRegister(CAUSE_SYSCALL, cpu, CAUSE);
     }
 
     @Test
