@@ -152,6 +152,13 @@ class BasicLoadStoreExecutionTest {
         assertRegister(CAUSE_LOAD_ADDRESS, cpu, CAUSE);
     }
 
+    @Test
+    void lwSetsBadVAddr() {
+        cpu.setRegister($t2, 0x10010001 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("lw", $t1.number, -100, $t2.number));
+        assertRegister(0x10010001, cpu, BADVADDR);
+    }
+
     // the word at 0x10010004 has the bytes 01 7f 80 ff (little endian)
     @Test
     void ll() throws Exception {
@@ -269,6 +276,13 @@ class BasicLoadStoreExecutionTest {
         cpu.setRegister($t2, address + 100);
         assertThrows(ProcessingException.class, () -> simulate("sw", $t1.number, -100, $t2.number));
         assertRegister(CAUSE_STORE_ADDRESS, cpu, CAUSE);
+    }
+
+    @Test
+    void swSetsBadVAddr() {
+        cpu.setRegister($t2, 0x10010001 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("sw", $t1.number, -100, $t2.number));
+        assertRegister(0x10010001, cpu, BADVADDR);
     }
 
     // the word at 0x10010004 is 0x11223344 before; without ll the result of sc is UNPREDICTABLE
@@ -391,6 +405,13 @@ class BasicLoadStoreExecutionTest {
         assertRegister(CAUSE_LOAD_ADDRESS, cpu, CAUSE);
     }
 
+    @Test
+    void ldc1SetsBadVAddr() {
+        cpu.setRegister($t2, 0x10010001 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("ldc1", $f2.number, -100, $t2.number));
+        assertRegister(0x10010001, cpu, BADVADDR);
+    }
+
     // the register with the even number gets the low word (little endian)
     @Test
     void ldc1() throws Exception {
@@ -434,6 +455,13 @@ class BasicLoadStoreExecutionTest {
         cpu.setRegister($t2, address + 100);
         assertThrows(ProcessingException.class, () -> simulate("sdc1", $f2.number, -100, $t2.number));
         assertRegister(CAUSE_STORE_ADDRESS, cpu, CAUSE);
+    }
+
+    @Test
+    void sdc1SetsBadVAddr() {
+        cpu.setRegister($t2, 0x10010001 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("sdc1", $f2.number, -100, $t2.number));
+        assertRegister(0x10010001, cpu, BADVADDR);
     }
 
     // the low word is in the register with the even number (little endian)
@@ -549,35 +577,5 @@ class BasicLoadStoreExecutionTest {
         simulate("sdc1", $f2.number, offset, $t2.number);
         assertMemory(0x11223344, 0x10010008);
         assertMemory(0x55667788, 0x1001000c);
-    }
-
-    // an address error also sets BadVAddr, shown with a misaligned address; ldc1 and sdc1 check the alignment themselves
-
-    @Test
-    void lwSetsBadVAddr() {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("lw", $t1.number, -100, $t2.number));
-        assertRegister(0x10010001, cpu, BADVADDR);
-    }
-
-    @Test
-    void ldc1SetsBadVAddr() {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("ldc1", $f2.number, -100, $t2.number));
-        assertRegister(0x10010001, cpu, BADVADDR);
-    }
-
-    @Test
-    void swSetsBadVAddr() {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("sw", $t1.number, -100, $t2.number));
-        assertRegister(0x10010001, cpu, BADVADDR);
-    }
-
-    @Test
-    void sdc1SetsBadVAddr() {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("sdc1", $f2.number, -100, $t2.number));
-        assertRegister(0x10010001, cpu, BADVADDR);
     }
 }

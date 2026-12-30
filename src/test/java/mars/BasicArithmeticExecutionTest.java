@@ -92,7 +92,7 @@ class BasicArithmeticExecutionTest {
 
     // $zero is always 0
     @Test
-    void resultInZeroIsDiscarded() throws Exception {
+    void adduResultInZeroIsDiscarded() throws Exception {
         cpu.setRegister($t2, 5);
         cpu.setRegister($t3, 7);
         simulate("addu", $zero.number, $t2.number, $t3.number);
