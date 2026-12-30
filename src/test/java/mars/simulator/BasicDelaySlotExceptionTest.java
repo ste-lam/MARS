@@ -4,13 +4,14 @@ import mars.ProcessingException;
 import mars.util.Bits;
 import mars.util.MarsRunner;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static mars.util.Cpu.Cp0.CAUSE;
 import static mars.util.Cpu.Cp0.EPC;
+import static mars.util.Cpu.Fcr.FCCR;
 import static mars.util.Cpu.Gpr.$t0;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
@@ -54,17 +55,60 @@ class BasicDelaySlotExceptionTest {
         assertRegister(CAUSE_TRAP, runner.cpu(), CAUSE);
     }
 
-    // the branch is at 0x00400000
+    // a branch that is not taken has a delay slot too
     @ParameterizedTest(name = "{0}")
-    @CsvSource(delimiter = '|', value = {
-            "j next;           teq $0, $0; next: nop", // jump
-            "beq $0, $0, next; teq $0, $0; next: nop"  // branch that is taken
+    @ValueSource(strings = {
+            "j next", // jumps
+            "jal next",
+            "jr $t3",
+            "jalr $t3",
+            "beq $0, $0, next", // taken
+            "bne $t1, $0, next",
+            "bgez $0, next",
+            "bgezal $0, next",
+            "bgtz $t1, next",
+            "blez $0, next",
+            "bltz $t2, next",
+            "bltzal $t2, next",
+            "beq $t1, $0, next", // not taken
+            "bne $0, $0, next",
+            "bgez $t2, next",
+            "bgezal $t2, next",
+            "bgtz $0, next",
+            "blez $t1, next",
+            "bltz $0, next",
+            "bltzal $0, next"
     })
-    void exceptionInADelaySlot(String program) throws Exception {
-        runner.assemble(program.replace(";", "\n"));
+    void delaySlotOfAJumpOrBranch(String instruction) throws Exception {
+        runner.assemble(instruction + "\n"
+                + "teq $0, $0\n"
+                + "next: nop");
+        runner.cpu().setRegister($t1, 1);
+        runner.cpu().setRegister($t2, -1);
+        runner.cpu().setRegister($t3, 0x00400008); // next
         assertThrows(ProcessingException.class, () -> runner.run());
-        assertRegister(0x00400000, runner.cpu(), EPC);
-        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, runner.cpu(), CAUSE);
+        assertExceptionState(CAUSE_TRAP_IN_A_DELAY_SLOT, 0x00400000, runner.cpu());
+    }
+
+    // instruction | FCCR
+    @ParameterizedTest(name = "[{0}, fccr={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "bc1f next    | 0b00000000", // taken
+            "bc1f 1, next | 0b00000000",
+            "bc1t next    | 0b11111111",
+            "bc1t 1, next | 0b11111111",
+            "bc1f next    | 0b11111111", // not taken
+            "bc1f 1, next | 0b11111111",
+            "bc1t next    | 0b00000000",
+            "bc1t 1, next | 0b00000000"
+    })
+    void delaySlotOfAFloatingPointBranch(String instruction, @Bits int fccr) throws Exception {
+        runner.assemble(instruction + "\n"
+                + "teq $0, $0\n"
+                + "next: nop");
+        runner.cpu().setRegister(FCCR, fccr);
+        assertThrows(ProcessingException.class, () -> runner.run());
+        assertExceptionState(CAUSE_TRAP_IN_A_DELAY_SLOT, 0x00400000, runner.cpu());
     }
 
     // the instructions whose exceptions are checked in the execution tests, here in the delay slot of the jump at 0x00400000
@@ -110,18 +154,6 @@ class BasicDelaySlotExceptionTest {
         assertExceptionState(cause, 0x00400000, runner.cpu());
     }
 
-    // the branch is at 0x00400000, it is not taken but has a delay slot too
-    @Disabled("MARS does not know a branch that is not taken: EPC is the instruction in the delay slot, BD is not set")
-    @Test
-    void exceptionInTheDelaySlotOfABranchNotTakenKnownDefect() throws Exception {
-        runner.assemble("bne $0, $0, next\n"
-                + "teq $0, $0\n"
-                + "next: nop");
-        assertThrows(ProcessingException.class, () -> runner.run());
-        assertRegister(0x00400000, runner.cpu(), EPC);
-        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, runner.cpu(), CAUSE);
-    }
-
     // BD is still set by an earlier exception
     @Test
     void exceptionOutsideOfADelaySlotClearsBd() throws Exception {
@@ -163,5 +195,22 @@ class BasicDelaySlotExceptionTest {
                 + "eret");
         runner.run();
         assertRegister(2, runner.cpu(), $t0);
+    }
+
+    // the handler removes the reason of the trap and returns: the branch is repeated and is not taken again
+    @Test
+    void branchNotTakenIsRepeatedAfterTheExceptionHandler() throws Exception {
+        runner.assemble("li $t1, 1\n"
+                + "bne $0, $0, target\n"
+                + "tne $t1, $0\n"
+                + "li $t0, 1\n"
+                + "target: addiu $t0, $t0, 2\n"
+                + "li $v0, 10\n" // exit
+                + "syscall\n"
+                + ".ktext 0x80000180\n"
+                + "li $t1, 0\n"
+                + "eret");
+        runner.run();
+        assertRegister(3, runner.cpu(), $t0);
     }
 }

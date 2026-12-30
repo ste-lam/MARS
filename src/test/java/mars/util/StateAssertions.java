@@ -64,7 +64,7 @@ public final class StateAssertions {
         assertWord(expected, Globals.memory.getWord(address), String.format("memory at 0x%08x", address));
     }
 
-    /** The branch is taken, the program continues at the address after the delay slot. */
+    /** The program continues at the address after the delay slot of a jump or branch. */
     public static void assertBranchTarget(int expectedAddress, Cpu cpu) {
         OptionalInt target = cpu.getBranchTarget();
         if (!target.isPresent())

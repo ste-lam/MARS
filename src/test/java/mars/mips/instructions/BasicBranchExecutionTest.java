@@ -25,6 +25,7 @@ import static mars.util.StateAssertions.assertRegister;
  * The simulator has already moved the pc to the next instruction when it calls the simulation code:
  * a pc of 0x00400004 belongs to an instruction at 0x00400000 and is the address of its delay slot.
  * A branch that is taken registers its target, the simulator goes there after the delay slot.
+ * For a branch that is not taken this is the instruction after the delay slot.
  * The last operand of a branch is the offset in instructions, the one of j and jal the instr_index.
  * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
  * that the instruction did not write its result, or that the test forgot an operand.
@@ -67,7 +68,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, value2);
         simulate("beq", $t1.number, $t2.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertBranchTarget(0x00400008, cpu);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -127,7 +128,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, 5);
         simulate("bne", $t1.number, $t2.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertBranchTarget(0x00400008, cpu);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -168,7 +169,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bgez", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertBranchTarget(0x00400008, cpu);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -218,7 +219,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bgezal", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertBranchTarget(0x00400008, cpu);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -279,7 +280,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bgtz", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertBranchTarget(0x00400008, cpu);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -317,7 +318,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, 1);
         simulate("blez", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertBranchTarget(0x00400008, cpu);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -357,7 +358,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bltz", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertBranchTarget(0x00400008, cpu);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -407,7 +408,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bltzal", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertBranchTarget(0x00400008, cpu);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -456,7 +457,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, 0b00000001);
         simulate("bc1f", 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertBranchTarget(0x00400008, cpu);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -498,7 +499,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, fccr);
         simulate("bc1f", cc, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertBranchTarget(0x00400008, cpu);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -534,7 +535,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, 0b11111110);
         simulate("bc1t", 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertBranchTarget(0x00400008, cpu);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -576,7 +577,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, fccr);
         simulate("bc1t", cc, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertBranchTarget(0x00400008, cpu);
     }
 
     // target | offset in instructions, counted from the delay slot

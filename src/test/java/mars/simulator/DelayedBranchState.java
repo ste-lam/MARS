@@ -8,7 +8,7 @@ public final class DelayedBranchState {
     private DelayedBranchState() {
     }
 
-    /** where the program continues after the delay slot, empty if the instruction was not a taken branch */
+    /** where the program continues after the delay slot, empty if the instruction has no delay slot */
     public static OptionalInt getTarget() {
         return DelayedBranch.isRegistered() ? OptionalInt.of(DelayedBranch.getBranchTargetAddress()) : OptionalInt.empty();
     }

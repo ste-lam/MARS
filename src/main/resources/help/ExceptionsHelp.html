@@ -85,8 +85,6 @@ register $13 before it changes $14.  If the bit is 1, do not increment $14 by 4:
 would be executed again, but the branch would be lost.  Remove the reason for the exception instead and return with $14 unchanged,
 then the branch and its delay slot are executed again.  The bit is the sign of the register, so <tt>bltz</tt>
 can be used to check it.</li>
-<li>MARS does not recognize the delay slot of a branch that is not taken.  In this case bit 31 (BD) is 0 and $14 is
-the address of the instruction in the delay slot.</li>
    <li>Bits 8-15 of the Cause register $13 can also be used to indicate
    pending interrupts.  Currently this is used only by the Keyboard and
    Display Simulator Tool, where bit 8 represents a keyboard interrupt
