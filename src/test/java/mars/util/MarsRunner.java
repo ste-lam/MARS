@@ -46,9 +46,11 @@ public final class MarsRunner {
     private boolean resetNeeded = true;
 
     private Cpu cpu;
+    private String source; // of the assembled program
+    private boolean sourceHasPseudoInstructions;
     private MIPSprogram program;
     private List<ProgramStatement> statements = Collections.emptyList();
-    private List<ErrorMessage> warnings;
+    private List<ErrorMessage> warnings = Collections.emptyList();
     private String output;
 
     public void setDelayedBranching(boolean delayedBranching) {
@@ -71,23 +73,28 @@ public final class MarsRunner {
         return cpu;
     }
 
-    /** applies delayed branching and self-modifying code and provides a new cpu, which can run one program */
+    /**
+     * Applies delayed branching and self-modifying code and provides a new cpu, which can run one program.
+     * A program that is already assembled can run again, its data has the initial values.
+     */
     public void reset() {
         resetSettings();
         cpu = new Cpu();
         cpu.reset();
         resetNeeded = false;
+        if (source != null)
+            assembleAgain();
     }
 
     public void assemble(String source) throws ProcessingException {
         checkReset();
-        statements = Collections.emptyList(); // of the previous program, if this one has an error
-        program = read(source);
-        program.tokenize();
-        List<MIPSprogram> allFiles = Collections.singletonList(program);
-        ErrorList assemblerWarnings = program.assemble(allFiles, pseudoInstructions);
-        warnings = assemblerWarnings.getErrorMessages();
-        statements = program.getMachineList();
+        // forget the previous program, also if this one has an error
+        this.source = null;
+        statements = Collections.emptyList();
+        warnings = Collections.emptyList();
+        load(source, pseudoInstructions);
+        this.source = source;
+        sourceHasPseudoInstructions = pseudoInstructions;
     }
 
     /** the assembled statements in address order */
@@ -132,6 +139,24 @@ public final class MarsRunner {
             Globals.getSettings().setBooleanSettingNonPersistent(i, Settings.defaultBooleanSettingsValues[i]);
         Globals.getSettings().setBooleanSettingNonPersistent(Settings.DELAYED_BRANCHING_ENABLED, delayedBranching);
         Globals.getSettings().setBooleanSettingNonPersistent(Settings.SELF_MODIFYING_CODE_ENABLED, selfModifyingCode);
+    }
+
+    private void load(String source, boolean pseudoInstructions) throws ProcessingException {
+        program = read(source);
+        program.tokenize();
+        List<MIPSprogram> allFiles = Collections.singletonList(program);
+        ErrorList assemblerWarnings = program.assemble(allFiles, pseudoInstructions);
+        warnings = assemblerWarnings.getErrorMessages();
+        statements = program.getMachineList();
+    }
+
+    // MARS has no other way to restore the memory a program has changed
+    private void assembleAgain() {
+        try {
+            load(source, sourceHasPseudoInstructions);
+        } catch (ProcessingException e) {
+            throw new IllegalStateException("the program was assembled without an error before", e);
+        }
     }
 
     private void checkReset() {

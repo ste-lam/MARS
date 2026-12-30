@@ -17,7 +17,6 @@ import static mars.util.Cpu.Special.PC;
 import static mars.util.ErrorAssertions.assertErrorInLine;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -30,7 +29,7 @@ class MarsRunnerTest {
     @Test
     void statementsAreInAddressOrder() throws Exception {
         runner.reset();
-        runner.assemble("add $t1, $t2, $t3\nsub $t1, $t2, $t3");
+        runner.assemble(".text 0x00400004\nsub $t1, $t2, $t3\n.text 0x00400000\nadd $t1, $t2, $t3");
         assertEquals(2, runner.statements().size());
         assertEquals(0x00400000, runner.statements().get(0).getAddress());
         assertEquals(0x014b4820, runner.statements().get(0).getBinaryStatement());
@@ -44,6 +43,14 @@ class MarsRunnerTest {
         runner.assemble("nop\n.unknown");
         assertEquals(1, runner.warnings().size());
         assertEquals(2, runner.warnings().get(0).getLine());
+    }
+
+    @Test
+    void noWarningsOfThePreviousProgramAfterAnAssemblerError() throws Exception {
+        runner.reset();
+        runner.assemble("nop\n.unknown");
+        assertThrows(ProcessingException.class, () -> runner.assemble("add $t0"));
+        assertEquals(0, runner.warnings().size());
     }
 
     @Test
@@ -129,11 +136,11 @@ class MarsRunnerTest {
     }
 
     @Test
-    void resetGivesANewCpu() {
+    void resetClearsTheRegisters() {
         runner.reset();
-        Cpu old = runner.cpu();
+        runner.cpu().setRegister($t0, 5);
         runner.reset();
-        assertNotSame(old, runner.cpu());
+        assertEquals(0, runner.cpu().getRegister($t0));
     }
 
     @Test
@@ -217,6 +224,15 @@ class MarsRunnerTest {
         runner.reset();
         runner.assemble("nop");
         runner.run();
+        assertSame(console, System.out);
+    }
+
+    @Test
+    void consoleIsRestoredAfterARuntimeError() throws Exception {
+        PrintStream console = System.out;
+        runner.reset();
+        runner.assemble("break");
+        assertThrows(ProcessingException.class, () -> runner.run());
         assertSame(console, System.out);
     }
 
@@ -305,6 +321,37 @@ class MarsRunnerTest {
         Globals.getSettings().setBooleanSettingNonPersistent(Settings.START_AT_MAIN, true);
         runner.reset();
         assertFalse(Globals.getSettings().getBooleanSetting(Settings.START_AT_MAIN));
+    }
+
+    // the program adds 1 to the word 5
+    @Test
+    void resetRestoresTheDataOfTheProgram() throws Exception {
+        runner.reset();
+        runner.assemble(".data\nword: .word 5\n.text\nla $t1, word\nlw $t0, 0($t1)\naddiu $t0, $t0, 1\nsw $t0, 0($t1)");
+        runner.run();
+        runner.reset();
+        runner.run();
+        assertEquals(6, runner.cpu().getRegister($t0));
+    }
+
+    @Test
+    void resetDoesNotBringBackAProgramBeforeAnAssemblerError() throws Exception {
+        runner.reset();
+        runner.assemble("nop");
+        assertThrows(ProcessingException.class, () -> runner.assemble("add $t0"));
+        runner.reset();
+        assertEquals(0, runner.statements().size());
+    }
+
+    // li is a pseudo instruction
+    @Test
+    void switchingOffPseudoInstructionsDoesNotAffectTheAssembledProgram() throws Exception {
+        runner.reset();
+        runner.assemble("li $t0, 5");
+        runner.setPseudoInstructions(false);
+        runner.reset();
+        runner.run();
+        assertEquals(5, runner.cpu().getRegister($t0));
     }
 
     @Test
