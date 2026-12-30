@@ -461,22 +461,22 @@ class BasicArithmeticExecutionTest {
 
     @Test
     void mthi() throws Exception {
-        cpu.setRegister($t1, 9);
+        cpu.setRegister($t1, 5);
         cpu.setRegister(HI, 11);
         cpu.setRegister(LO, 22);
         simulate("mthi", $t1.number);
-        assertRegister(9, cpu, HI);
+        assertRegister(5, cpu, HI);
         assertRegister(22, cpu, LO);
     }
 
     @Test
     void mtlo() throws Exception {
-        cpu.setRegister($t1, 9);
+        cpu.setRegister($t1, 5);
         cpu.setRegister(HI, 11);
         cpu.setRegister(LO, 22);
         simulate("mtlo", $t1.number);
         assertRegister(11, cpu, HI);
-        assertRegister(9, cpu, LO);
+        assertRegister(5, cpu, LO);
     }
 
     @Test
