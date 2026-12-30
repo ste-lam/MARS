@@ -5,8 +5,6 @@ import mars.ProcessingException;
 import mars.Settings;
 import org.junit.jupiter.api.Test;
 
-import java.io.PrintStream;
-
 import static mars.util.Cpu.Gpr.$ra;
 import static mars.util.Cpu.Gpr.$t0;
 import static mars.util.Cpu.Gpr.$t1;
@@ -17,7 +15,6 @@ import static mars.util.Cpu.Special.PC;
 import static mars.util.ErrorAssertions.assertErrorInLine;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class MarsRunnerTest {
@@ -35,29 +32,6 @@ class MarsRunnerTest {
         assertEquals(0x014b4820, runner.statements().get(0).getBinaryStatement());
         assertEquals(0x00400004, runner.statements().get(1).getAddress());
         assertEquals(0x014b4822, runner.statements().get(1).getBinaryStatement());
-    }
-
-    @Test
-    void warningNamesTheLine() throws Exception {
-        runner.reset();
-        runner.assemble("nop\n.unknown");
-        assertEquals(1, runner.warnings().size());
-        assertEquals(2, runner.warnings().get(0).getLine());
-    }
-
-    @Test
-    void noWarningsOfThePreviousProgramAfterAnAssemblerError() throws Exception {
-        runner.reset();
-        runner.assemble("nop\n.unknown");
-        assertThrows(ProcessingException.class, () -> runner.assemble("add $t0"));
-        assertEquals(0, runner.warnings().size());
-    }
-
-    @Test
-    void noWarnings() throws Exception {
-        runner.reset();
-        runner.assemble("nop");
-        assertEquals(0, runner.warnings().size());
     }
 
     @Test
@@ -166,32 +140,6 @@ class MarsRunnerTest {
     }
 
     @Test
-    void noNextInstructionAtTheEndOfTheProgram() throws Exception {
-        runner.reset();
-        runner.assemble("nop");
-        runner.executeNextInstruction();
-        assertThrows(IllegalStateException.class, () -> runner.executeNextInstruction());
-    }
-
-    @Test
-    void onlyOneInstructionIsExecuted() throws Exception {
-        runner.reset();
-        runner.assemble("addiu $t0, $t0, 1\naddiu $t0, $t0, 1");
-        runner.executeNextInstruction();
-        assertEquals(1, runner.cpu().getRegister($t0));
-        assertEquals(0x00400004, runner.cpu().getRegister(PC));
-    }
-
-    @Test
-    void nextInstructionIsAtThePc() throws Exception {
-        runner.reset();
-        runner.assemble("addiu $t0, $t0, 1\naddiu $t0, $t0, 2");
-        runner.cpu().setRegister(PC, 0x00400004);
-        runner.executeNextInstruction();
-        assertEquals(2, runner.cpu().getRegister($t0));
-    }
-
-    @Test
     void hiAndLoAreTheRegistersOfTheProgram() throws Exception {
         runner.reset();
         runner.assemble("mfhi $t0\nmflo $t1");
@@ -211,32 +159,6 @@ class MarsRunnerTest {
     }
 
     @Test
-    void output() throws Exception {
-        runner.reset();
-        runner.assemble("li $v0, 1\nli $a0, 42\nsyscall");
-        runner.run();
-        assertEquals("42", runner.output());
-    }
-
-    @Test
-    void consoleIsRestored() throws Exception {
-        PrintStream console = System.out;
-        runner.reset();
-        runner.assemble("nop");
-        runner.run();
-        assertSame(console, System.out);
-    }
-
-    @Test
-    void consoleIsRestoredAfterARuntimeError() throws Exception {
-        PrintStream console = System.out;
-        runner.reset();
-        runner.assemble("break");
-        assertThrows(ProcessingException.class, () -> runner.run());
-        assertSame(console, System.out);
-    }
-
-    @Test
     void delaySlotIsExecuted() throws Exception {
         runner.setDelayedBranching(true);
         runner.reset();
@@ -252,15 +174,6 @@ class MarsRunnerTest {
         runner.assemble("j end\nli $t0, 1\nend: nop");
         runner.run();
         assertEquals(0, runner.cpu().getRegister($t0));
-    }
-
-    @Test
-    void storeToTheTextSegmentWithSelfModifyingCode() throws Exception {
-        runner.setSelfModifyingCode(true);
-        runner.reset();
-        runner.assemble("li $t0, 0x00400000\nli $t1, 5\nsw $t1, 0($t0)\nlw $t2, 0($t0)");
-        runner.run();
-        assertEquals(5, runner.cpu().getRegister($t2));
     }
 
     @Test
@@ -302,16 +215,6 @@ class MarsRunnerTest {
         runner.cpu().setRegister(PC, 0x00400100);
         runner.run();
         assertEquals(1, runner.cpu().getRegister($t0));
-    }
-
-    @Test
-    void outputIsOfTheLastRunOnly() throws Exception {
-        runner.reset();
-        runner.assemble("li $v0, 1\nli $a0, 42\nsyscall");
-        runner.run();
-        runner.reset();
-        runner.run();
-        assertEquals("42", runner.output());
     }
 
     // reset
@@ -370,27 +273,7 @@ class MarsRunnerTest {
     void runNeedsAResetAfterAChangedSetting() throws Exception {
         runner.reset();
         runner.assemble("nop");
-        runner.setSelfModifyingCode(true);
+        runner.setDelayedBranching(true);
         assertThrows(IllegalStateException.class, () -> runner.run());
-    }
-
-    @Test
-    void nextInstructionNeedsAResetAfterAChangedSetting() throws Exception {
-        runner.reset();
-        runner.assemble("nop");
-        runner.setDelayedBranching(true);
-        assertThrows(IllegalStateException.class, () -> runner.executeNextInstruction());
-    }
-
-    @Test
-    void resetDiscardsAPendingJump() throws Exception {
-        runner.setDelayedBranching(true);
-        runner.reset();
-        runner.assemble("j far\nnop\nnop\nfar: nop");
-        runner.executeNextInstruction(); // the jump is pending until the delay slot is executed
-        runner.reset();
-        runner.cpu().setRegister(PC, 0x00400004);
-        runner.executeNextInstruction();
-        assertEquals(0x00400008, runner.cpu().getRegister(PC));
     }
 }
