@@ -39,11 +39,11 @@ class BasicConditionalMoveExecutionTest {
     // result | value | condition
     @ParameterizedTest(name = "[result={0}  <-  value={1}, condition={2}]")
     @CsvSource(delimiter = '|', value = {
-            "0xDEADBEEF | 7 | 0",          // 0: not moved
-            "0x7        | 7 | 1",          // lowest bit: moved
-            "0x7        | 7 | -2147483648" // only the highest bit: moved
+            "0xDEADBEEF | 7 | 0x00000000", // 0: not moved
+            "0x7        | 7 | 0x00000001", // lowest bit: moved
+            "0x7        | 7 | 0x80000000"  // only the highest bit: moved
     })
-    void movn(@Bits int result, int value, int condition) throws Exception {
+    void movn(@Bits int result, int value, @Bits int condition) throws Exception {
         cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         cpu.setRegister($t3, condition);
@@ -54,11 +54,11 @@ class BasicConditionalMoveExecutionTest {
     // result | value | condition
     @ParameterizedTest(name = "[result={0}  <-  value={1}, condition={2}]")
     @CsvSource(delimiter = '|', value = {
-            "0x7        | 7 | 0",          // 0: moved
-            "0xDEADBEEF | 7 | 1",          // lowest bit: not moved
-            "0xDEADBEEF | 7 | -2147483648" // only the highest bit: not moved
+            "0x7        | 7 | 0x00000000", // 0: moved
+            "0xDEADBEEF | 7 | 0x00000001", // lowest bit: not moved
+            "0xDEADBEEF | 7 | 0x80000000"  // only the highest bit: not moved
     })
-    void movz(@Bits int result, int value, int condition) throws Exception {
+    void movz(@Bits int result, int value, @Bits int condition) throws Exception {
         cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         cpu.setRegister($t3, condition);
@@ -237,11 +237,11 @@ class BasicConditionalMoveExecutionTest {
     // result | condition
     @ParameterizedTest(name = "[condition={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0xDEADBEEF | 0",          // 0: not moved
-            "0x7        | 1",          // lowest bit: moved
-            "0x7        | -2147483648" // only the highest bit: moved
+            "0xDEADBEEF | 0x00000000", // 0: not moved
+            "0x7        | 0x00000001", // lowest bit: moved
+            "0x7        | 0x80000000"  // only the highest bit: moved
     })
-    void movn_s(@Bits int result, int condition) throws Exception {
+    void movn_s(@Bits int result, @Bits int condition) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, 7);
         cpu.setRegister($t3, condition);
@@ -252,11 +252,11 @@ class BasicConditionalMoveExecutionTest {
     // result | condition
     @ParameterizedTest(name = "[condition={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0x7        | 0",          // 0: moved
-            "0xDEADBEEF | 1",          // lowest bit: not moved
-            "0xDEADBEEF | -2147483648" // only the highest bit: not moved
+            "0x7        | 0x00000000", // 0: moved
+            "0xDEADBEEF | 0x00000001", // lowest bit: not moved
+            "0xDEADBEEF | 0x80000000"  // only the highest bit: not moved
     })
-    void movz_s(@Bits int result, int condition) throws Exception {
+    void movz_s(@Bits int result, @Bits int condition) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, 7);
         cpu.setRegister($t3, condition);
@@ -267,11 +267,11 @@ class BasicConditionalMoveExecutionTest {
     // result | condition
     @ParameterizedTest(name = "[condition={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0xdeadbeef_deadbeef | 0",          // 0: not moved
-            "0x00000008_00000007 | 1",          // lowest bit: moved
-            "0x00000008_00000007 | -2147483648" // only the highest bit: moved
+            "0xdeadbeef_deadbeef | 0x00000000", // 0: not moved
+            "0x00000008_00000007 | 0x00000001", // lowest bit: moved
+            "0x00000008_00000007 | 0x80000000"  // only the highest bit: moved
     })
-    void movn_d(@Bits long result, int condition) throws Exception {
+    void movn_d(@Bits long result, @Bits int condition) throws Exception {
         cpu.setDouble($f2, 0xdeadbeef_deadbeefL);
         cpu.setDouble($f4, 0x00000008_00000007L);
         cpu.setRegister($t3, condition);
@@ -282,11 +282,11 @@ class BasicConditionalMoveExecutionTest {
     // result | condition
     @ParameterizedTest(name = "[condition={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0x00000008_00000007 | 0",          // 0: moved
-            "0xdeadbeef_deadbeef | 1",          // lowest bit: not moved
-            "0xdeadbeef_deadbeef | -2147483648" // only the highest bit: not moved
+            "0x00000008_00000007 | 0x00000000", // 0: moved
+            "0xdeadbeef_deadbeef | 0x00000001", // lowest bit: not moved
+            "0xdeadbeef_deadbeef | 0x80000000"  // only the highest bit: not moved
     })
-    void movz_d(@Bits long result, int condition) throws Exception {
+    void movz_d(@Bits long result, @Bits int condition) throws Exception {
         cpu.setDouble($f2, 0xdeadbeef_deadbeefL);
         cpu.setDouble($f4, 0x00000008_00000007L);
         cpu.setRegister($t3, condition);

@@ -56,11 +56,11 @@ class BasicBranchExecutionTest {
     // value1 | value2
     @ParameterizedTest(name = "[value1={0}, value2={1}]")
     @CsvSource(delimiter = '|', value = {
-            "5 | 4",          // greater, only the lowest bit differs
-            "4 | 5",          // smaller, only the lowest bit differs
-            "5 | -2147483643" // only the highest bit differs
+            "0x00000005 | 0x00000004", // greater, only the lowest bit differs
+            "0x00000004 | 0x00000005", // smaller, only the lowest bit differs
+            "0x00000005 | 0x80000005"  // only the highest bit differs
     })
-    void beqNotTaken(int value1, int value2) throws Exception {
+    void beqNotTaken(@Bits int value1, @Bits int value2) throws Exception {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value1);
         cpu.setRegister($t2, value2);
@@ -105,11 +105,11 @@ class BasicBranchExecutionTest {
     // value1 | value2
     @ParameterizedTest(name = "[value1={0}, value2={1}]")
     @CsvSource(delimiter = '|', value = {
-            "5 | 4",          // greater, only the lowest bit differs
-            "4 | 5",          // smaller, only the lowest bit differs
-            "5 | -2147483643" // only the highest bit differs
+            "0x00000005 | 0x00000004", // greater, only the lowest bit differs
+            "0x00000004 | 0x00000005", // smaller, only the lowest bit differs
+            "0x00000005 | 0x80000005"  // only the highest bit differs
     })
-    void bneTaken(int value1, int value2) throws Exception {
+    void bneTaken(@Bits int value1, @Bits int value2) throws Exception {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value1);
         cpu.setRegister($t2, value2);

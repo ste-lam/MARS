@@ -1,5 +1,6 @@
 package mars;
 
+import mars.util.Bits;
 import mars.util.Cpu;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -63,16 +64,16 @@ class BasicLogicExecutionTest {
         cpu.setRegister($t2, 0x0f0f0f0f);
         cpu.setRegister($t3, 0x33333333);
         simulate("nor", $t1.number, $t2.number, $t3.number);
-        assertRegister(-0x3f3f3f40, cpu, $t1);
+        assertRegister(0xc0c0c0c0, cpu, $t1);
     }
 
     // result | value | immediate
     @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
     @CsvSource(delimiter = '|', value = {
-            "0x00000303 | 0x0f0f0f0f  | 0x3333", // each combination of two bits, the upper half becomes 0
-            "0x0000ffff | -0x00000001 | 0xffff"  // extended with zeros: the upper half becomes 0
+            "0x00000303 | 0x0f0f0f0f | 0x3333", // each combination of two bits, the upper half becomes 0
+            "0x0000ffff | 0xffffffff | 0xffff"  // extended with zeros: the upper half becomes 0
     })
-    void andi(int result, int value, int immediate) throws Exception {
+    void andi(@Bits int result, @Bits int value, int immediate) throws Exception {
         cpu.setRegister($t2, value);
         simulate("andi", $t1.number, $t2.number, immediate);
         assertRegister(result, cpu, $t1);
@@ -105,106 +106,106 @@ class BasicLogicExecutionTest {
     // result | immediate
     @ParameterizedTest(name = "[result={0}  <-  immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "2147418112  | 0x7fff", // largest positive result
-            "-2147483648 | 0x8000", // the immediate has the sign bit
-            "-65536      | 0xffff", // largest immediate
-            "65536       | 1"       // the lowest bit goes to bit 16
+            "0x7fff0000 | 0x7fff", // largest positive result
+            "0x80000000 | 0x8000", // the immediate has the sign bit
+            "0xffff0000 | 0xffff", // largest immediate
+            "0x00010000 | 1"       // the lowest bit goes to bit 16
     })
-    void lui(int result, int immediate) throws Exception {
+    void lui(@Bits int result, int immediate) throws Exception {
         simulate("lui", $t1.number, immediate);
         assertRegister(result, cpu, $t1);
     }
 
-    // -2147483647 is 0x80000001: a bit at each end, so a lost and a kept bit can be seen at both sides
+    // 0x80000001 has a bit at each end, so a lost and a kept bit can be seen at both sides
     // result | value | shiftAmount
     @ParameterizedTest(name = "[result={0}  <-  value={1}, shiftAmount={2}]")
     @CsvSource(delimiter = '|', value = {
-            "-2147483647 | -2147483647 | 0",  // the value stays
-            "2           | -2147483647 | 1",  // smallest shift
-            "-2147483648 | -2147483647 | 31", // largest shift: only one bit is left
-            "-2147483647 | -2147483647 | 32", // only the low 5 bits count: like 0
-            "2           | -2147483647 | 33"  // like 1
+            "0x80000001 | 0x80000001 | 0",  // the value stays
+            "0x00000002 | 0x80000001 | 1",  // smallest shift
+            "0x80000000 | 0x80000001 | 31", // largest shift: only one bit is left
+            "0x80000001 | 0x80000001 | 32", // only the low 5 bits count: like 0
+            "0x00000002 | 0x80000001 | 33"  // like 1
     })
-    void sllv(int result, int value, int shiftAmount) throws Exception {
+    void sllv(@Bits int result, @Bits int value, int shiftAmount) throws Exception {
         cpu.setRegister($t2, value);
         cpu.setRegister($t3, shiftAmount);
         simulate("sllv", $t1.number, $t2.number, $t3.number);
         assertRegister(result, cpu, $t1);
     }
 
-    // -2147483647 is 0x80000001: a bit at each end, so a lost and a kept bit can be seen at both sides
+    // 0x80000001 has a bit at each end, so a lost and a kept bit can be seen at both sides
     // result | value | shiftAmount
     @ParameterizedTest(name = "[result={0}  <-  value={1}, shiftAmount={2}]")
     @CsvSource(delimiter = '|', value = {
-            "-2147483647 | -2147483647 | 0",  // the value stays
-            "1073741824  | -2147483647 | 1",  // smallest shift
-            "1           | -2147483647 | 31", // largest shift: only one bit is left
-            "-2147483647 | -2147483647 | 32", // only the low 5 bits count: like 0
-            "1073741824  | -2147483647 | 33"  // like 1
+            "0x80000001 | 0x80000001 | 0",  // the value stays
+            "0x40000000 | 0x80000001 | 1",  // smallest shift
+            "0x00000001 | 0x80000001 | 31", // largest shift: only one bit is left
+            "0x80000001 | 0x80000001 | 32", // only the low 5 bits count: like 0
+            "0x40000000 | 0x80000001 | 33"  // like 1
     })
-    void srlv(int result, int value, int shiftAmount) throws Exception {
+    void srlv(@Bits int result, @Bits int value, int shiftAmount) throws Exception {
         cpu.setRegister($t2, value);
         cpu.setRegister($t3, shiftAmount);
         simulate("srlv", $t1.number, $t2.number, $t3.number);
         assertRegister(result, cpu, $t1);
     }
 
-    // -2147483647 is 0x80000001: a bit at each end, so a lost and a kept bit can be seen at both sides
+    // 0x80000001 has a bit at each end, so a lost and a kept bit can be seen at both sides
     // result | value | shiftAmount
     @ParameterizedTest(name = "[result={0}  <-  value={1}, shiftAmount={2}]")
     @CsvSource(delimiter = '|', value = {
-            "-2147483647 | -2147483647 | 0",  // the value stays
-            "-1073741824 | -2147483647 | 1",  // smallest shift
-            "-1          | -2147483647 | 31", // largest shift: only copies of the sign are left
-            "-2147483647 | -2147483647 | 32", // only the low 5 bits count: like 0
-            "-1073741824 | -2147483647 | 33", // like 1
-            "536870912   | 1073741825  | 1"   // a positive value gets zeros
+            "0x80000001 | 0x80000001 | 0",  // the value stays
+            "0xc0000000 | 0x80000001 | 1",  // smallest shift
+            "0xffffffff | 0x80000001 | 31", // largest shift: only copies of the sign are left
+            "0x80000001 | 0x80000001 | 32", // only the low 5 bits count: like 0
+            "0xc0000000 | 0x80000001 | 33", // like 1
+            "0x20000000 | 0x40000001 | 1"   // a positive value gets zeros
     })
-    void srav(int result, int value, int shiftAmount) throws Exception {
+    void srav(@Bits int result, @Bits int value, int shiftAmount) throws Exception {
         cpu.setRegister($t2, value);
         cpu.setRegister($t3, shiftAmount);
         simulate("srav", $t1.number, $t2.number, $t3.number);
         assertRegister(result, cpu, $t1);
     }
 
-    // -2147483647 is 0x80000001: a bit at each end, so a lost and a kept bit can be seen at both sides
+    // 0x80000001 has a bit at each end, so a lost and a kept bit can be seen at both sides
     // result | value | shiftAmount
     @ParameterizedTest(name = "[result={0}  <-  value={1}, shiftAmount={2}]")
     @CsvSource(delimiter = '|', value = {
-            "-2147483647 | -2147483647 | 0", // the value stays
-            "2           | -2147483647 | 1", // smallest shift
-            "-2147483648 | -2147483647 | 31" // largest shift: only one bit is left
+            "0x80000001 | 0x80000001 | 0", // the value stays
+            "0x00000002 | 0x80000001 | 1", // smallest shift
+            "0x80000000 | 0x80000001 | 31" // largest shift: only one bit is left
     })
-    void sll(int result, int value, int shiftAmount) throws Exception {
+    void sll(@Bits int result, @Bits int value, int shiftAmount) throws Exception {
         cpu.setRegister($t2, value);
         simulate("sll", $t1.number, $t2.number, shiftAmount);
         assertRegister(result, cpu, $t1);
     }
 
-    // -2147483647 is 0x80000001: a bit at each end, so a lost and a kept bit can be seen at both sides
+    // 0x80000001 has a bit at each end, so a lost and a kept bit can be seen at both sides
     // result | value | shiftAmount
     @ParameterizedTest(name = "[result={0}  <-  value={1}, shiftAmount={2}]")
     @CsvSource(delimiter = '|', value = {
-            "-2147483647 | -2147483647 | 0", // the value stays
-            "1073741824  | -2147483647 | 1", // smallest shift
-            "1           | -2147483647 | 31" // largest shift: only one bit is left
+            "0x80000001 | 0x80000001 | 0", // the value stays
+            "0x40000000 | 0x80000001 | 1", // smallest shift
+            "0x00000001 | 0x80000001 | 31" // largest shift: only one bit is left
     })
-    void srl(int result, int value, int shiftAmount) throws Exception {
+    void srl(@Bits int result, @Bits int value, int shiftAmount) throws Exception {
         cpu.setRegister($t2, value);
         simulate("srl", $t1.number, $t2.number, shiftAmount);
         assertRegister(result, cpu, $t1);
     }
 
-    // -2147483647 is 0x80000001: a bit at each end, so a lost and a kept bit can be seen at both sides
+    // 0x80000001 has a bit at each end, so a lost and a kept bit can be seen at both sides
     // result | value | shiftAmount
     @ParameterizedTest(name = "[result={0}  <-  value={1}, shiftAmount={2}]")
     @CsvSource(delimiter = '|', value = {
-            "-2147483647 | -2147483647 | 0",  // the value stays
-            "-1073741824 | -2147483647 | 1",  // smallest shift
-            "-1          | -2147483647 | 31", // largest shift: only copies of the sign are left
-            "536870912   | 1073741825  | 1"   // a positive value gets zeros
+            "0x80000001 | 0x80000001 | 0",  // the value stays
+            "0xc0000000 | 0x80000001 | 1",  // smallest shift
+            "0xffffffff | 0x80000001 | 31", // largest shift: only copies of the sign are left
+            "0x20000000 | 0x40000001 | 1"   // a positive value gets zeros
     })
-    void sra(int result, int value, int shiftAmount) throws Exception {
+    void sra(@Bits int result, @Bits int value, int shiftAmount) throws Exception {
         cpu.setRegister($t2, value);
         simulate("sra", $t1.number, $t2.number, shiftAmount);
         assertRegister(result, cpu, $t1);
@@ -213,13 +214,13 @@ class BasicLogicExecutionTest {
     // result | value
     @ParameterizedTest(name = "[result={0}  <-  value={1}]")
     @CsvSource(delimiter = '|', value = {
-            "0  | 0",           // none
-            "1  | -2147483648", // one
-            "31 | -2",          // all but the last
-            "32 | -1",          // all
-            "4  | -251658241"   // 0xf0ffffff: ones behind the first zero do not count
+            "0  | 0x00000000", // none
+            "1  | 0x80000000", // one
+            "31 | 0xfffffffe", // all but the last
+            "32 | 0xffffffff", // all
+            "4  | 0xf0ffffff"  // ones behind the first zero do not count
     })
-    void clo(int result, int value) throws Exception {
+    void clo(int result, @Bits int value) throws Exception {
         cpu.setRegister($t2, value);
         simulate("clo", $t1.number, $t2.number);
         assertRegister(result, cpu, $t1);
@@ -228,13 +229,13 @@ class BasicLogicExecutionTest {
     // result | value
     @ParameterizedTest(name = "[result={0}  <-  value={1}]")
     @CsvSource(delimiter = '|', value = {
-            "0  | -1",         // none
-            "1  | 2147483647", // one
-            "31 | 1",          // all but the last
-            "32 | 0",          // all
-            "4  | 251658240"   // 0x0f000000: zeros behind the first one do not count
+            "0  | 0xffffffff", // none
+            "1  | 0x7fffffff", // one
+            "31 | 0x00000001", // all but the last
+            "32 | 0x00000000", // all
+            "4  | 0x0f000000"  // zeros behind the first one do not count
     })
-    void clz(int result, int value) throws Exception {
+    void clz(int result, @Bits int value) throws Exception {
         cpu.setRegister($t2, value);
         simulate("clz", $t1.number, $t2.number);
         assertRegister(result, cpu, $t1);

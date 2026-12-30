@@ -1,5 +1,6 @@
 package mars;
 
+import mars.util.Bits;
 import mars.util.Cpu;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,12 +47,12 @@ class BasicLoadStoreExecutionTest {
     // result | address
     @ParameterizedTest(name = "[address={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "1    | 0x10010004", // smallest byte
-            "127  | 0x10010005", // largest positive byte
-            "-128 | 0x10010006", // first byte with the sign bit
-            "-1   | 0x10010007"  // all bits set
+            "0x00000001 | 0x10010004", // smallest byte
+            "0x0000007f | 0x10010005", // largest positive byte
+            "0xffffff80 | 0x10010006", // first byte with the sign bit
+            "0xffffffff | 0x10010007"  // all bits set
     })
-    void lb(int result, int address) throws Exception {
+    void lb(@Bits int result, int address) throws Exception {
         Globals.memory.setWord(0x10010000, 0x11111111);
         Globals.memory.setWord(0x10010004, 0xff807f01);
         Globals.memory.setWord(0x10010008, 0x22222222);
@@ -64,12 +65,12 @@ class BasicLoadStoreExecutionTest {
     // result | address
     @ParameterizedTest(name = "[address={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "1   | 0x10010004", // smallest byte
-            "127 | 0x10010005", // largest positive byte
-            "128 | 0x10010006", // first byte with the sign bit
-            "255 | 0x10010007"  // all bits set
+            "0x00000001 | 0x10010004", // smallest byte
+            "0x0000007f | 0x10010005", // largest positive byte
+            "0x00000080 | 0x10010006", // first byte with the sign bit
+            "0x000000ff | 0x10010007"  // all bits set
     })
-    void lbu(int result, int address) throws Exception {
+    void lbu(@Bits int result, int address) throws Exception {
         Globals.memory.setWord(0x10010000, 0x11111111);
         Globals.memory.setWord(0x10010004, 0xff807f01);
         Globals.memory.setWord(0x10010008, 0x22222222);
@@ -82,10 +83,10 @@ class BasicLoadStoreExecutionTest {
     // result | address
     @ParameterizedTest(name = "[address={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "32513 | 0x10010004", // lower half, without the sign bit
-            "-128  | 0x10010006"  // upper half, with the sign bit
+            "0x00007f01 | 0x10010004", // lower half, without the sign bit
+            "0xffffff80 | 0x10010006"  // upper half, with the sign bit
     })
-    void lh(int result, int address) throws Exception {
+    void lh(@Bits int result, int address) throws Exception {
         Globals.memory.setWord(0x10010000, 0x11111111);
         Globals.memory.setWord(0x10010004, 0xff807f01);
         Globals.memory.setWord(0x10010008, 0x22222222);
@@ -107,10 +108,10 @@ class BasicLoadStoreExecutionTest {
     // result | address
     @ParameterizedTest(name = "[address={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "32513 | 0x10010004", // lower half, without the sign bit
-            "65408 | 0x10010006"  // upper half, with the sign bit
+            "0x00007f01 | 0x10010004", // lower half, without the sign bit
+            "0x0000ff80 | 0x10010006"  // upper half, with the sign bit
     })
-    void lhu(int result, int address) throws Exception {
+    void lhu(@Bits int result, int address) throws Exception {
         Globals.memory.setWord(0x10010000, 0x11111111);
         Globals.memory.setWord(0x10010004, 0xff807f01);
         Globals.memory.setWord(0x10010008, 0x22222222);
@@ -136,7 +137,7 @@ class BasicLoadStoreExecutionTest {
         Globals.memory.setWord(0x10010008, 0x22222222);
         cpu.setRegister($t2, 0x10010004 + 100);
         simulate("lw", $t1.number, -100, $t2.number);
-        assertRegister(-8356095, cpu, $t1);
+        assertRegister(0xff807f01, cpu, $t1);
     }
 
     // address
@@ -159,7 +160,7 @@ class BasicLoadStoreExecutionTest {
         Globals.memory.setWord(0x10010008, 0x22222222);
         cpu.setRegister($t2, 0x10010004 + 100);
         simulate("ll", $t1.number, -100, $t2.number);
-        assertRegister(-8356095, cpu, $t1);
+        assertRegister(0xff807f01, cpu, $t1);
     }
 
     // address
