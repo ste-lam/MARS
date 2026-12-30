@@ -8,6 +8,7 @@ import mars.util.Cpu;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -36,6 +37,7 @@ import static mars.util.Cpu.Special.PC;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Real instructions without a delay slot: result of the simulation code in the InstructionSet, without assembler and simulator.
@@ -2318,7 +2320,8 @@ class BasicExecutionTest {
     @CsvSource(delimiter = '|', value = {
             "0x3f800000 | 0x40000000", // 1 and 2: smaller
             "0x40000000 | 0x3f800000", // 2 and 1: greater
-            "0x7fbfffff | 0x3f800000"  // NaN is not comparable
+            "0x7fbfffff | 0x3f800000", // NaN is not comparable
+            "0x3f800000 | 0x7fbfffff"  // on both sides
     })
     void c_eq_sNamedConditionCodeFalse(long value1, long value2) throws Exception {
         cpu.setRegister($f0, (int) value1);
@@ -2376,7 +2379,8 @@ class BasicExecutionTest {
     @ParameterizedTest(name = "[value1={0}, value2={1}]")
     @CsvSource(delimiter = '|', value = {
             "0x40000000 | 0x3f800000", // 2 and 1: greater
-            "0x7fbfffff | 0x3f800000"  // NaN is not comparable
+            "0x7fbfffff | 0x3f800000", // NaN is not comparable
+            "0x3f800000 | 0x7fbfffff"  // on both sides
     })
     void c_lt_sNamedConditionCodeFalse(long value1, long value2) throws Exception {
         cpu.setRegister($f0, (int) value1);
@@ -2437,7 +2441,8 @@ class BasicExecutionTest {
     @ParameterizedTest(name = "[value1={0}, value2={1}]")
     @CsvSource(delimiter = '|', value = {
             "0x40000000 | 0x3f800000", // 2 and 1: greater
-            "0x7fbfffff | 0x3f800000"  // NaN is not comparable
+            "0x7fbfffff | 0x3f800000", // NaN is not comparable
+            "0x3f800000 | 0x7fbfffff"  // on both sides
     })
     void c_le_sNamedConditionCodeFalse(long value1, long value2) throws Exception {
         cpu.setRegister($f0, (int) value1);
@@ -2509,7 +2514,8 @@ class BasicExecutionTest {
             "0x3ff00000 | 0x00000000 | 0x40000000 | 0x00000000", // 1 and 2: smaller, only in the high word
             "0x3ff00000 | 0x00000001 | 0x3ff00000 | 0x00000002", // smaller, only in the low word
             "0x3ff00000 | 0x00000002 | 0x3ff00000 | 0x00000001", // greater, only in the low word
-            "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000"  // NaN is not comparable
+            "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000", // NaN is not comparable
+            "0x3ff00000 | 0x00000000 | 0x7ff7ffff | 0xffffffff"  // on both sides
     })
     void c_eq_dNamedConditionCodeFalse(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
         cpu.setRegister($f3, (int) value1High);
@@ -2592,7 +2598,8 @@ class BasicExecutionTest {
     @CsvSource(delimiter = '|', value = {
             "0x40000000 | 0x00000000 | 0x3ff00000 | 0x00000000", // 2 and 1: greater, only in the high word
             "0x3ff00000 | 0x00000002 | 0x3ff00000 | 0x00000001", // greater, only in the low word
-            "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000"  // NaN is not comparable
+            "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000", // NaN is not comparable
+            "0x3ff00000 | 0x00000000 | 0x7ff7ffff | 0xffffffff"  // on both sides
     })
     void c_lt_dNamedConditionCodeFalse(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
         cpu.setRegister($f3, (int) value1High);
@@ -2664,7 +2671,8 @@ class BasicExecutionTest {
     @CsvSource(delimiter = '|', value = {
             "0x40000000 | 0x00000000 | 0x3ff00000 | 0x00000000", // 2 and 1: greater, only in the high word
             "0x3ff00000 | 0x00000002 | 0x3ff00000 | 0x00000001", // greater, only in the low word
-            "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000"  // NaN is not comparable
+            "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000", // NaN is not comparable
+            "0x3ff00000 | 0x00000000 | 0x7ff7ffff | 0xffffffff"  // on both sides
     })
     void c_le_dNamedConditionCodeFalse(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
         cpu.setRegister($f3, (int) value1High);
@@ -2960,6 +2968,13 @@ class BasicExecutionTest {
     // A double is in a register with an even number and the next one. Odd numbers are UNPREDICTABLE in the MIPS32
     // specification (GNU as warns), MARS reports them as an error when the instruction is executed.
 
+    // the messages differ in the beginning: "both registers", "all registers", "first register", "second register"
+    private void assertOddRegisterIsReported(Executable executable) {
+        ProcessingException exception = assertThrows(ProcessingException.class, executable);
+        String message = exception.errors().generateErrorReport();
+        assertTrue(message.contains("must be even-numbered"), message);
+    }
+
     // operator | two registers, one of them is odd
     @ParameterizedTest(name = "{0}  {1}, {2}")
     @CsvSource(delimiter = '|', value = {
@@ -2989,7 +3004,7 @@ class BasicExecutionTest {
             "trunc.w.d | $f2 | $f5"
     })
     void oddRegisterOfTwo(String operator, Cpu.Fpr register1, Cpu.Fpr register2) {
-        assertThrows(ProcessingException.class, () -> simulate(operator, register1.number, register2.number));
+        assertOddRegisterIsReported(() -> simulate(operator, register1.number, register2.number));
     }
 
     // operator | three registers, one of them is odd
@@ -3009,7 +3024,7 @@ class BasicExecutionTest {
             "div.d | $f2 | $f4 | $f7"
     })
     void oddRegisterOfThree(String operator, Cpu.Fpr register1, Cpu.Fpr register2, Cpu.Fpr register3) {
-        assertThrows(ProcessingException.class, () -> simulate(operator, register1.number, register2.number, register3.number));
+        assertOddRegisterIsReported(() -> simulate(operator, register1.number, register2.number, register3.number));
     }
 
     // operator | result | value, one of them is odd
@@ -3021,7 +3036,7 @@ class BasicExecutionTest {
             "movt.d | $f2 | $f5"
     })
     void oddRegisterOfAMoveOnANamedConditionCode(String operator, Cpu.Fpr result, Cpu.Fpr value) {
-        assertThrows(ProcessingException.class, () -> simulate(operator, result.number, value.number, 1));
+        assertOddRegisterIsReported(() -> simulate(operator, result.number, value.number, 1));
     }
 
     // operator | result | value, one of them is odd
@@ -3033,7 +3048,7 @@ class BasicExecutionTest {
             "movz.d | $f2 | $f5"
     })
     void oddRegisterOfAMoveOnARegister(String operator, Cpu.Fpr result, Cpu.Fpr value) {
-        assertThrows(ProcessingException.class, () -> simulate(operator, result.number, value.number, $t3.number));
+        assertOddRegisterIsReported(() -> simulate(operator, result.number, value.number, $t3.number));
     }
 
     // operator | value1 | value2, one of them is odd
@@ -3047,7 +3062,7 @@ class BasicExecutionTest {
             "c.le.d | $f2 | $f5"
     })
     void oddRegisterOfAComparisonWithANamedConditionCode(String operator, Cpu.Fpr value1, Cpu.Fpr value2) {
-        assertThrows(ProcessingException.class, () -> simulate(operator, 1, value1.number, value2.number));
+        assertOddRegisterIsReported(() -> simulate(operator, 1, value1.number, value2.number));
     }
 
     // the simulation code reads a third operand, which sqrt.d does not have
@@ -3058,22 +3073,20 @@ class BasicExecutionTest {
             "$f2 | $f5"
     })
     void oddRegisterOfSqrt_d(Cpu.Fpr result, Cpu.Fpr value) {
-        assertThrows(ProcessingException.class, () ->
+        assertOddRegisterIsReported(() ->
                 instruction("sqrt.d", 2).getSimulationCode().simulate(new StatementWithOperands(result.number, value.number, 0)));
     }
 
-    // the address is valid, so only the register can be the reason
     @Test
     void oddRegisterOfLdc1() {
         cpu.setRegister($t2, 0x10010000);
-        assertThrows(ProcessingException.class, () -> simulate("ldc1", $f3.number, 0, $t2.number));
+        assertOddRegisterIsReported(() -> simulate("ldc1", $f3.number, 0, $t2.number));
     }
 
-    // the address is valid, so only the register can be the reason
     @Test
     void oddRegisterOfSdc1() {
         cpu.setRegister($t2, 0x10010000);
-        assertThrows(ProcessingException.class, () -> simulate("sdc1", $f3.number, 0, $t2.number));
+        assertOddRegisterIsReported(() -> simulate("sdc1", $f3.number, 0, $t2.number));
     }
 
     @Test
