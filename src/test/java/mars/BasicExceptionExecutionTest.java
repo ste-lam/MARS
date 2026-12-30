@@ -112,10 +112,11 @@ class BasicExceptionExecutionTest {
 
     @Test
     void exceptionLevelIsSet() {
+        cpu.setRegister(STATUS, 0b11111111_000_1_0_0_0_1);
         cpu.setRegister($t1, 5);
         cpu.setRegister($t2, 5);
         assertThrows(ProcessingException.class, () -> simulate("teq", $t1.number, $t2.number));
-        // IM, 0, UM, 0, ERL, EXL, IE; after reset only EXL is different
+        // IM, 0, UM, 0, ERL, EXL, IE; only EXL is different
         assertRegister(0b11111111_000_1_0_0_1_1, cpu, STATUS);
     }
 }
