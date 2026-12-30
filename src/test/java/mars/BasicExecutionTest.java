@@ -4,6 +4,7 @@ import mars.assembler.TokenList;
 import mars.assembler.TokenTypes;
 import mars.mips.instructions.BasicInstruction;
 import mars.mips.instructions.Instruction;
+import mars.util.Bits;
 import mars.util.Cpu;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
@@ -512,30 +513,30 @@ class BasicExecutionTest {
     @ParameterizedTest(name = "[result={0}  <-  value={1}, condition={2}]")
     @CsvSource(delimiter = '|', value = {
             "0xDEADBEEF | 7 | 0",          // 0: not moved
-            "7          | 7 | 1",          // lowest bit: moved
-            "7          | 7 | -2147483648" // only the highest bit: moved
+            "0x7        | 7 | 1",          // lowest bit: moved
+            "0x7        | 7 | -2147483648" // only the highest bit: moved
     })
-    void movn(long result, int value, int condition) throws Exception {
+    void movn(@Bits int result, int value, int condition) throws Exception {
         cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         cpu.setRegister($t3, condition);
         simulate("movn", $t1.number, $t2.number, $t3.number);
-        assertEquals((int) result, cpu.getRegister($t1));
+        assertEquals(result, cpu.getRegister($t1));
     }
 
     // result | value | condition
     @ParameterizedTest(name = "[result={0}  <-  value={1}, condition={2}]")
     @CsvSource(delimiter = '|', value = {
-            "7          | 7 | 0",          // 0: moved
+            "0x7        | 7 | 0",          // 0: moved
             "0xDEADBEEF | 7 | 1",          // lowest bit: not moved
             "0xDEADBEEF | 7 | -2147483648" // only the highest bit: not moved
     })
-    void movz(long result, int value, int condition) throws Exception {
+    void movz(@Bits int result, int value, int condition) throws Exception {
         cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         cpu.setRegister($t3, condition);
         simulate("movz", $t1.number, $t2.number, $t3.number);
-        assertEquals((int) result, cpu.getRegister($t1));
+        assertEquals(result, cpu.getRegister($t1));
     }
 
     // result | value | immediate
@@ -1593,12 +1594,12 @@ class BasicExecutionTest {
             "0x4b800000 | 0x4b800000 | 0x3f800000", // 16777216 + 1: halfway: rounded to the even neighbour
             "0x7f800000 | 0x7f7fffff | 0x7f7fffff"  // largest + largest: largest value twice: infinity
     })
-    void add_s(long result, long value1, long value2) throws Exception {
+    void add_s(@Bits int result, @Bits int value1, @Bits int value2) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
-        cpu.setRegister($f1, (int) value1);
-        cpu.setRegister($f3, (int) value2);
+        cpu.setRegister($f1, value1);
+        cpu.setRegister($f3, value2);
         simulate("add.s", $f0.number, $f1.number, $f3.number);
-        assertEquals((int) result, cpu.getRegister($f0));
+        assertEquals(result, cpu.getRegister($f0));
     }
 
     // an invalid operation creates the quiet NaN 0x7fbfffff
@@ -1620,12 +1621,12 @@ class BasicExecutionTest {
             "0xcb800000 | 0xcb800000 | 0x3f800000", // -16777216 - 1: halfway: rounded to the even neighbour
             "0xff800000 | 0xff7fffff | 0x7f7fffff"  // smallest - largest: smallest value twice: -infinity
     })
-    void sub_s(long result, long value1, long value2) throws Exception {
+    void sub_s(@Bits int result, @Bits int value1, @Bits int value2) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
-        cpu.setRegister($f1, (int) value1);
-        cpu.setRegister($f3, (int) value2);
+        cpu.setRegister($f1, value1);
+        cpu.setRegister($f3, value2);
         simulate("sub.s", $f0.number, $f1.number, $f3.number);
-        assertEquals((int) result, cpu.getRegister($f0));
+        assertEquals(result, cpu.getRegister($f0));
     }
 
     // an invalid operation creates the quiet NaN 0x7fbfffff
@@ -1647,12 +1648,12 @@ class BasicExecutionTest {
             "0x3e99999a | 0x3dcccccd | 0x40400000", // 0.1 * 3: rounded
             "0x7f800000 | 0x7f7fffff | 0x40000000"  // largest * 2: infinity
     })
-    void mul_s(long result, long value1, long value2) throws Exception {
+    void mul_s(@Bits int result, @Bits int value1, @Bits int value2) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
-        cpu.setRegister($f1, (int) value1);
-        cpu.setRegister($f3, (int) value2);
+        cpu.setRegister($f1, value1);
+        cpu.setRegister($f3, value2);
         simulate("mul.s", $f0.number, $f1.number, $f3.number);
-        assertEquals((int) result, cpu.getRegister($f0));
+        assertEquals(result, cpu.getRegister($f0));
     }
 
     // an invalid operation creates the quiet NaN 0x7fbfffff
@@ -1674,12 +1675,12 @@ class BasicExecutionTest {
             "0x3eaaaaab | 0x3f800000 | 0x40400000", // 1 / 3: rounded
             "0xff800000 | 0x3f800000 | 0x80000000"  // 1 / -0: division by zero keeps the sign
     })
-    void div_s(long result, long value1, long value2) throws Exception {
+    void div_s(@Bits int result, @Bits int value1, @Bits int value2) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
-        cpu.setRegister($f1, (int) value1);
-        cpu.setRegister($f3, (int) value2);
+        cpu.setRegister($f1, value1);
+        cpu.setRegister($f3, value2);
         simulate("div.s", $f0.number, $f1.number, $f3.number);
-        assertEquals((int) result, cpu.getRegister($f0));
+        assertEquals(result, cpu.getRegister($f0));
     }
 
     // an invalid operation creates the quiet NaN 0x7fbfffff
@@ -1703,16 +1704,16 @@ class BasicExecutionTest {
             "0x3fd33333 | 0x33333334 | 0x3fb99999 | 0x9999999a | 0x3fc99999 | 0x9999999a", // 0.1 + 0.2: the low words count
             "0x7ff00000 | 0x00000000 | 0x7fefffff | 0xffffffff | 0x7fefffff | 0xffffffff"  // largest + largest: largest value twice: infinity
     })
-    void add_d(long resultHigh, long resultLow, long value1High, long value1Low, long value2High, long value2Low) throws Exception {
+    void add_d(@Bits int resultHigh, @Bits int resultLow, @Bits int value1High, @Bits int value1Low, @Bits int value2High, @Bits int value2Low) throws Exception {
         cpu.setRegister($f3, 0xDEAD_BEEF);
         cpu.setRegister($f2, 0xDEAD_BEEF);
-        cpu.setRegister($f5, (int) value1High);
-        cpu.setRegister($f4, (int) value1Low);
-        cpu.setRegister($f7, (int) value2High);
-        cpu.setRegister($f6, (int) value2Low);
+        cpu.setRegister($f5, value1High);
+        cpu.setRegister($f4, value1Low);
+        cpu.setRegister($f7, value2High);
+        cpu.setRegister($f6, value2Low);
         simulate("add.d", $f2.number, $f4.number, $f6.number);
-        assertEquals((int) resultHigh, cpu.getRegister($f3));
-        assertEquals((int) resultLow, cpu.getRegister($f2));
+        assertEquals(resultHigh, cpu.getRegister($f3));
+        assertEquals(resultLow, cpu.getRegister($f2));
     }
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
@@ -1740,16 +1741,16 @@ class BasicExecutionTest {
             "0x3fc99999 | 0x99999999 | 0x3fd33333 | 0x33333333 | 0x3fb99999 | 0x9999999a", // 0.3 - 0.1: the low words count
             "0xfff00000 | 0x00000000 | 0xffefffff | 0xffffffff | 0x7fefffff | 0xffffffff"  // smallest - largest: smallest value twice: -infinity
     })
-    void sub_d(long resultHigh, long resultLow, long value1High, long value1Low, long value2High, long value2Low) throws Exception {
+    void sub_d(@Bits int resultHigh, @Bits int resultLow, @Bits int value1High, @Bits int value1Low, @Bits int value2High, @Bits int value2Low) throws Exception {
         cpu.setRegister($f3, 0xDEAD_BEEF);
         cpu.setRegister($f2, 0xDEAD_BEEF);
-        cpu.setRegister($f5, (int) value1High);
-        cpu.setRegister($f4, (int) value1Low);
-        cpu.setRegister($f7, (int) value2High);
-        cpu.setRegister($f6, (int) value2Low);
+        cpu.setRegister($f5, value1High);
+        cpu.setRegister($f4, value1Low);
+        cpu.setRegister($f7, value2High);
+        cpu.setRegister($f6, value2Low);
         simulate("sub.d", $f2.number, $f4.number, $f6.number);
-        assertEquals((int) resultHigh, cpu.getRegister($f3));
-        assertEquals((int) resultLow, cpu.getRegister($f2));
+        assertEquals(resultHigh, cpu.getRegister($f3));
+        assertEquals(resultLow, cpu.getRegister($f2));
     }
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
@@ -1777,16 +1778,16 @@ class BasicExecutionTest {
             "0x3f947ae1 | 0x47ae147c | 0x3fb99999 | 0x9999999a | 0x3fc99999 | 0x9999999a", // 0.1 * 0.2: the low words count
             "0x7ff00000 | 0x00000000 | 0x7fefffff | 0xffffffff | 0x40000000 | 0x00000000"  // largest * 2: infinity
     })
-    void mul_d(long resultHigh, long resultLow, long value1High, long value1Low, long value2High, long value2Low) throws Exception {
+    void mul_d(@Bits int resultHigh, @Bits int resultLow, @Bits int value1High, @Bits int value1Low, @Bits int value2High, @Bits int value2Low) throws Exception {
         cpu.setRegister($f3, 0xDEAD_BEEF);
         cpu.setRegister($f2, 0xDEAD_BEEF);
-        cpu.setRegister($f5, (int) value1High);
-        cpu.setRegister($f4, (int) value1Low);
-        cpu.setRegister($f7, (int) value2High);
-        cpu.setRegister($f6, (int) value2Low);
+        cpu.setRegister($f5, value1High);
+        cpu.setRegister($f4, value1Low);
+        cpu.setRegister($f7, value2High);
+        cpu.setRegister($f6, value2Low);
         simulate("mul.d", $f2.number, $f4.number, $f6.number);
-        assertEquals((int) resultHigh, cpu.getRegister($f3));
-        assertEquals((int) resultLow, cpu.getRegister($f2));
+        assertEquals(resultHigh, cpu.getRegister($f3));
+        assertEquals(resultLow, cpu.getRegister($f2));
     }
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
@@ -1814,16 +1815,16 @@ class BasicExecutionTest {
             "0x3fd55555 | 0x55555556 | 0x3fb99999 | 0x9999999a | 0x3fd33333 | 0x33333333", // 0.1 / 0.3: the low words count
             "0xfff00000 | 0x00000000 | 0x3ff00000 | 0x00000000 | 0x80000000 | 0x00000000"  // 1 / -0: division by zero keeps the sign
     })
-    void div_d(long resultHigh, long resultLow, long value1High, long value1Low, long value2High, long value2Low) throws Exception {
+    void div_d(@Bits int resultHigh, @Bits int resultLow, @Bits int value1High, @Bits int value1Low, @Bits int value2High, @Bits int value2Low) throws Exception {
         cpu.setRegister($f3, 0xDEAD_BEEF);
         cpu.setRegister($f2, 0xDEAD_BEEF);
-        cpu.setRegister($f5, (int) value1High);
-        cpu.setRegister($f4, (int) value1Low);
-        cpu.setRegister($f7, (int) value2High);
-        cpu.setRegister($f6, (int) value2Low);
+        cpu.setRegister($f5, value1High);
+        cpu.setRegister($f4, value1Low);
+        cpu.setRegister($f7, value2High);
+        cpu.setRegister($f6, value2Low);
         simulate("div.d", $f2.number, $f4.number, $f6.number);
-        assertEquals((int) resultHigh, cpu.getRegister($f3));
-        assertEquals((int) resultLow, cpu.getRegister($f2));
+        assertEquals(resultHigh, cpu.getRegister($f3));
+        assertEquals(resultLow, cpu.getRegister($f2));
     }
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
@@ -1849,11 +1850,11 @@ class BasicExecutionTest {
             "0x3fc00000 | 0xbfc00000", // -1.5 loses its sign
             "0x00000000 | 0x80000000"  // -0 too
     })
-    void abs_s(long result, long value) throws Exception {
+    void abs_s(@Bits int result, @Bits int value) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
-        cpu.setRegister($f1, (int) value);
+        cpu.setRegister($f1, value);
         simulate("abs.s", $f0.number, $f1.number);
-        assertEquals((int) result, cpu.getRegister($f0));
+        assertEquals(result, cpu.getRegister($f0));
     }
 
     // result | value, the bits of the registers
@@ -1863,11 +1864,11 @@ class BasicExecutionTest {
             "0x3fc00000 | 0xbfc00000", // -1.5 too
             "0x80000000 | 0x00000000"  // 0 too
     })
-    void neg_s(long result, long value) throws Exception {
+    void neg_s(@Bits int result, @Bits int value) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
-        cpu.setRegister($f1, (int) value);
+        cpu.setRegister($f1, value);
         simulate("neg.s", $f0.number, $f1.number);
-        assertEquals((int) result, cpu.getRegister($f0));
+        assertEquals(result, cpu.getRegister($f0));
     }
 
     // result | value, the bits of the registers
@@ -1877,11 +1878,11 @@ class BasicExecutionTest {
             "0x3fb504f3 | 0x40000000", // 2: rounded
             "0x80000000 | 0x80000000"  // -0: the only negative value with a root
     })
-    void sqrt_s(long result, long value) throws Exception {
+    void sqrt_s(@Bits int result, @Bits int value) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
-        cpu.setRegister($f1, (int) value);
+        cpu.setRegister($f1, value);
         simulate("sqrt.s", $f0.number, $f1.number);
-        assertEquals((int) result, cpu.getRegister($f0));
+        assertEquals(result, cpu.getRegister($f0));
     }
 
     // an invalid operation creates the quiet NaN 0x7fbfffff
@@ -1909,14 +1910,14 @@ class BasicExecutionTest {
             "0x3ff80000 | 0x00000000 | 0xbff80000 | 0x00000000", // -1.5 loses its sign
             "0x00000000 | 0x00000000 | 0x80000000 | 0x00000000"  // -0 too
     })
-    void abs_d(long resultHigh, long resultLow, long valueHigh, long valueLow) throws Exception {
+    void abs_d(@Bits int resultHigh, @Bits int resultLow, @Bits int valueHigh, @Bits int valueLow) throws Exception {
         cpu.setRegister($f3, 0xDEAD_BEEF);
         cpu.setRegister($f2, 0xDEAD_BEEF);
-        cpu.setRegister($f5, (int) valueHigh);
-        cpu.setRegister($f4, (int) valueLow);
+        cpu.setRegister($f5, valueHigh);
+        cpu.setRegister($f4, valueLow);
         simulate("abs.d", $f2.number, $f4.number);
-        assertEquals((int) resultHigh, cpu.getRegister($f3));
-        assertEquals((int) resultLow, cpu.getRegister($f2));
+        assertEquals(resultHigh, cpu.getRegister($f3));
+        assertEquals(resultLow, cpu.getRegister($f2));
     }
 
     // resultHigh | resultLow | valueHigh | valueLow, the bits of the registers
@@ -1926,14 +1927,14 @@ class BasicExecutionTest {
             "0x3ff80000 | 0x00000000 | 0xbff80000 | 0x00000000", // -1.5 too
             "0x80000000 | 0x00000000 | 0x00000000 | 0x00000000"  // 0 too
     })
-    void neg_d(long resultHigh, long resultLow, long valueHigh, long valueLow) throws Exception {
+    void neg_d(@Bits int resultHigh, @Bits int resultLow, @Bits int valueHigh, @Bits int valueLow) throws Exception {
         cpu.setRegister($f3, 0xDEAD_BEEF);
         cpu.setRegister($f2, 0xDEAD_BEEF);
-        cpu.setRegister($f5, (int) valueHigh);
-        cpu.setRegister($f4, (int) valueLow);
+        cpu.setRegister($f5, valueHigh);
+        cpu.setRegister($f4, valueLow);
         simulate("neg.d", $f2.number, $f4.number);
-        assertEquals((int) resultHigh, cpu.getRegister($f3));
-        assertEquals((int) resultLow, cpu.getRegister($f2));
+        assertEquals(resultHigh, cpu.getRegister($f3));
+        assertEquals(resultLow, cpu.getRegister($f2));
     }
 
     // resultHigh | resultLow | valueHigh | valueLow, the bits of the registers
@@ -1944,15 +1945,15 @@ class BasicExecutionTest {
             "0x3fd43d13 | 0x6248490f | 0x3fb99999 | 0x9999999a", // 0.1: the low word counts
             "0x80000000 | 0x00000000 | 0x80000000 | 0x00000000"  // -0: the only negative value with a root
     })
-    void sqrt_d(long resultHigh, long resultLow, long valueHigh, long valueLow) throws Exception {
+    void sqrt_d(@Bits int resultHigh, @Bits int resultLow, @Bits int valueHigh, @Bits int valueLow) throws Exception {
         cpu.setRegister($f3, 0xDEAD_BEEF);
         cpu.setRegister($f2, 0xDEAD_BEEF);
-        cpu.setRegister($f5, (int) valueHigh);
-        cpu.setRegister($f4, (int) valueLow);
+        cpu.setRegister($f5, valueHigh);
+        cpu.setRegister($f4, valueLow);
         // the simulation code reads a third operand, which sqrt.d does not have
         instruction("sqrt.d", 2).getSimulationCode().simulate(new StatementWithOperands($f2.number, $f4.number, 0));
-        assertEquals((int) resultHigh, cpu.getRegister($f3));
-        assertEquals((int) resultLow, cpu.getRegister($f2));
+        assertEquals(resultHigh, cpu.getRegister($f3));
+        assertEquals(resultLow, cpu.getRegister($f2));
     }
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
@@ -1994,9 +1995,9 @@ class BasicExecutionTest {
             "2147483647  | 0xcf000001", // next single below the smallest word
             "2147483647  | 0x7fbfffff"  // NaN
     })
-    void ceil_w_s(int result, long value) throws Exception {
+    void ceil_w_s(int result, @Bits int value) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
-        cpu.setRegister($f1, (int) value);
+        cpu.setRegister($f1, value);
         simulate("ceil.w.s", $f0.number, $f1.number);
         assertEquals(result, cpu.getRegister($f0));
     }
@@ -2016,9 +2017,9 @@ class BasicExecutionTest {
             "2147483647  | 0xcf000001", // next single below the smallest word
             "2147483647  | 0x7fbfffff"  // NaN
     })
-    void floor_w_s(int result, long value) throws Exception {
+    void floor_w_s(int result, @Bits int value) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
-        cpu.setRegister($f1, (int) value);
+        cpu.setRegister($f1, value);
         simulate("floor.w.s", $f0.number, $f1.number);
         assertEquals(result, cpu.getRegister($f0));
     }
@@ -2040,9 +2041,9 @@ class BasicExecutionTest {
             "2147483647  | 0xcf000001", // next single below the smallest word
             "2147483647  | 0x7fbfffff"  // NaN
     })
-    void round_w_s(int result, long value) throws Exception {
+    void round_w_s(int result, @Bits int value) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
-        cpu.setRegister($f1, (int) value);
+        cpu.setRegister($f1, value);
         simulate("round.w.s", $f0.number, $f1.number);
         assertEquals(result, cpu.getRegister($f0));
     }
@@ -2062,9 +2063,9 @@ class BasicExecutionTest {
             "2147483647  | 0xcf000001", // next single below the smallest word
             "2147483647  | 0x7fbfffff"  // NaN
     })
-    void trunc_w_s(int result, long value) throws Exception {
+    void trunc_w_s(int result, @Bits int value) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
-        cpu.setRegister($f1, (int) value);
+        cpu.setRegister($f1, value);
         simulate("trunc.w.s", $f0.number, $f1.number);
         assertEquals(result, cpu.getRegister($f0));
     }
@@ -2084,9 +2085,9 @@ class BasicExecutionTest {
             "2147483647  | 0xcf000001", // next single below the smallest word
             "2147483647  | 0x7fbfffff"  // NaN
     })
-    void cvt_w_s(int result, long value) throws Exception {
+    void cvt_w_s(int result, @Bits int value) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
-        cpu.setRegister($f1, (int) value);
+        cpu.setRegister($f1, value);
         simulate("cvt.w.s", $f0.number, $f1.number);
         assertEquals(result, cpu.getRegister($f0));
     }
@@ -2108,10 +2109,10 @@ class BasicExecutionTest {
             "2147483647  | 0xc1e00000 | 0x00200000", // below the smallest word
             "2147483647  | 0x7ff7ffff | 0xffffffff"  // NaN
     })
-    void ceil_w_d(int result, long valueHigh, long valueLow) throws Exception {
+    void ceil_w_d(int result, @Bits int valueHigh, @Bits int valueLow) throws Exception {
         cpu.setRegister($f1, 0xDEAD_BEEF);
-        cpu.setRegister($f3, (int) valueHigh);
-        cpu.setRegister($f2, (int) valueLow);
+        cpu.setRegister($f3, valueHigh);
+        cpu.setRegister($f2, valueLow);
         simulate("ceil.w.d", $f1.number, $f2.number);
         assertEquals(result, cpu.getRegister($f1));
     }
@@ -2133,10 +2134,10 @@ class BasicExecutionTest {
             "2147483647  | 0xc1e00000 | 0x00200000", // below the smallest word
             "2147483647  | 0x7ff7ffff | 0xffffffff"  // NaN
     })
-    void floor_w_d(int result, long valueHigh, long valueLow) throws Exception {
+    void floor_w_d(int result, @Bits int valueHigh, @Bits int valueLow) throws Exception {
         cpu.setRegister($f1, 0xDEAD_BEEF);
-        cpu.setRegister($f3, (int) valueHigh);
-        cpu.setRegister($f2, (int) valueLow);
+        cpu.setRegister($f3, valueHigh);
+        cpu.setRegister($f2, valueLow);
         simulate("floor.w.d", $f1.number, $f2.number);
         assertEquals(result, cpu.getRegister($f1));
     }
@@ -2159,10 +2160,10 @@ class BasicExecutionTest {
             "2147483647  | 0xc1e00000 | 0x00200000", // below the smallest word
             "2147483647  | 0x7ff7ffff | 0xffffffff"  // NaN
     })
-    void round_w_d(int result, long valueHigh, long valueLow) throws Exception {
+    void round_w_d(int result, @Bits int valueHigh, @Bits int valueLow) throws Exception {
         cpu.setRegister($f1, 0xDEAD_BEEF);
-        cpu.setRegister($f3, (int) valueHigh);
-        cpu.setRegister($f2, (int) valueLow);
+        cpu.setRegister($f3, valueHigh);
+        cpu.setRegister($f2, valueLow);
         simulate("round.w.d", $f1.number, $f2.number);
         assertEquals(result, cpu.getRegister($f1));
     }
@@ -2184,10 +2185,10 @@ class BasicExecutionTest {
             "2147483647  | 0xc1e00000 | 0x00200000", // below the smallest word
             "2147483647  | 0x7ff7ffff | 0xffffffff"  // NaN
     })
-    void trunc_w_d(int result, long valueHigh, long valueLow) throws Exception {
+    void trunc_w_d(int result, @Bits int valueHigh, @Bits int valueLow) throws Exception {
         cpu.setRegister($f1, 0xDEAD_BEEF);
-        cpu.setRegister($f3, (int) valueHigh);
-        cpu.setRegister($f2, (int) valueLow);
+        cpu.setRegister($f3, valueHigh);
+        cpu.setRegister($f2, valueLow);
         simulate("trunc.w.d", $f1.number, $f2.number);
         assertEquals(result, cpu.getRegister($f1));
     }
@@ -2210,10 +2211,10 @@ class BasicExecutionTest {
             "2147483647  | 0xc1e00000 | 0x00200000", // below the smallest word
             "2147483647  | 0x7ff7ffff | 0xffffffff"  // NaN
     })
-    void cvt_w_d(int result, long valueHigh, long valueLow) throws Exception {
+    void cvt_w_d(int result, @Bits int valueHigh, @Bits int valueLow) throws Exception {
         cpu.setRegister($f1, 0xDEAD_BEEF);
-        cpu.setRegister($f3, (int) valueHigh);
-        cpu.setRegister($f2, (int) valueLow);
+        cpu.setRegister($f3, valueHigh);
+        cpu.setRegister($f2, valueLow);
         simulate("cvt.w.d", $f1.number, $f2.number);
         assertEquals(result, cpu.getRegister($f1));
     }
@@ -2224,11 +2225,11 @@ class BasicExecutionTest {
             "0xc0a00000 | -5",      // exact, with a sign
             "0x4b800000 | 16777217" // first word a single cannot represent
     })
-    void cvt_s_w(long result, int value) throws Exception {
+    void cvt_s_w(@Bits int result, int value) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, value);
         simulate("cvt.s.w", $f0.number, $f1.number);
-        assertEquals((int) result, cpu.getRegister($f0));
+        assertEquals(result, cpu.getRegister($f0));
     }
 
     // bits of resultHigh | bits of resultLow | value
@@ -2237,13 +2238,13 @@ class BasicExecutionTest {
             "0x41dfffff | 0xffc00000 | 2147483647", // largest word
             "0xc1e00000 | 0x00000000 | -2147483648" // smallest word
     })
-    void cvt_d_w(long resultHigh, long resultLow, int value) throws Exception {
+    void cvt_d_w(@Bits int resultHigh, @Bits int resultLow, int value) throws Exception {
         cpu.setRegister($f3, 0xDEAD_BEEF);
         cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f1, value);
         simulate("cvt.d.w", $f2.number, $f1.number);
-        assertEquals((int) resultHigh, cpu.getRegister($f3));
-        assertEquals((int) resultLow, cpu.getRegister($f2));
+        assertEquals(resultHigh, cpu.getRegister($f3));
+        assertEquals(resultLow, cpu.getRegister($f2));
     }
 
     // bits of resultHigh | bits of resultLow | bits of value
@@ -2253,13 +2254,13 @@ class BasicExecutionTest {
             "0x3fb99999 | 0xa0000000 | 0x3dcccccd", // 0.1: keeps the error of the single
             "0x7ff00000 | 0x00000000 | 0x7f800000"  // infinity stays
     })
-    void cvt_d_s(long resultHigh, long resultLow, long value) throws Exception {
+    void cvt_d_s(@Bits int resultHigh, @Bits int resultLow, @Bits int value) throws Exception {
         cpu.setRegister($f3, 0xDEAD_BEEF);
         cpu.setRegister($f2, 0xDEAD_BEEF);
-        cpu.setRegister($f1, (int) value);
+        cpu.setRegister($f1, value);
         simulate("cvt.d.s", $f2.number, $f1.number);
-        assertEquals((int) resultHigh, cpu.getRegister($f3));
-        assertEquals((int) resultLow, cpu.getRegister($f2));
+        assertEquals(resultHigh, cpu.getRegister($f3));
+        assertEquals(resultLow, cpu.getRegister($f2));
     }
 
     // bits of result | bits of valueHigh | bits of valueLow
@@ -2269,12 +2270,12 @@ class BasicExecutionTest {
             "0x3dcccccd | 0x3fb99999 | 0x9999999a", // 0.1: rounded
             "0x7f800000 | 0x7e37e43c | 0x8800759c"  // 1E300: too large, infinity
     })
-    void cvt_s_d(long result, long valueHigh, long valueLow) throws Exception {
+    void cvt_s_d(@Bits int result, @Bits int valueHigh, @Bits int valueLow) throws Exception {
         cpu.setRegister($f1, 0xDEAD_BEEF);
-        cpu.setRegister($f3, (int) valueHigh);
-        cpu.setRegister($f2, (int) valueLow);
+        cpu.setRegister($f3, valueHigh);
+        cpu.setRegister($f2, valueLow);
         simulate("cvt.s.d", $f1.number, $f2.number);
-        assertEquals((int) result, cpu.getRegister($f1));
+        assertEquals(result, cpu.getRegister($f1));
     }
 
     // value1 | value2, the bits of the registers
@@ -2283,9 +2284,9 @@ class BasicExecutionTest {
             "0x3f800000 | 0x3f800000", // 1 and 1: equal
             "0x00000000 | 0x80000000"  // 0 and -0 are equal
     })
-    void c_eq_sTrue(long value1, long value2) throws Exception {
-        cpu.setRegister($f0, (int) value1);
-        cpu.setRegister($f1, (int) value2);
+    void c_eq_sTrue(@Bits int value1, @Bits int value2) throws Exception {
+        cpu.setRegister($f0, value1);
+        cpu.setRegister($f1, value2);
         simulate("c.eq.s", $f0.number, $f1.number);
         assertEquals(0b1, cpu.getRegister(FCCR));
     }
@@ -2299,9 +2300,9 @@ class BasicExecutionTest {
             "0x7fbfffff | 0x3f800000", // NaN is not comparable
             "0x3f800000 | 0x7fbfffff"  // on both sides
     })
-    void c_eq_sFalse(long value1, long value2) throws Exception {
-        cpu.setRegister($f0, (int) value1);
-        cpu.setRegister($f1, (int) value2);
+    void c_eq_sFalse(@Bits int value1, @Bits int value2) throws Exception {
+        cpu.setRegister($f0, value1);
+        cpu.setRegister($f1, value2);
         cpu.setRegister(FCCR, 0b1);
         simulate("c.eq.s", $f0.number, $f1.number);
         assertEquals(0b0, cpu.getRegister(FCCR));
@@ -2323,9 +2324,9 @@ class BasicExecutionTest {
             "0x7fbfffff | 0x3f800000", // NaN is not comparable
             "0x3f800000 | 0x7fbfffff"  // on both sides
     })
-    void c_eq_sNamedConditionCodeFalse(long value1, long value2) throws Exception {
-        cpu.setRegister($f0, (int) value1);
-        cpu.setRegister($f1, (int) value2);
+    void c_eq_sNamedConditionCodeFalse(@Bits int value1, @Bits int value2) throws Exception {
+        cpu.setRegister($f0, value1);
+        cpu.setRegister($f1, value2);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.eq.s", 1, $f0.number, $f1.number);
         assertEquals(0b01, cpu.getRegister(FCCR));
@@ -2350,9 +2351,9 @@ class BasicExecutionTest {
             "0x7fbfffff | 0x3f800000", // NaN is not comparable
             "0x3f800000 | 0x7fbfffff"  // on both sides
     })
-    void c_lt_sFalse(long value1, long value2) throws Exception {
-        cpu.setRegister($f0, (int) value1);
-        cpu.setRegister($f1, (int) value2);
+    void c_lt_sFalse(@Bits int value1, @Bits int value2) throws Exception {
+        cpu.setRegister($f0, value1);
+        cpu.setRegister($f1, value2);
         cpu.setRegister(FCCR, 0b1);
         simulate("c.lt.s", $f0.number, $f1.number);
         assertEquals(0b0, cpu.getRegister(FCCR));
@@ -2382,9 +2383,9 @@ class BasicExecutionTest {
             "0x7fbfffff | 0x3f800000", // NaN is not comparable
             "0x3f800000 | 0x7fbfffff"  // on both sides
     })
-    void c_lt_sNamedConditionCodeFalse(long value1, long value2) throws Exception {
-        cpu.setRegister($f0, (int) value1);
-        cpu.setRegister($f1, (int) value2);
+    void c_lt_sNamedConditionCodeFalse(@Bits int value1, @Bits int value2) throws Exception {
+        cpu.setRegister($f0, value1);
+        cpu.setRegister($f1, value2);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.lt.s", 1, $f0.number, $f1.number);
         assertEquals(0b01, cpu.getRegister(FCCR));
@@ -2397,9 +2398,9 @@ class BasicExecutionTest {
             "0x3f800000 | 0x3f800000", // 1 and 1: equal
             "0x00000000 | 0x80000000"  // 0 and -0 are equal
     })
-    void c_le_sTrue(long value1, long value2) throws Exception {
-        cpu.setRegister($f0, (int) value1);
-        cpu.setRegister($f1, (int) value2);
+    void c_le_sTrue(@Bits int value1, @Bits int value2) throws Exception {
+        cpu.setRegister($f0, value1);
+        cpu.setRegister($f1, value2);
         simulate("c.le.s", $f0.number, $f1.number);
         assertEquals(0b1, cpu.getRegister(FCCR));
     }
@@ -2412,9 +2413,9 @@ class BasicExecutionTest {
             "0x7fbfffff | 0x3f800000", // NaN is not comparable
             "0x3f800000 | 0x7fbfffff"  // on both sides
     })
-    void c_le_sFalse(long value1, long value2) throws Exception {
-        cpu.setRegister($f0, (int) value1);
-        cpu.setRegister($f1, (int) value2);
+    void c_le_sFalse(@Bits int value1, @Bits int value2) throws Exception {
+        cpu.setRegister($f0, value1);
+        cpu.setRegister($f1, value2);
         cpu.setRegister(FCCR, 0b1);
         simulate("c.le.s", $f0.number, $f1.number);
         assertEquals(0b0, cpu.getRegister(FCCR));
@@ -2444,9 +2445,9 @@ class BasicExecutionTest {
             "0x7fbfffff | 0x3f800000", // NaN is not comparable
             "0x3f800000 | 0x7fbfffff"  // on both sides
     })
-    void c_le_sNamedConditionCodeFalse(long value1, long value2) throws Exception {
-        cpu.setRegister($f0, (int) value1);
-        cpu.setRegister($f1, (int) value2);
+    void c_le_sNamedConditionCodeFalse(@Bits int value1, @Bits int value2) throws Exception {
+        cpu.setRegister($f0, value1);
+        cpu.setRegister($f1, value2);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.le.s", 1, $f0.number, $f1.number);
         assertEquals(0b01, cpu.getRegister(FCCR));
@@ -2459,11 +2460,11 @@ class BasicExecutionTest {
             "0x3ff00000 | 0x00000001 | 0x3ff00000 | 0x00000001", // next double above 1, on both sides
             "0x00000000 | 0x00000000 | 0x80000000 | 0x00000000"  // 0 and -0 are equal
     })
-    void c_eq_dTrue(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
-        cpu.setRegister($f3, (int) value1High);
-        cpu.setRegister($f2, (int) value1Low);
-        cpu.setRegister($f5, (int) value2High);
-        cpu.setRegister($f4, (int) value2Low);
+    void c_eq_dTrue(@Bits int value1High, @Bits int value1Low, @Bits int value2High, @Bits int value2Low) throws Exception {
+        cpu.setRegister($f3, value1High);
+        cpu.setRegister($f2, value1Low);
+        cpu.setRegister($f5, value2High);
+        cpu.setRegister($f4, value2Low);
         simulate("c.eq.d", $f2.number, $f4.number);
         assertEquals(0b1, cpu.getRegister(FCCR));
     }
@@ -2479,11 +2480,11 @@ class BasicExecutionTest {
             "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000", // NaN is not comparable
             "0x3ff00000 | 0x00000000 | 0x7ff7ffff | 0xffffffff"  // on both sides
     })
-    void c_eq_dFalse(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
-        cpu.setRegister($f3, (int) value1High);
-        cpu.setRegister($f2, (int) value1Low);
-        cpu.setRegister($f5, (int) value2High);
-        cpu.setRegister($f4, (int) value2Low);
+    void c_eq_dFalse(@Bits int value1High, @Bits int value1Low, @Bits int value2High, @Bits int value2Low) throws Exception {
+        cpu.setRegister($f3, value1High);
+        cpu.setRegister($f2, value1Low);
+        cpu.setRegister($f5, value2High);
+        cpu.setRegister($f4, value2Low);
         cpu.setRegister(FCCR, 0b1);
         simulate("c.eq.d", $f2.number, $f4.number);
         assertEquals(0b0, cpu.getRegister(FCCR));
@@ -2517,11 +2518,11 @@ class BasicExecutionTest {
             "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000", // NaN is not comparable
             "0x3ff00000 | 0x00000000 | 0x7ff7ffff | 0xffffffff"  // on both sides
     })
-    void c_eq_dNamedConditionCodeFalse(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
-        cpu.setRegister($f3, (int) value1High);
-        cpu.setRegister($f2, (int) value1Low);
-        cpu.setRegister($f5, (int) value2High);
-        cpu.setRegister($f4, (int) value2Low);
+    void c_eq_dNamedConditionCodeFalse(@Bits int value1High, @Bits int value1Low, @Bits int value2High, @Bits int value2Low) throws Exception {
+        cpu.setRegister($f3, value1High);
+        cpu.setRegister($f2, value1Low);
+        cpu.setRegister($f5, value2High);
+        cpu.setRegister($f4, value2Low);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.eq.d", 1, $f2.number, $f4.number);
         assertEquals(0b01, cpu.getRegister(FCCR));
@@ -2560,11 +2561,11 @@ class BasicExecutionTest {
             "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000", // NaN is not comparable
             "0x3ff00000 | 0x00000000 | 0x7ff7ffff | 0xffffffff"  // on both sides
     })
-    void c_lt_dFalse(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
-        cpu.setRegister($f3, (int) value1High);
-        cpu.setRegister($f2, (int) value1Low);
-        cpu.setRegister($f5, (int) value2High);
-        cpu.setRegister($f4, (int) value2Low);
+    void c_lt_dFalse(@Bits int value1High, @Bits int value1Low, @Bits int value2High, @Bits int value2Low) throws Exception {
+        cpu.setRegister($f3, value1High);
+        cpu.setRegister($f2, value1Low);
+        cpu.setRegister($f5, value2High);
+        cpu.setRegister($f4, value2Low);
         cpu.setRegister(FCCR, 0b1);
         simulate("c.lt.d", $f2.number, $f4.number);
         assertEquals(0b0, cpu.getRegister(FCCR));
@@ -2583,11 +2584,11 @@ class BasicExecutionTest {
             "0x3ff00000 | 0x00000000 | 0x40000000 | 0x00000000", // 1 and 2: smaller, only in the high word
             "0x3ff00000 | 0x00000001 | 0x3ff00000 | 0x00000002"  // smaller, only in the low word
     })
-    void c_lt_dNamedConditionCodeTrue(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
-        cpu.setRegister($f3, (int) value1High);
-        cpu.setRegister($f2, (int) value1Low);
-        cpu.setRegister($f5, (int) value2High);
-        cpu.setRegister($f4, (int) value2Low);
+    void c_lt_dNamedConditionCodeTrue(@Bits int value1High, @Bits int value1Low, @Bits int value2High, @Bits int value2Low) throws Exception {
+        cpu.setRegister($f3, value1High);
+        cpu.setRegister($f2, value1Low);
+        cpu.setRegister($f5, value2High);
+        cpu.setRegister($f4, value2Low);
         simulate("c.lt.d", 1, $f2.number, $f4.number);
         assertEquals(0b10, cpu.getRegister(FCCR));
     }
@@ -2601,11 +2602,11 @@ class BasicExecutionTest {
             "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000", // NaN is not comparable
             "0x3ff00000 | 0x00000000 | 0x7ff7ffff | 0xffffffff"  // on both sides
     })
-    void c_lt_dNamedConditionCodeFalse(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
-        cpu.setRegister($f3, (int) value1High);
-        cpu.setRegister($f2, (int) value1Low);
-        cpu.setRegister($f5, (int) value2High);
-        cpu.setRegister($f4, (int) value2Low);
+    void c_lt_dNamedConditionCodeFalse(@Bits int value1High, @Bits int value1Low, @Bits int value2High, @Bits int value2Low) throws Exception {
+        cpu.setRegister($f3, value1High);
+        cpu.setRegister($f2, value1Low);
+        cpu.setRegister($f5, value2High);
+        cpu.setRegister($f4, value2Low);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.lt.d", 1, $f2.number, $f4.number);
         assertEquals(0b01, cpu.getRegister(FCCR));
@@ -2619,11 +2620,11 @@ class BasicExecutionTest {
             "0x3ff00000 | 0x00000001 | 0x3ff00000 | 0x00000002", // smaller, only in the low word
             "0x00000000 | 0x00000000 | 0x80000000 | 0x00000000"  // 0 and -0 are equal
     })
-    void c_le_dTrue(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
-        cpu.setRegister($f3, (int) value1High);
-        cpu.setRegister($f2, (int) value1Low);
-        cpu.setRegister($f5, (int) value2High);
-        cpu.setRegister($f4, (int) value2Low);
+    void c_le_dTrue(@Bits int value1High, @Bits int value1Low, @Bits int value2High, @Bits int value2Low) throws Exception {
+        cpu.setRegister($f3, value1High);
+        cpu.setRegister($f2, value1Low);
+        cpu.setRegister($f5, value2High);
+        cpu.setRegister($f4, value2Low);
         simulate("c.le.d", $f2.number, $f4.number);
         assertEquals(0b1, cpu.getRegister(FCCR));
     }
@@ -2637,11 +2638,11 @@ class BasicExecutionTest {
             "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000", // NaN is not comparable
             "0x3ff00000 | 0x00000000 | 0x7ff7ffff | 0xffffffff"  // on both sides
     })
-    void c_le_dFalse(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
-        cpu.setRegister($f3, (int) value1High);
-        cpu.setRegister($f2, (int) value1Low);
-        cpu.setRegister($f5, (int) value2High);
-        cpu.setRegister($f4, (int) value2Low);
+    void c_le_dFalse(@Bits int value1High, @Bits int value1Low, @Bits int value2High, @Bits int value2Low) throws Exception {
+        cpu.setRegister($f3, value1High);
+        cpu.setRegister($f2, value1Low);
+        cpu.setRegister($f5, value2High);
+        cpu.setRegister($f4, value2Low);
         cpu.setRegister(FCCR, 0b1);
         simulate("c.le.d", $f2.number, $f4.number);
         assertEquals(0b0, cpu.getRegister(FCCR));
@@ -2674,11 +2675,11 @@ class BasicExecutionTest {
             "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000", // NaN is not comparable
             "0x3ff00000 | 0x00000000 | 0x7ff7ffff | 0xffffffff"  // on both sides
     })
-    void c_le_dNamedConditionCodeFalse(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
-        cpu.setRegister($f3, (int) value1High);
-        cpu.setRegister($f2, (int) value1Low);
-        cpu.setRegister($f5, (int) value2High);
-        cpu.setRegister($f4, (int) value2Low);
+    void c_le_dNamedConditionCodeFalse(@Bits int value1High, @Bits int value1Low, @Bits int value2High, @Bits int value2Low) throws Exception {
+        cpu.setRegister($f3, value1High);
+        cpu.setRegister($f2, value1Low);
+        cpu.setRegister($f5, value2High);
+        cpu.setRegister($f4, value2Low);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.le.d", 1, $f2.number, $f4.number);
         assertEquals(0b01, cpu.getRegister(FCCR));
@@ -2687,247 +2688,247 @@ class BasicExecutionTest {
     // result | FCCR in binary
     @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "7          | 00000010", // moved
+            "0x7        | 00000010", // moved
             "0xDEADBEEF | 00000001"  // not moved
     })
-    void movf(long result, String fccr) throws Exception {
+    void movf(@Bits int result, String fccr) throws Exception {
         cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movf", $t1.number, $t2.number);
-        assertEquals((int) result, cpu.getRegister($t1));
+        assertEquals(result, cpu.getRegister($t1));
     }
 
     // result | FCCR in binary
     @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "7          | 00000001", // moved
+            "0x7        | 00000001", // moved
             "0xDEADBEEF | 00000010"  // not moved
     })
-    void movfNamedConditionCode(long result, String fccr) throws Exception {
+    void movfNamedConditionCode(@Bits int result, String fccr) throws Exception {
         cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movf", $t1.number, $t2.number, 1);
-        assertEquals((int) result, cpu.getRegister($t1));
+        assertEquals(result, cpu.getRegister($t1));
     }
 
     // result | FCCR in binary
     @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
             "0xDEADBEEF | 00000010", // not moved
-            "7          | 00000001"  // moved
+            "0x7        | 00000001"  // moved
     })
-    void movt(long result, String fccr) throws Exception {
+    void movt(@Bits int result, String fccr) throws Exception {
         cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movt", $t1.number, $t2.number);
-        assertEquals((int) result, cpu.getRegister($t1));
+        assertEquals(result, cpu.getRegister($t1));
     }
 
     // result | FCCR in binary
     @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
             "0xDEADBEEF | 00000001", // not moved
-            "7          | 00000010"  // moved
+            "0x7        | 00000010"  // moved
     })
-    void movtNamedConditionCode(long result, String fccr) throws Exception {
+    void movtNamedConditionCode(@Bits int result, String fccr) throws Exception {
         cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movt", $t1.number, $t2.number, 1);
-        assertEquals((int) result, cpu.getRegister($t1));
+        assertEquals(result, cpu.getRegister($t1));
     }
 
     // result | FCCR in binary
     @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "7          | 00000010", // moved
+            "0x7        | 00000010", // moved
             "0xDEADBEEF | 00000001"  // not moved
     })
-    void movf_s(long result, String fccr) throws Exception {
+    void movf_s(@Bits int result, String fccr) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movf.s", $f0.number, $f1.number);
-        assertEquals((int) result, cpu.getRegister($f0));
+        assertEquals(result, cpu.getRegister($f0));
     }
 
     // result | FCCR in binary
     @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "7          | 00000001", // moved
+            "0x7        | 00000001", // moved
             "0xDEADBEEF | 00000010"  // not moved
     })
-    void movf_sNamedConditionCode(long result, String fccr) throws Exception {
+    void movf_sNamedConditionCode(@Bits int result, String fccr) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movf.s", $f0.number, $f1.number, 1);
-        assertEquals((int) result, cpu.getRegister($f0));
+        assertEquals(result, cpu.getRegister($f0));
     }
 
     // result | FCCR in binary
     @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
             "0xDEADBEEF | 00000010", // not moved
-            "7          | 00000001"  // moved
+            "0x7        | 00000001"  // moved
     })
-    void movt_s(long result, String fccr) throws Exception {
+    void movt_s(@Bits int result, String fccr) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movt.s", $f0.number, $f1.number);
-        assertEquals((int) result, cpu.getRegister($f0));
+        assertEquals(result, cpu.getRegister($f0));
     }
 
     // result | FCCR in binary
     @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
             "0xDEADBEEF | 00000001", // not moved
-            "7          | 00000010"  // moved
+            "0x7        | 00000010"  // moved
     })
-    void movt_sNamedConditionCode(long result, String fccr) throws Exception {
+    void movt_sNamedConditionCode(@Bits int result, String fccr) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movt.s", $f0.number, $f1.number, 1);
-        assertEquals((int) result, cpu.getRegister($f0));
+        assertEquals(result, cpu.getRegister($f0));
     }
 
     // resultHigh | resultLow | FCCR in binary
     @ParameterizedTest(name = "[FCCR={2}]  ->  resultHigh={0}, resultLow={1}")
     @CsvSource(delimiter = '|', value = {
-            "8          | 7          | 00000010", // moved
+            "0x8        | 0x7        | 00000010", // moved
             "0xDEADBEEF | 0xDEADBEEF | 00000001"  // not moved
     })
-    void movf_d(long resultHigh, long resultLow, String fccr) throws Exception {
+    void movf_d(@Bits int resultHigh, @Bits int resultLow, String fccr) throws Exception {
         cpu.setRegister($f3, 0xDEAD_BEEF);
         cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, 8);
         cpu.setRegister($f4, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movf.d", $f2.number, $f4.number);
-        assertEquals((int) resultHigh, cpu.getRegister($f3));
-        assertEquals((int) resultLow, cpu.getRegister($f2));
+        assertEquals(resultHigh, cpu.getRegister($f3));
+        assertEquals(resultLow, cpu.getRegister($f2));
     }
 
     // resultHigh | resultLow | FCCR in binary
     @ParameterizedTest(name = "[FCCR={2}]  ->  resultHigh={0}, resultLow={1}")
     @CsvSource(delimiter = '|', value = {
-            "8          | 7          | 00000001", // moved
+            "0x8        | 0x7        | 00000001", // moved
             "0xDEADBEEF | 0xDEADBEEF | 00000010"  // not moved
     })
-    void movf_dNamedConditionCode(long resultHigh, long resultLow, String fccr) throws Exception {
+    void movf_dNamedConditionCode(@Bits int resultHigh, @Bits int resultLow, String fccr) throws Exception {
         cpu.setRegister($f3, 0xDEAD_BEEF);
         cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, 8);
         cpu.setRegister($f4, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movf.d", $f2.number, $f4.number, 1);
-        assertEquals((int) resultHigh, cpu.getRegister($f3));
-        assertEquals((int) resultLow, cpu.getRegister($f2));
+        assertEquals(resultHigh, cpu.getRegister($f3));
+        assertEquals(resultLow, cpu.getRegister($f2));
     }
 
     // resultHigh | resultLow | FCCR in binary
     @ParameterizedTest(name = "[FCCR={2}]  ->  resultHigh={0}, resultLow={1}")
     @CsvSource(delimiter = '|', value = {
             "0xDEADBEEF | 0xDEADBEEF | 00000010", // not moved
-            "8          | 7          | 00000001"  // moved
+            "0x8        | 0x7        | 00000001"  // moved
     })
-    void movt_d(long resultHigh, long resultLow, String fccr) throws Exception {
+    void movt_d(@Bits int resultHigh, @Bits int resultLow, String fccr) throws Exception {
         cpu.setRegister($f3, 0xDEAD_BEEF);
         cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, 8);
         cpu.setRegister($f4, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movt.d", $f2.number, $f4.number);
-        assertEquals((int) resultHigh, cpu.getRegister($f3));
-        assertEquals((int) resultLow, cpu.getRegister($f2));
+        assertEquals(resultHigh, cpu.getRegister($f3));
+        assertEquals(resultLow, cpu.getRegister($f2));
     }
 
     // resultHigh | resultLow | FCCR in binary
     @ParameterizedTest(name = "[FCCR={2}]  ->  resultHigh={0}, resultLow={1}")
     @CsvSource(delimiter = '|', value = {
             "0xDEADBEEF | 0xDEADBEEF | 00000001", // not moved
-            "8          | 7          | 00000010"  // moved
+            "0x8        | 0x7        | 00000010"  // moved
     })
-    void movt_dNamedConditionCode(long resultHigh, long resultLow, String fccr) throws Exception {
+    void movt_dNamedConditionCode(@Bits int resultHigh, @Bits int resultLow, String fccr) throws Exception {
         cpu.setRegister($f3, 0xDEAD_BEEF);
         cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, 8);
         cpu.setRegister($f4, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movt.d", $f2.number, $f4.number, 1);
-        assertEquals((int) resultHigh, cpu.getRegister($f3));
-        assertEquals((int) resultLow, cpu.getRegister($f2));
+        assertEquals(resultHigh, cpu.getRegister($f3));
+        assertEquals(resultLow, cpu.getRegister($f2));
     }
 
     // result | condition
     @ParameterizedTest(name = "[condition={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
             "0xDEADBEEF | 0",          // 0: not moved
-            "7          | 1",          // lowest bit: moved
-            "7          | -2147483648" // only the highest bit: moved
+            "0x7        | 1",          // lowest bit: moved
+            "0x7        | -2147483648" // only the highest bit: moved
     })
-    void movn_s(long result, int condition) throws Exception {
+    void movn_s(@Bits int result, int condition) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, 7);
         cpu.setRegister($t3, condition);
         simulate("movn.s", $f0.number, $f1.number, $t3.number);
-        assertEquals((int) result, cpu.getRegister($f0));
+        assertEquals(result, cpu.getRegister($f0));
     }
 
     // result | condition
     @ParameterizedTest(name = "[condition={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "7          | 0",          // 0: moved
+            "0x7        | 0",          // 0: moved
             "0xDEADBEEF | 1",          // lowest bit: not moved
             "0xDEADBEEF | -2147483648" // only the highest bit: not moved
     })
-    void movz_s(long result, int condition) throws Exception {
+    void movz_s(@Bits int result, int condition) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, 7);
         cpu.setRegister($t3, condition);
         simulate("movz.s", $f0.number, $f1.number, $t3.number);
-        assertEquals((int) result, cpu.getRegister($f0));
+        assertEquals(result, cpu.getRegister($f0));
     }
 
     // resultHigh | resultLow | condition
     @ParameterizedTest(name = "[condition={2}]  ->  resultHigh={0}, resultLow={1}")
     @CsvSource(delimiter = '|', value = {
             "0xDEADBEEF | 0xDEADBEEF | 0",          // 0: not moved
-            "8          | 7          | 1",          // lowest bit: moved
-            "8          | 7          | -2147483648" // only the highest bit: moved
+            "0x8        | 0x7        | 1",          // lowest bit: moved
+            "0x8        | 0x7        | -2147483648" // only the highest bit: moved
     })
-    void movn_d(long resultHigh, long resultLow, int condition) throws Exception {
+    void movn_d(@Bits int resultHigh, @Bits int resultLow, int condition) throws Exception {
         cpu.setRegister($f3, 0xDEAD_BEEF);
         cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, 8);
         cpu.setRegister($f4, 7);
         cpu.setRegister($t3, condition);
         simulate("movn.d", $f2.number, $f4.number, $t3.number);
-        assertEquals((int) resultHigh, cpu.getRegister($f3));
-        assertEquals((int) resultLow, cpu.getRegister($f2));
+        assertEquals(resultHigh, cpu.getRegister($f3));
+        assertEquals(resultLow, cpu.getRegister($f2));
     }
 
     // resultHigh | resultLow | condition
     @ParameterizedTest(name = "[condition={2}]  ->  resultHigh={0}, resultLow={1}")
     @CsvSource(delimiter = '|', value = {
-            "8          | 7          | 0",          // 0: moved
+            "0x8        | 0x7        | 0",          // 0: moved
             "0xDEADBEEF | 0xDEADBEEF | 1",          // lowest bit: not moved
             "0xDEADBEEF | 0xDEADBEEF | -2147483648" // only the highest bit: not moved
     })
-    void movz_d(long resultHigh, long resultLow, int condition) throws Exception {
+    void movz_d(@Bits int resultHigh, @Bits int resultLow, int condition) throws Exception {
         cpu.setRegister($f3, 0xDEAD_BEEF);
         cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, 8);
         cpu.setRegister($f4, 7);
         cpu.setRegister($t3, condition);
         simulate("movz.d", $f2.number, $f4.number, $t3.number);
-        assertEquals((int) resultHigh, cpu.getRegister($f3));
-        assertEquals((int) resultLow, cpu.getRegister($f2));
+        assertEquals(resultHigh, cpu.getRegister($f3));
+        assertEquals(resultLow, cpu.getRegister($f2));
     }
 
     // 0x80000000 is the first address of the kernel text segment, which a program in user mode must not access.

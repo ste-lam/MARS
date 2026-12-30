@@ -4,6 +4,7 @@ import mars.assembler.TokenList;
 import mars.assembler.TokenTypes;
 import mars.mips.instructions.BasicInstruction;
 import mars.mips.instructions.Instruction;
+import mars.util.Bits;
 import mars.util.Cpu;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -482,11 +483,11 @@ class BasicBranchExecutionTest {
             "0x0ffffffc | 0x00400004 | 0x03ffffff", // largest instr_index
             "0xf040000c | 0xf0400004 | 0x00100003"  // the upper 4 bits come from the pc
     })
-    void j(long target, long pc, int instrIndex) throws Exception {
-        cpu.setRegister(PC, (int) pc);
+    void j(@Bits int target, @Bits int pc, int instrIndex) throws Exception {
+        cpu.setRegister(PC, pc);
         simulate("j", instrIndex);
-        assertEquals((int) pc, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of((int) target), cpu.getBranchTarget());
+        assertEquals(pc, cpu.getRegister(PC));
+        assertEquals(OptionalInt.of(target), cpu.getBranchTarget());
     }
 
     @Test
@@ -514,11 +515,11 @@ class BasicBranchExecutionTest {
             "0x0ffffffc | 0x00400004 | 0x03ffffff", // largest instr_index
             "0xf040000c | 0xf0400004 | 0x00100003"  // the upper 4 bits come from the pc
     })
-    void jal(long target, long pc, int instrIndex) throws Exception {
-        cpu.setRegister(PC, (int) pc);
+    void jal(@Bits int target, @Bits int pc, int instrIndex) throws Exception {
+        cpu.setRegister(PC, pc);
         simulate("jal", instrIndex);
-        assertEquals((int) pc, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of((int) target), cpu.getBranchTarget());
+        assertEquals(pc, cpu.getRegister(PC));
+        assertEquals(OptionalInt.of(target), cpu.getBranchTarget());
     }
 
     // the return address is behind the delay slot
