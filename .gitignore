@@ -23,6 +23,7 @@ replay_pid*
 
 # Build output
 out/
+/build/
 
 # always include special git files
 !.gitattributes
