@@ -6,6 +6,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.opentest4j.AssertionFailedError;
 
+import java.util.Locale;
+
 import static mars.util.Cpu.Cp0.CAUSE;
 import static mars.util.Cpu.Fcr.FCCR;
 import static mars.util.Cpu.Fpr.$f1;
@@ -41,6 +43,20 @@ class StateAssertionsTest {
         cpu.setRegister($t1, -2);
         AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertRegister(12, cpu, $t1));
         assertEquals("$t1 ==> expected: <0x0000000c (12)> but was: <0xfffffffe (-2)>", error.getMessage());
+    }
+
+    // Arabic has other digits
+    @Test
+    void differenceIsShownInTheSameWayInEveryLanguage() {
+        cpu.setRegister($t1, -2);
+        Locale language = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("ar-EG-u-nu-arab"));
+        try {
+            AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertRegister(12, cpu, $t1));
+            assertEquals("$t1 ==> expected: <0x0000000c (12)> but was: <0xfffffffe (-2)>", error.getMessage());
+        } finally {
+            Locale.setDefault(language);
+        }
     }
 
     @Test

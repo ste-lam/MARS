@@ -75,7 +75,7 @@ public final class StateAssertions {
     }
 
     private static String word(int bits) {
-        return String.format("0x%08x (%d)", bits, bits);
+        return String.format("0x%08x (%s)", bits, Integer.toString(bits));
     }
 
     private static String address(int address) {
