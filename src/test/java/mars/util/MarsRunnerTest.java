@@ -131,14 +131,6 @@ class MarsRunnerTest {
     }
 
     @Test
-    void resetClearsTheRegisters() {
-        runner.reset();
-        runner.cpu().setRegister($t0, 5);
-        runner.reset();
-        assertEquals(0, runner.cpu().getRegister($t0));
-    }
-
-    @Test
     void cpuRunsOnlyOneProgram() throws Exception {
         runner.reset();
         runner.assemble("nop\nnop");
@@ -241,6 +233,14 @@ class MarsRunnerTest {
     }
 
     // reset
+
+    @Test
+    void resetClearsTheRegisters() {
+        runner.reset();
+        runner.cpu().setRegister($t0, 5);
+        runner.reset();
+        assertEquals(0, runner.cpu().getRegister($t0));
+    }
 
     @Test
     void resetRestoresTheDefaultSettings() {
