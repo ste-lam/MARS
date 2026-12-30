@@ -153,6 +153,19 @@ public final class Cpu {
         DelayedBranch.clear();
     }
 
+    /**
+     * Sets the general purpose registers, the floating point registers, hi and lo to a value no test expects by chance.
+     * MARS keeps $zero at 0. The pc, coprocessor 0 and the condition codes are not changed.
+     */
+    public void fillRegisters(int value) {
+        for (Gpr register : Gpr.values())
+            setRegister(register, value);
+        for (Fpr register : Fpr.values())
+            setRegister(register, value);
+        setRegister(Special.HI, value);
+        setRegister(Special.LO, value);
+    }
+
     public void setRegister(Gpr register, int value) {
         Objects.requireNonNull(register);
         RegisterFile.updateRegister(register.number, value);

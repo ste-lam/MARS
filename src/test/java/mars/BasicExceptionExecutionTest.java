@@ -21,6 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /**
  * Instructions that raise or return from an exception, and the registers of coprocessor 0.
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
+ * All registers are 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result,
+ * or that the test forgot an operand.
  * Expected values: MIPS32 specification, only the unknown syscall is behaviour of MARS.
  */
 class BasicExceptionExecutionTest {
@@ -35,6 +37,7 @@ class BasicExceptionExecutionTest {
     @BeforeEach
     void reset() {
         cpu.reset();
+        cpu.fillRegisters(0xDEAD_BEEF);
     }
 
     @Test
@@ -90,10 +93,12 @@ class BasicExceptionExecutionTest {
         assertEquals(after, cpu.getRegister(STATUS));
     }
 
-    // what every exception sets, shown with teq: $t1 and $t2 are both 0 after the reset, so it traps
+    // what every exception sets, shown with teq: it traps if both values are equal
 
     @Test
     void exceptionReplacesTheOldCause() {
+        cpu.setRegister($t1, 5);
+        cpu.setRegister($t2, 5);
         cpu.setRegister(CAUSE, 0b10010_00); // ExcCode 18: no bit in common with Tr
         assertThrows(ProcessingException.class, () -> simulate("teq", $t1.number, $t2.number));
         assertEquals(CAUSE_TRAP, cpu.getRegister(CAUSE));
@@ -101,6 +106,8 @@ class BasicExceptionExecutionTest {
 
     @Test
     void epcIsTheAddressOfTheInstruction() {
+        cpu.setRegister($t1, 5);
+        cpu.setRegister($t2, 5);
         cpu.setRegister(PC, 0x00400008); // during the execution it already points to the next instruction
         assertThrows(ProcessingException.class, () -> simulate("teq", $t1.number, $t2.number));
         assertEquals(0x00400004, cpu.getRegister(EPC));
@@ -108,6 +115,8 @@ class BasicExceptionExecutionTest {
 
     @Test
     void exceptionLevelIsSet() {
+        cpu.setRegister($t1, 5);
+        cpu.setRegister($t2, 5);
         assertThrows(ProcessingException.class, () -> simulate("teq", $t1.number, $t2.number));
         // IM, 0, UM, 0, ERL, EXL, IE; after reset only EXL is different
         assertEquals(0b11111111_000_1_0_0_1_1, cpu.getRegister(STATUS));

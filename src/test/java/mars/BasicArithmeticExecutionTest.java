@@ -23,7 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction: destination first, then the sources.
  * Values the instruction does not name, such as hi and lo of mult, come after them.
- * The destination is 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result.
+ * All registers are 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result,
+ * or that the test forgot an operand.
  * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
  */
 class BasicArithmeticExecutionTest {
@@ -36,6 +37,7 @@ class BasicArithmeticExecutionTest {
     @BeforeEach
     void reset() {
         cpu.reset();
+        cpu.fillRegisters(0xDEAD_BEEF);
     }
 
     // result | value1 | value2
@@ -51,7 +53,6 @@ class BasicArithmeticExecutionTest {
             "2147483646  | -1          | 2147483647"   // negative + positive, positive sum
     })
     void add(int result, int value1, int value2) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
         simulate("add", $t1.number, $t2.number, $t3.number);
@@ -83,7 +84,6 @@ class BasicArithmeticExecutionTest {
             "0           | -1          | 1"   // wraps around to 0
     })
     void addu(int result, int value1, int value2) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
         simulate("addu", $t1.number, $t2.number, $t3.number);
@@ -112,7 +112,6 @@ class BasicArithmeticExecutionTest {
             "2147483647  | -1          | -2147483648" // both negative, positive difference
     })
     void sub(int result, int value1, int value2) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
         simulate("sub", $t1.number, $t2.number, $t3.number);
@@ -143,7 +142,6 @@ class BasicArithmeticExecutionTest {
             "-2147483648 | 2147483647  | -1" // the same at the other end
     })
     void subu(int result, int value1, int value2) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
         simulate("subu", $t1.number, $t2.number, $t3.number);
@@ -158,7 +156,6 @@ class BasicArithmeticExecutionTest {
             "0   | 65536      | 65536" // first power of 2 beyond the low 32 bits
     })
     void mul(int result, int value1, int value2) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
         simulate("mul", $t1.number, $t2.number, $t3.number);
@@ -180,7 +177,6 @@ class BasicArithmeticExecutionTest {
             "0           | -1          | 1"       // negative + positive, positive sum
     })
     void addi(int result, int value, int immediate) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         simulate("addi", $t1.number, $t2.number, immediate);
         assertEquals(result, cpu.getRegister($t1));
@@ -210,7 +206,6 @@ class BasicArithmeticExecutionTest {
             "2147483647  | -2147483648 | -1"      // the same at the other end
     })
     void addiu(int result, int value, int immediate) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         simulate("addiu", $t1.number, $t2.number, immediate);
         assertEquals(result, cpu.getRegister($t1));
@@ -227,7 +222,6 @@ class BasicArithmeticExecutionTest {
             "1 | -2 | -1"  // both negative
     })
     void slt(int result, int value1, int value2) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
         simulate("slt", $t1.number, $t2.number, $t3.number);
@@ -245,7 +239,6 @@ class BasicArithmeticExecutionTest {
             "1 | -2 | -1"  // both negative
     })
     void sltu(int result, int value1, int value2) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
         simulate("sltu", $t1.number, $t2.number, $t3.number);
@@ -267,7 +260,6 @@ class BasicArithmeticExecutionTest {
             "0 | -32768 | -32768"  // smallest immediate: equal
     })
     void slti(int result, int value, int immediate) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         simulate("slti", $t1.number, $t2.number, immediate);
         assertEquals(result, cpu.getRegister($t1));
@@ -285,7 +277,6 @@ class BasicArithmeticExecutionTest {
             "1 | 65536 | -1"  // extended with its sign, -1 is the largest value; with zeros it would be 65535
     })
     void sltiu(int result, int value, int immediate) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         simulate("sltiu", $t1.number, $t2.number, immediate);
         assertEquals(result, cpu.getRegister($t1));
@@ -305,8 +296,6 @@ class BasicArithmeticExecutionTest {
     void mult(int value1, int value2, int hi, int lo) throws Exception {
         cpu.setRegister($t1, value1);
         cpu.setRegister($t2, value2);
-        cpu.setRegister(HI, 0xDEAD_BEEF);
-        cpu.setRegister(LO, 0xDEAD_BEEF);
         simulate("mult", $t1.number, $t2.number);
         assertEquals(hi, cpu.getRegister(HI));
         assertEquals(lo, cpu.getRegister(LO));
@@ -324,8 +313,6 @@ class BasicArithmeticExecutionTest {
     void multu(int value1, int value2, int hi, int lo) throws Exception {
         cpu.setRegister($t1, value1);
         cpu.setRegister($t2, value2);
-        cpu.setRegister(HI, 0xDEAD_BEEF);
-        cpu.setRegister(LO, 0xDEAD_BEEF);
         simulate("multu", $t1.number, $t2.number);
         assertEquals(hi, cpu.getRegister(HI));
         assertEquals(lo, cpu.getRegister(LO));
@@ -345,8 +332,6 @@ class BasicArithmeticExecutionTest {
     void div(int value1, int value2, int hi, int lo) throws Exception {
         cpu.setRegister($t1, value1);
         cpu.setRegister($t2, value2);
-        cpu.setRegister(HI, 0xDEAD_BEEF);
-        cpu.setRegister(LO, 0xDEAD_BEEF);
         simulate("div", $t1.number, $t2.number);
         assertEquals(hi, cpu.getRegister(HI));
         assertEquals(lo, cpu.getRegister(LO));
@@ -371,8 +356,6 @@ class BasicArithmeticExecutionTest {
     void divu(int value1, int value2, int hi, int lo) throws Exception {
         cpu.setRegister($t1, value1);
         cpu.setRegister($t2, value2);
-        cpu.setRegister(HI, 0xDEAD_BEEF);
-        cpu.setRegister(LO, 0xDEAD_BEEF);
         simulate("divu", $t1.number, $t2.number);
         assertEquals(hi, cpu.getRegister(HI));
         assertEquals(lo, cpu.getRegister(LO));
@@ -494,7 +477,6 @@ class BasicArithmeticExecutionTest {
 
     @Test
     void mfhi() throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister(HI, 11);
         cpu.setRegister(LO, 22);
         simulate("mfhi", $t1.number);
@@ -503,7 +485,6 @@ class BasicArithmeticExecutionTest {
 
     @Test
     void mflo() throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister(HI, 11);
         cpu.setRegister(LO, 22);
         simulate("mflo", $t1.number);

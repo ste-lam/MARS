@@ -23,7 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * Moves that depend on a register (movn, movz) or on a condition code (movf, movt).
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction: destination first, then the sources.
- * The destination is 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result.
+ * All registers are 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result,
+ * or that the test forgot an operand.
  * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
  */
 class BasicConditionalMoveExecutionTest {
@@ -33,6 +34,7 @@ class BasicConditionalMoveExecutionTest {
     @BeforeEach
     void reset() {
         cpu.reset();
+        cpu.fillRegisters(0xDEAD_BEEF);
     }
 
     // result | value | condition

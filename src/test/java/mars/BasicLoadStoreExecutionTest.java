@@ -21,7 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * Loads and stores, with their address errors.
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The tables have the result first, then the address. The offset is always -100, the base register is 100 above the address.
- * The destination of most instructions is 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result.
+ * All registers are 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result,
+ * or that the test forgot an operand.
  * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
  */
 class BasicLoadStoreExecutionTest {
@@ -35,6 +36,7 @@ class BasicLoadStoreExecutionTest {
     @BeforeEach
     void reset() {
         cpu.reset();
+        cpu.fillRegisters(0xDEAD_BEEF);
         Globals.memory.clear();
     }
 
@@ -51,7 +53,6 @@ class BasicLoadStoreExecutionTest {
         Globals.memory.setWord(0x10010000, 0x11111111);
         Globals.memory.setWord(0x10010004, 0xff807f01);
         Globals.memory.setWord(0x10010008, 0x22222222);
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, address + 100);
         simulate("lb", $t1.number, -100, $t2.number);
         assertEquals(result, cpu.getRegister($t1));
@@ -70,7 +71,6 @@ class BasicLoadStoreExecutionTest {
         Globals.memory.setWord(0x10010000, 0x11111111);
         Globals.memory.setWord(0x10010004, 0xff807f01);
         Globals.memory.setWord(0x10010008, 0x22222222);
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, address + 100);
         simulate("lbu", $t1.number, -100, $t2.number);
         assertEquals(result, cpu.getRegister($t1));
@@ -87,7 +87,6 @@ class BasicLoadStoreExecutionTest {
         Globals.memory.setWord(0x10010000, 0x11111111);
         Globals.memory.setWord(0x10010004, 0xff807f01);
         Globals.memory.setWord(0x10010008, 0x22222222);
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, address + 100);
         simulate("lh", $t1.number, -100, $t2.number);
         assertEquals(result, cpu.getRegister($t1));
@@ -113,7 +112,6 @@ class BasicLoadStoreExecutionTest {
         Globals.memory.setWord(0x10010000, 0x11111111);
         Globals.memory.setWord(0x10010004, 0xff807f01);
         Globals.memory.setWord(0x10010008, 0x22222222);
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, address + 100);
         simulate("lhu", $t1.number, -100, $t2.number);
         assertEquals(result, cpu.getRegister($t1));
@@ -134,7 +132,6 @@ class BasicLoadStoreExecutionTest {
         Globals.memory.setWord(0x10010000, 0x11111111);
         Globals.memory.setWord(0x10010004, 0xff807f01);
         Globals.memory.setWord(0x10010008, 0x22222222);
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, 0x10010004 + 100);
         simulate("lw", $t1.number, -100, $t2.number);
         assertEquals(-8356095, cpu.getRegister($t1));
@@ -158,7 +155,6 @@ class BasicLoadStoreExecutionTest {
         Globals.memory.setWord(0x10010000, 0x11111111);
         Globals.memory.setWord(0x10010004, 0xff807f01);
         Globals.memory.setWord(0x10010008, 0x22222222);
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, 0x10010004 + 100);
         simulate("ll", $t1.number, -100, $t2.number);
         assertEquals(-8356095, cpu.getRegister($t1));
@@ -286,7 +282,6 @@ class BasicLoadStoreExecutionTest {
     // MARS has only one processor, so nothing can come between ll and sc
     @Test
     void scReportsSuccess() throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, 0x10010004 + 100);
         simulate("sc", $t1.number, -100, $t2.number);
         assertEquals(1, cpu.getRegister($t1));

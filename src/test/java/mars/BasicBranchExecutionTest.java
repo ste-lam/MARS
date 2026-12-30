@@ -25,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * a pc of 0x00400004 belongs to an instruction at 0x00400000 and is the address of its delay slot.
  * A branch that is taken registers its target, the simulator goes there after the delay slot.
  * The last operand of a branch is the offset in instructions, the one of j and jal the instr_index.
+ * All registers are 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result,
+ * or that the test forgot an operand.
  * Expected values: MIPS32 specification, not MARS.
  */
 class BasicBranchExecutionTest {
@@ -34,6 +36,7 @@ class BasicBranchExecutionTest {
     @BeforeEach
     void reset() {
         cpu.reset();
+        cpu.fillRegisters(0xDEAD_BEEF);
         // a MIPS processor always has a delay slot, in MARS it is a setting
         Globals.getSettings().setBooleanSettingNonPersistent(DELAYED_BRANCHING_ENABLED, true);
     }
@@ -196,7 +199,6 @@ class BasicBranchExecutionTest {
     void bgezalLinks(int value) throws Exception {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
-        cpu.setRegister($ra, 0xDEAD_BEEF);
         simulate("bgezal", $t1.number, 2);
         assertEquals(0x00400008, cpu.getRegister($ra));
     }
@@ -207,7 +209,6 @@ class BasicBranchExecutionTest {
         Globals.getSettings().setBooleanSettingNonPersistent(DELAYED_BRANCHING_ENABLED, false);
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, 0);
-        cpu.setRegister($ra, 0xDEAD_BEEF);
         simulate("bgezal", $t1.number, 2);
         assertEquals(0x00400004, cpu.getRegister($ra));
     }
@@ -331,7 +332,6 @@ class BasicBranchExecutionTest {
     void bltzalLinks(int value) throws Exception {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
-        cpu.setRegister($ra, 0xDEAD_BEEF);
         simulate("bltzal", $t1.number, 2);
         assertEquals(0x00400008, cpu.getRegister($ra));
     }
@@ -487,7 +487,6 @@ class BasicBranchExecutionTest {
     @Test
     void jalLinks() throws Exception {
         cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($ra, 0xDEAD_BEEF);
         simulate("jal", 0x00100003);
         assertEquals(0x00400008, cpu.getRegister($ra));
     }
@@ -545,7 +544,6 @@ class BasicBranchExecutionTest {
     void jalrWithImpliedRaLinks() throws Exception {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, 0x0040000c);
-        cpu.setRegister($ra, 0xDEAD_BEEF);
         simulate("jalr", $t1.number);
         assertEquals(0x00400008, cpu.getRegister($ra));
     }

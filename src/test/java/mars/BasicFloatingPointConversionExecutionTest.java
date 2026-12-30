@@ -17,7 +17,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * Conversions between single, double and word.
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction: destination first, then the sources.
- * The destination is 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result.
+ * All registers are 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result,
+ * or that the test forgot an operand.
  * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
  */
 class BasicFloatingPointConversionExecutionTest {
@@ -27,6 +28,7 @@ class BasicFloatingPointConversionExecutionTest {
     @BeforeEach
     void reset() {
         cpu.reset();
+        cpu.fillRegisters(0xDEAD_BEEF);
     }
 
     // the result of an invalid operation is 2147483647
@@ -45,7 +47,6 @@ class BasicFloatingPointConversionExecutionTest {
             "2147483647  | 0x7fbfffff"  // NaN
     })
     void ceil_w_s(int result, @Bits int value) throws Exception {
-        cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, value);
         simulate("ceil.w.s", $f0.number, $f1.number);
         assertEquals(result, cpu.getRegister($f0));
@@ -67,7 +68,6 @@ class BasicFloatingPointConversionExecutionTest {
             "2147483647  | 0x7fbfffff"  // NaN
     })
     void floor_w_s(int result, @Bits int value) throws Exception {
-        cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, value);
         simulate("floor.w.s", $f0.number, $f1.number);
         assertEquals(result, cpu.getRegister($f0));
@@ -91,7 +91,6 @@ class BasicFloatingPointConversionExecutionTest {
             "2147483647  | 0x7fbfffff"  // NaN
     })
     void round_w_s(int result, @Bits int value) throws Exception {
-        cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, value);
         simulate("round.w.s", $f0.number, $f1.number);
         assertEquals(result, cpu.getRegister($f0));
@@ -113,7 +112,6 @@ class BasicFloatingPointConversionExecutionTest {
             "2147483647  | 0x7fbfffff"  // NaN
     })
     void trunc_w_s(int result, @Bits int value) throws Exception {
-        cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, value);
         simulate("trunc.w.s", $f0.number, $f1.number);
         assertEquals(result, cpu.getRegister($f0));
@@ -135,7 +133,6 @@ class BasicFloatingPointConversionExecutionTest {
             "2147483647  | 0x7fbfffff"  // NaN
     })
     void cvt_w_s(int result, @Bits int value) throws Exception {
-        cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, value);
         simulate("cvt.w.s", $f0.number, $f1.number);
         assertEquals(result, cpu.getRegister($f0));
@@ -159,7 +156,6 @@ class BasicFloatingPointConversionExecutionTest {
             "2147483647  | 0x7ff7ffff | 0xffffffff"  // NaN
     })
     void ceil_w_d(int result, @Bits int valueHigh, @Bits int valueLow) throws Exception {
-        cpu.setRegister($f1, 0xDEAD_BEEF);
         cpu.setRegister($f3, valueHigh);
         cpu.setRegister($f2, valueLow);
         simulate("ceil.w.d", $f1.number, $f2.number);
@@ -184,7 +180,6 @@ class BasicFloatingPointConversionExecutionTest {
             "2147483647  | 0x7ff7ffff | 0xffffffff"  // NaN
     })
     void floor_w_d(int result, @Bits int valueHigh, @Bits int valueLow) throws Exception {
-        cpu.setRegister($f1, 0xDEAD_BEEF);
         cpu.setRegister($f3, valueHigh);
         cpu.setRegister($f2, valueLow);
         simulate("floor.w.d", $f1.number, $f2.number);
@@ -210,7 +205,6 @@ class BasicFloatingPointConversionExecutionTest {
             "2147483647  | 0x7ff7ffff | 0xffffffff"  // NaN
     })
     void round_w_d(int result, @Bits int valueHigh, @Bits int valueLow) throws Exception {
-        cpu.setRegister($f1, 0xDEAD_BEEF);
         cpu.setRegister($f3, valueHigh);
         cpu.setRegister($f2, valueLow);
         simulate("round.w.d", $f1.number, $f2.number);
@@ -235,7 +229,6 @@ class BasicFloatingPointConversionExecutionTest {
             "2147483647  | 0x7ff7ffff | 0xffffffff"  // NaN
     })
     void trunc_w_d(int result, @Bits int valueHigh, @Bits int valueLow) throws Exception {
-        cpu.setRegister($f1, 0xDEAD_BEEF);
         cpu.setRegister($f3, valueHigh);
         cpu.setRegister($f2, valueLow);
         simulate("trunc.w.d", $f1.number, $f2.number);
@@ -261,7 +254,6 @@ class BasicFloatingPointConversionExecutionTest {
             "2147483647  | 0x7ff7ffff | 0xffffffff"  // NaN
     })
     void cvt_w_d(int result, @Bits int valueHigh, @Bits int valueLow) throws Exception {
-        cpu.setRegister($f1, 0xDEAD_BEEF);
         cpu.setRegister($f3, valueHigh);
         cpu.setRegister($f2, valueLow);
         simulate("cvt.w.d", $f1.number, $f2.number);
@@ -275,7 +267,6 @@ class BasicFloatingPointConversionExecutionTest {
             "0x4b800000 | 16777217" // first word a single cannot represent
     })
     void cvt_s_w(@Bits int result, int value) throws Exception {
-        cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, value);
         simulate("cvt.s.w", $f0.number, $f1.number);
         assertEquals(result, cpu.getRegister($f0));
@@ -288,8 +279,6 @@ class BasicFloatingPointConversionExecutionTest {
             "0xc1e00000 | 0x00000000 | -2147483648" // smallest word
     })
     void cvt_d_w(@Bits int resultHigh, @Bits int resultLow, int value) throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f1, value);
         simulate("cvt.d.w", $f2.number, $f1.number);
         assertEquals(resultHigh, cpu.getRegister($f3));
@@ -304,8 +293,6 @@ class BasicFloatingPointConversionExecutionTest {
             "0x7ff00000 | 0x00000000 | 0x7f800000"  // infinity stays
     })
     void cvt_d_s(@Bits int resultHigh, @Bits int resultLow, @Bits int value) throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f1, value);
         simulate("cvt.d.s", $f2.number, $f1.number);
         assertEquals(resultHigh, cpu.getRegister($f3));
@@ -320,7 +307,6 @@ class BasicFloatingPointConversionExecutionTest {
             "0x7f800000 | 0x7e37e43c | 0x8800759c"  // 1E300: too large, infinity
     })
     void cvt_s_d(@Bits int result, @Bits int valueHigh, @Bits int valueLow) throws Exception {
-        cpu.setRegister($f1, 0xDEAD_BEEF);
         cpu.setRegister($f3, valueHigh);
         cpu.setRegister($f2, valueLow);
         simulate("cvt.s.d", $f1.number, $f2.number);

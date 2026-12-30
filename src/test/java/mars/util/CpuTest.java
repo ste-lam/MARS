@@ -72,6 +72,34 @@ class CpuTest {
         assertEquals(0, cpu.getRegister(FCCR));
     }
 
+    @ParameterizedTest
+    @EnumSource(mode = EnumSource.Mode.EXCLUDE, names = "$zero")
+    void fillRegistersSetsTheGeneralPurposeRegister(Cpu.Gpr register) {
+        cpu.fillRegisters(0xDEAD_BEEF);
+        assertEquals(0xDEAD_BEEF, cpu.getRegister(register));
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    void fillRegistersSetsTheFloatingPointRegister(Cpu.Fpr register) {
+        cpu.fillRegisters(0xDEAD_BEEF);
+        assertEquals(0xDEAD_BEEF, cpu.getRegister(register));
+    }
+
+    @Test
+    void fillRegistersSetsHiAndLo() {
+        cpu.fillRegisters(0xDEAD_BEEF);
+        assertEquals(0xDEAD_BEEF, cpu.getRegister(HI));
+        assertEquals(0xDEAD_BEEF, cpu.getRegister(LO));
+    }
+
+    @Test
+    void fillRegistersLeavesThePc() {
+        cpu.setRegister(PC, 0x00400100);
+        cpu.fillRegisters(0xDEAD_BEEF);
+        assertEquals(0x00400100, cpu.getRegister(PC));
+    }
+
     // register | number in the MIPS32 specification
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {

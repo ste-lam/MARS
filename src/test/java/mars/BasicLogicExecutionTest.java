@@ -16,7 +16,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * Bitwise logic, shifts and counting of leading bits.
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction: destination first, then the sources.
- * The destination is 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result.
+ * All registers are 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result,
+ * or that the test forgot an operand.
  * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
  */
 class BasicLogicExecutionTest {
@@ -26,12 +27,12 @@ class BasicLogicExecutionTest {
     @BeforeEach
     void reset() {
         cpu.reset();
+        cpu.fillRegisters(0xDEAD_BEEF);
     }
 
     // the values contain each combination of two bits, in every byte
     @Test
     void and() throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, 0x0f0f0f0f);
         cpu.setRegister($t3, 0x33333333);
         simulate("and", $t1.number, $t2.number, $t3.number);
@@ -41,7 +42,6 @@ class BasicLogicExecutionTest {
     // the values contain each combination of two bits, in every byte
     @Test
     void or() throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, 0x0f0f0f0f);
         cpu.setRegister($t3, 0x33333333);
         simulate("or", $t1.number, $t2.number, $t3.number);
@@ -51,7 +51,6 @@ class BasicLogicExecutionTest {
     // the values contain each combination of two bits, in every byte
     @Test
     void xor() throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, 0x0f0f0f0f);
         cpu.setRegister($t3, 0x33333333);
         simulate("xor", $t1.number, $t2.number, $t3.number);
@@ -61,7 +60,6 @@ class BasicLogicExecutionTest {
     // the values contain each combination of two bits, in every byte
     @Test
     void nor() throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, 0x0f0f0f0f);
         cpu.setRegister($t3, 0x33333333);
         simulate("nor", $t1.number, $t2.number, $t3.number);
@@ -75,7 +73,6 @@ class BasicLogicExecutionTest {
             "0x0000ffff | -0x00000001 | 0xffff"  // extended with zeros: the upper half becomes 0
     })
     void andi(int result, int value, int immediate) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         simulate("andi", $t1.number, $t2.number, immediate);
         assertEquals(result, cpu.getRegister($t1));
@@ -88,7 +85,6 @@ class BasicLogicExecutionTest {
             "0x0000ffff | 0x00000000 | 0xffff"  // extended with zeros: the upper half stays 0
     })
     void ori(int result, int value, int immediate) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         simulate("ori", $t1.number, $t2.number, immediate);
         assertEquals(result, cpu.getRegister($t1));
@@ -101,7 +97,6 @@ class BasicLogicExecutionTest {
             "0x0000ffff | 0x00000000 | 0xffff"  // extended with zeros: the upper half stays 0
     })
     void xori(int result, int value, int immediate) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         simulate("xori", $t1.number, $t2.number, immediate);
         assertEquals(result, cpu.getRegister($t1));
@@ -116,7 +111,6 @@ class BasicLogicExecutionTest {
             "65536       | 1"       // the lowest bit goes to bit 16
     })
     void lui(int result, int immediate) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         simulate("lui", $t1.number, immediate);
         assertEquals(result, cpu.getRegister($t1));
     }
@@ -132,7 +126,6 @@ class BasicLogicExecutionTest {
             "2           | -2147483647 | 33"  // like 1
     })
     void sllv(int result, int value, int shiftAmount) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         cpu.setRegister($t3, shiftAmount);
         simulate("sllv", $t1.number, $t2.number, $t3.number);
@@ -150,7 +143,6 @@ class BasicLogicExecutionTest {
             "1073741824  | -2147483647 | 33"  // like 1
     })
     void srlv(int result, int value, int shiftAmount) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         cpu.setRegister($t3, shiftAmount);
         simulate("srlv", $t1.number, $t2.number, $t3.number);
@@ -169,7 +161,6 @@ class BasicLogicExecutionTest {
             "536870912   | 1073741825  | 1"   // a positive value gets zeros
     })
     void srav(int result, int value, int shiftAmount) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         cpu.setRegister($t3, shiftAmount);
         simulate("srav", $t1.number, $t2.number, $t3.number);
@@ -185,7 +176,6 @@ class BasicLogicExecutionTest {
             "-2147483648 | -2147483647 | 31" // largest shift: only one bit is left
     })
     void sll(int result, int value, int shiftAmount) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         simulate("sll", $t1.number, $t2.number, shiftAmount);
         assertEquals(result, cpu.getRegister($t1));
@@ -200,7 +190,6 @@ class BasicLogicExecutionTest {
             "1           | -2147483647 | 31" // largest shift: only one bit is left
     })
     void srl(int result, int value, int shiftAmount) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         simulate("srl", $t1.number, $t2.number, shiftAmount);
         assertEquals(result, cpu.getRegister($t1));
@@ -216,7 +205,6 @@ class BasicLogicExecutionTest {
             "536870912   | 1073741825  | 1"   // a positive value gets zeros
     })
     void sra(int result, int value, int shiftAmount) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         simulate("sra", $t1.number, $t2.number, shiftAmount);
         assertEquals(result, cpu.getRegister($t1));
@@ -232,7 +220,6 @@ class BasicLogicExecutionTest {
             "4  | -251658241"   // 0xf0ffffff: ones behind the first zero do not count
     })
     void clo(int result, int value) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         simulate("clo", $t1.number, $t2.number);
         assertEquals(result, cpu.getRegister($t1));
@@ -248,7 +235,6 @@ class BasicLogicExecutionTest {
             "4  | 251658240"   // 0x0f000000: zeros behind the first one do not count
     })
     void clz(int result, int value) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         simulate("clz", $t1.number, $t2.number);
         assertEquals(result, cpu.getRegister($t1));

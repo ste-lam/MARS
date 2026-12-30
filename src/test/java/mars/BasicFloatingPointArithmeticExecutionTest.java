@@ -24,7 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * Floating point arithmetic and moves without a condition.
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction: destination first, then the sources.
- * The destination of most instructions is 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result.
+ * All registers are 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result,
+ * or that the test forgot an operand.
  * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
  */
 class BasicFloatingPointArithmeticExecutionTest {
@@ -34,6 +35,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     @BeforeEach
     void reset() {
         cpu.reset();
+        cpu.fillRegisters(0xDEAD_BEEF);
     }
 
     // the bits are not changed: as a float this value is a signaling NaN
@@ -60,7 +62,6 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0x7f800000 | 0x7f7fffff | 0x7f7fffff"  // largest + largest: largest value twice: infinity
     })
     void add_s(@Bits int result, @Bits int value1, @Bits int value2) throws Exception {
-        cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, value1);
         cpu.setRegister($f3, value2);
         simulate("add.s", $f0.number, $f1.number, $f3.number);
@@ -72,7 +73,6 @@ class BasicFloatingPointArithmeticExecutionTest {
     @Disabled("MARS creates the NaN of Java, 0x7fc00000, which is a signaling NaN on MIPS")
     @Test
     void add_sNewNaNKnownDefect() throws Exception {
-        cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, 0x7f800000);
         cpu.setRegister($f3, 0xff800000);
         simulate("add.s", $f0.number, $f1.number, $f3.number);
@@ -87,7 +87,6 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0xff800000 | 0xff7fffff | 0x7f7fffff"  // smallest - largest: smallest value twice: -infinity
     })
     void sub_s(@Bits int result, @Bits int value1, @Bits int value2) throws Exception {
-        cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, value1);
         cpu.setRegister($f3, value2);
         simulate("sub.s", $f0.number, $f1.number, $f3.number);
@@ -99,7 +98,6 @@ class BasicFloatingPointArithmeticExecutionTest {
     @Disabled("MARS creates the NaN of Java, 0x7fc00000, which is a signaling NaN on MIPS")
     @Test
     void sub_sNewNaNKnownDefect() throws Exception {
-        cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, 0x7f800000);
         cpu.setRegister($f3, 0x7f800000);
         simulate("sub.s", $f0.number, $f1.number, $f3.number);
@@ -114,7 +112,6 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0x7f800000 | 0x7f7fffff | 0x40000000"  // largest * 2: infinity
     })
     void mul_s(@Bits int result, @Bits int value1, @Bits int value2) throws Exception {
-        cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, value1);
         cpu.setRegister($f3, value2);
         simulate("mul.s", $f0.number, $f1.number, $f3.number);
@@ -126,7 +123,6 @@ class BasicFloatingPointArithmeticExecutionTest {
     @Disabled("MARS creates the NaN of Java, 0x7fc00000, which is a signaling NaN on MIPS")
     @Test
     void mul_sNewNaNKnownDefect() throws Exception {
-        cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, 0x7f800000);
         cpu.setRegister($f3, 0x00000000);
         simulate("mul.s", $f0.number, $f1.number, $f3.number);
@@ -141,7 +137,6 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0xff800000 | 0x3f800000 | 0x80000000"  // 1 / -0: division by zero keeps the sign
     })
     void div_s(@Bits int result, @Bits int value1, @Bits int value2) throws Exception {
-        cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, value1);
         cpu.setRegister($f3, value2);
         simulate("div.s", $f0.number, $f1.number, $f3.number);
@@ -153,7 +148,6 @@ class BasicFloatingPointArithmeticExecutionTest {
     @Disabled("MARS creates the NaN of Java, 0x7fc00000, which is a signaling NaN on MIPS")
     @Test
     void div_sNewNaNKnownDefect() throws Exception {
-        cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, 0x00000000);
         cpu.setRegister($f3, 0x00000000);
         simulate("div.s", $f0.number, $f1.number, $f3.number);
@@ -170,8 +164,6 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0x7ff00000 | 0x00000000 | 0x7fefffff | 0xffffffff | 0x7fefffff | 0xffffffff"  // largest + largest: largest value twice: infinity
     })
     void add_d(@Bits int resultHigh, @Bits int resultLow, @Bits int value1High, @Bits int value1Low, @Bits int value2High, @Bits int value2Low) throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, value1High);
         cpu.setRegister($f4, value1Low);
         cpu.setRegister($f7, value2High);
@@ -186,8 +178,6 @@ class BasicFloatingPointArithmeticExecutionTest {
     @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN on MIPS")
     @Test
     void add_dNewNaNKnownDefect() throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, 0x7ff00000);
         cpu.setRegister($f4, 0x00000000);
         cpu.setRegister($f7, 0xfff00000);
@@ -207,8 +197,6 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0xfff00000 | 0x00000000 | 0xffefffff | 0xffffffff | 0x7fefffff | 0xffffffff"  // smallest - largest: smallest value twice: -infinity
     })
     void sub_d(@Bits int resultHigh, @Bits int resultLow, @Bits int value1High, @Bits int value1Low, @Bits int value2High, @Bits int value2Low) throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, value1High);
         cpu.setRegister($f4, value1Low);
         cpu.setRegister($f7, value2High);
@@ -223,8 +211,6 @@ class BasicFloatingPointArithmeticExecutionTest {
     @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN on MIPS")
     @Test
     void sub_dNewNaNKnownDefect() throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, 0x7ff00000);
         cpu.setRegister($f4, 0x00000000);
         cpu.setRegister($f7, 0x7ff00000);
@@ -244,8 +230,6 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0x7ff00000 | 0x00000000 | 0x7fefffff | 0xffffffff | 0x40000000 | 0x00000000"  // largest * 2: infinity
     })
     void mul_d(@Bits int resultHigh, @Bits int resultLow, @Bits int value1High, @Bits int value1Low, @Bits int value2High, @Bits int value2Low) throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, value1High);
         cpu.setRegister($f4, value1Low);
         cpu.setRegister($f7, value2High);
@@ -260,8 +244,6 @@ class BasicFloatingPointArithmeticExecutionTest {
     @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN on MIPS")
     @Test
     void mul_dNewNaNKnownDefect() throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, 0x7ff00000);
         cpu.setRegister($f4, 0x00000000);
         cpu.setRegister($f7, 0x00000000);
@@ -281,8 +263,6 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0xfff00000 | 0x00000000 | 0x3ff00000 | 0x00000000 | 0x80000000 | 0x00000000"  // 1 / -0: division by zero keeps the sign
     })
     void div_d(@Bits int resultHigh, @Bits int resultLow, @Bits int value1High, @Bits int value1Low, @Bits int value2High, @Bits int value2Low) throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, value1High);
         cpu.setRegister($f4, value1Low);
         cpu.setRegister($f7, value2High);
@@ -297,8 +277,6 @@ class BasicFloatingPointArithmeticExecutionTest {
     @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN on MIPS")
     @Test
     void div_dNewNaNKnownDefect() throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, 0x00000000);
         cpu.setRegister($f4, 0x00000000);
         cpu.setRegister($f7, 0x00000000);
@@ -316,7 +294,6 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0x00000000 | 0x80000000"  // -0 too
     })
     void abs_s(@Bits int result, @Bits int value) throws Exception {
-        cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, value);
         simulate("abs.s", $f0.number, $f1.number);
         assertEquals(result, cpu.getRegister($f0));
@@ -330,7 +307,6 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0x80000000 | 0x00000000"  // 0 too
     })
     void neg_s(@Bits int result, @Bits int value) throws Exception {
-        cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, value);
         simulate("neg.s", $f0.number, $f1.number);
         assertEquals(result, cpu.getRegister($f0));
@@ -344,7 +320,6 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0x80000000 | 0x80000000"  // -0: the only negative value with a root
     })
     void sqrt_s(@Bits int result, @Bits int value) throws Exception {
-        cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, value);
         simulate("sqrt.s", $f0.number, $f1.number);
         assertEquals(result, cpu.getRegister($f0));
@@ -362,7 +337,6 @@ class BasicFloatingPointArithmeticExecutionTest {
     // a signaling NaN: no bit is changed
     @Test
     void mov_s() throws Exception {
-        cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, 0x7f800001);
         simulate("mov.s", $f0.number, $f1.number);
         assertEquals(0x7f800001, cpu.getRegister($f0));
@@ -376,8 +350,6 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0x00000000 | 0x00000000 | 0x80000000 | 0x00000000"  // -0 too
     })
     void abs_d(@Bits int resultHigh, @Bits int resultLow, @Bits int valueHigh, @Bits int valueLow) throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, valueHigh);
         cpu.setRegister($f4, valueLow);
         simulate("abs.d", $f2.number, $f4.number);
@@ -393,8 +365,6 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0x80000000 | 0x00000000 | 0x00000000 | 0x00000000"  // 0 too
     })
     void neg_d(@Bits int resultHigh, @Bits int resultLow, @Bits int valueHigh, @Bits int valueLow) throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, valueHigh);
         cpu.setRegister($f4, valueLow);
         simulate("neg.d", $f2.number, $f4.number);
@@ -411,8 +381,6 @@ class BasicFloatingPointArithmeticExecutionTest {
             "0x80000000 | 0x00000000 | 0x80000000 | 0x00000000"  // -0: the only negative value with a root
     })
     void sqrt_d(@Bits int resultHigh, @Bits int resultLow, @Bits int valueHigh, @Bits int valueLow) throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, valueHigh);
         cpu.setRegister($f4, valueLow);
         simulate("sqrt.d", $f2.number, $f4.number);
@@ -434,8 +402,6 @@ class BasicFloatingPointArithmeticExecutionTest {
     // a signaling NaN: no bit is changed
     @Test
     void mov_d() throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, 0x7ff80000);
         cpu.setRegister($f4, 0x00000001);
         simulate("mov.d", $f2.number, $f4.number);

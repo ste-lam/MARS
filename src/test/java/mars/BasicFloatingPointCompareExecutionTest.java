@@ -21,6 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * Floating point comparisons: they set or clear a condition code in the FCCR.
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction.
+ * All registers are 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result,
+ * or that the test forgot an operand.
  * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
  */
 class BasicFloatingPointCompareExecutionTest {
@@ -30,6 +32,7 @@ class BasicFloatingPointCompareExecutionTest {
     @BeforeEach
     void reset() {
         cpu.reset();
+        cpu.fillRegisters(0xDEAD_BEEF);
     }
 
     // value1 | value2, the bits of the registers
@@ -62,9 +65,11 @@ class BasicFloatingPointCompareExecutionTest {
         assertEquals(0b0, cpu.getRegister(FCCR));
     }
 
-    // all registers are 0
+    // 1 and 1: equal
     @Test
     void c_eq_sSetsOnlyTheNamedConditionCode() throws Exception {
+        cpu.setRegister($f0, 0x3f800000);
+        cpu.setRegister($f1, 0x3f800000);
         simulate("c.eq.s", 1, $f0.number, $f1.number);
         assertEquals(0b10, cpu.getRegister(FCCR));
     }
@@ -113,8 +118,11 @@ class BasicFloatingPointCompareExecutionTest {
         assertEquals(0b0, cpu.getRegister(FCCR));
     }
 
+    // 1 and 1: equal
     @Test
     void c_lt_sClearsOnlyTheNamedConditionCode() throws Exception {
+        cpu.setRegister($f0, 0x3f800000);
+        cpu.setRegister($f1, 0x3f800000);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.lt.s", 1, $f0.number, $f1.number);
         assertEquals(0b01, cpu.getRegister(FCCR));
@@ -175,9 +183,11 @@ class BasicFloatingPointCompareExecutionTest {
         assertEquals(0b0, cpu.getRegister(FCCR));
     }
 
-    // all registers are 0
+    // 1 and 1: equal
     @Test
     void c_le_sSetsOnlyTheNamedConditionCode() throws Exception {
+        cpu.setRegister($f0, 0x3f800000);
+        cpu.setRegister($f1, 0x3f800000);
         simulate("c.le.s", 1, $f0.number, $f1.number);
         assertEquals(0b10, cpu.getRegister(FCCR));
     }
@@ -244,9 +254,11 @@ class BasicFloatingPointCompareExecutionTest {
         assertEquals(0b0, cpu.getRegister(FCCR));
     }
 
-    // all registers are 0
+    // 1 and 1: equal
     @Test
     void c_eq_dSetsOnlyTheNamedConditionCode() throws Exception {
+        cpu.setDouble($f2, 0x3ff00000_00000000L);
+        cpu.setDouble($f4, 0x3ff00000_00000000L);
         simulate("c.eq.d", 1, $f2.number, $f4.number);
         assertEquals(0b10, cpu.getRegister(FCCR));
     }
@@ -325,8 +337,11 @@ class BasicFloatingPointCompareExecutionTest {
         assertEquals(0b0, cpu.getRegister(FCCR));
     }
 
+    // 1 and 1: equal
     @Test
     void c_lt_dClearsOnlyTheNamedConditionCode() throws Exception {
+        cpu.setDouble($f2, 0x3ff00000_00000000L);
+        cpu.setDouble($f4, 0x3ff00000_00000000L);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.lt.d", 1, $f2.number, $f4.number);
         assertEquals(0b01, cpu.getRegister(FCCR));
@@ -402,9 +417,11 @@ class BasicFloatingPointCompareExecutionTest {
         assertEquals(0b0, cpu.getRegister(FCCR));
     }
 
-    // all registers are 0
+    // 1 and 1: equal
     @Test
     void c_le_dSetsOnlyTheNamedConditionCode() throws Exception {
+        cpu.setDouble($f2, 0x3ff00000_00000000L);
+        cpu.setDouble($f4, 0x3ff00000_00000000L);
         simulate("c.le.d", 1, $f2.number, $f4.number);
         assertEquals(0b10, cpu.getRegister(FCCR));
     }

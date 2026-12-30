@@ -18,6 +18,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * Conditional traps: each instruction with values that trap and values that do not.
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction.
+ * All registers are 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result,
+ * or that the test forgot an operand.
  * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
  */
 class BasicTrapExecutionTest {
@@ -30,6 +32,7 @@ class BasicTrapExecutionTest {
     @BeforeEach
     void reset() {
         cpu.reset();
+        cpu.fillRegisters(0xDEAD_BEEF);
     }
 
     // equal
