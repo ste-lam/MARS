@@ -7,6 +7,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import static mars.util.Cpu.Cp0.CAUSE;
+import static mars.util.Cpu.Cp0.EPC;
+import static mars.util.Cpu.Cp0.STATUS;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
 import static mars.util.Cpu.Gpr.$t3;
@@ -15,7 +18,6 @@ import static mars.util.Cpu.Special.HI;
 import static mars.util.Cpu.Special.LO;
 import static mars.util.Cpu.Special.PC;
 import static mars.util.InstructionSimulator.simulate;
-import static mars.util.StateAssertions.assertExceptionState;
 import static mars.util.StateAssertions.assertRegister;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -34,6 +36,9 @@ class BasicArithmeticExecutionTest {
 
     // Cause register: ExcCode (bits 6..2) and two bits that are always 0; all higher bits are 0 here
     private static final int CAUSE_OVERFLOW = 0b01100_00; // Ov, 12
+
+    // Status register as after the reset, only EXL is set by the exception: IM, 0, UM, 0, ERL, EXL, IE
+    private static final int STATUS_WITH_EXL = 0b11111111_000_1_0_0_1_1;
 
     private final Cpu cpu = new Cpu();
 
@@ -75,7 +80,9 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t3, value2);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("add", $t1.number, $t2.number, $t3.number));
-        assertExceptionState(CAUSE_OVERFLOW, 0x00400004, cpu);
+        assertRegister(CAUSE_OVERFLOW, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(0xDEAD_BEEF, cpu, $t1);
     }
 
@@ -135,7 +142,9 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t3, value2);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("sub", $t1.number, $t2.number, $t3.number));
-        assertExceptionState(CAUSE_OVERFLOW, 0x00400004, cpu);
+        assertRegister(CAUSE_OVERFLOW, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(0xDEAD_BEEF, cpu, $t1);
     }
 
@@ -198,7 +207,9 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t2, value);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("addi", $t1.number, $t2.number, immediate));
-        assertExceptionState(CAUSE_OVERFLOW, 0x00400004, cpu);
+        assertRegister(CAUSE_OVERFLOW, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(0xDEAD_BEEF, cpu, $t1);
     }
 

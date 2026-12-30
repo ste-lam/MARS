@@ -16,7 +16,6 @@ import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
 import static mars.util.Cpu.Special.PC;
 import static mars.util.InstructionSimulator.simulate;
-import static mars.util.StateAssertions.assertExceptionState;
 import static mars.util.StateAssertions.assertRegister;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -34,6 +33,9 @@ class BasicExceptionExecutionTest {
     private static final int CAUSE_BREAKPOINT = 0b01001_00; // Bp, 9
     private static final int CAUSE_TRAP = 0b01101_00; // Tr, 13
 
+    // Status register as after the reset, only EXL is set by the exception: IM, 0, UM, 0, ERL, EXL, IE
+    private static final int STATUS_WITH_EXL = 0b11111111_000_1_0_0_1_1;
+
     private final Cpu cpu = new Cpu();
 
     @BeforeEach
@@ -46,7 +48,9 @@ class BasicExceptionExecutionTest {
     void breakRaisesAnException() {
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("break"));
-        assertExceptionState(CAUSE_BREAKPOINT, 0x00400004, cpu);
+        assertRegister(CAUSE_BREAKPOINT, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     // break has no operands: 20 bits of the instruction are free for the software, the processor ignores them
@@ -58,7 +62,9 @@ class BasicExceptionExecutionTest {
     void breakIgnoresTheFreeBits(int code) {
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("break", code));
-        assertExceptionState(CAUSE_BREAKPOINT, 0x00400004, cpu);
+        assertRegister(CAUSE_BREAKPOINT, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     @Test

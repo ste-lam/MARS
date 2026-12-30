@@ -9,15 +9,12 @@ import org.opentest4j.AssertionFailedError;
 import java.util.Locale;
 
 import static mars.util.Cpu.Cp0.CAUSE;
-import static mars.util.Cpu.Cp0.EPC;
-import static mars.util.Cpu.Cp0.STATUS;
 import static mars.util.Cpu.Fcr.FCCR;
 import static mars.util.Cpu.Fpr.$f1;
 import static mars.util.Cpu.Fpr.$f2;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Special.HI;
 import static mars.util.StateAssertions.assertBranchTarget;
-import static mars.util.StateAssertions.assertExceptionState;
 import static mars.util.StateAssertions.assertMemory;
 import static mars.util.StateAssertions.assertNoBranch;
 import static mars.util.StateAssertions.assertRegister;
@@ -81,41 +78,6 @@ class StateAssertionsTest {
         cpu.setRegister(CAUSE, 2);
         AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertRegister(1, cpu, CAUSE));
         assertEquals("CAUSE ==> expected: <0x00000001 (1)> but was: <0x00000002 (2)>", error.getMessage());
-    }
-
-    @Test
-    void sameExceptionState() {
-        cpu.setRegister(CAUSE, 0b01101_00);
-        cpu.setRegister(EPC, 0x00400004);
-        cpu.setRegister(STATUS, 0x0000ff13);
-        assertExceptionState(0b01101_00, 0x00400004, cpu);
-    }
-
-    @Test
-    void differenceInTheCauseOfAnException() {
-        cpu.setRegister(CAUSE, 0b01100_00);
-        cpu.setRegister(EPC, 0x00400004);
-        cpu.setRegister(STATUS, 0x0000ff13);
-        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertExceptionState(0b01101_00, 0x00400004, cpu));
-        assertEquals("CAUSE ==> expected: <0x00000034 (52)> but was: <0x00000030 (48)>", error.getMessage());
-    }
-
-    @Test
-    void differenceInTheEpcOfAnException() {
-        cpu.setRegister(CAUSE, 0b01101_00);
-        cpu.setRegister(EPC, 0x00400008);
-        cpu.setRegister(STATUS, 0x0000ff13);
-        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertExceptionState(0b01101_00, 0x00400004, cpu));
-        assertEquals("EPC ==> expected: <0x00400004 (4194308)> but was: <0x00400008 (4194312)>", error.getMessage());
-    }
-
-    @Test
-    void missingExceptionLevel() {
-        cpu.setRegister(CAUSE, 0b01101_00);
-        cpu.setRegister(EPC, 0x00400004);
-        cpu.setRegister(STATUS, 0x0000ff11);
-        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertExceptionState(0b01101_00, 0x00400004, cpu));
-        assertEquals("STATUS ==> expected: <0x0000ff13 (65299)> but was: <0x0000ff11 (65297)>", error.getMessage());
     }
 
     @Test

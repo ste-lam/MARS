@@ -11,6 +11,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static mars.util.Cpu.Cp0.BADVADDR;
+import static mars.util.Cpu.Cp0.CAUSE;
+import static mars.util.Cpu.Cp0.EPC;
+import static mars.util.Cpu.Cp0.STATUS;
 import static mars.util.Cpu.Fpr.$f1;
 import static mars.util.Cpu.Fpr.$f2;
 import static mars.util.Cpu.Fpr.$f3;
@@ -19,7 +22,6 @@ import static mars.util.Cpu.Gpr.$t2;
 import static mars.util.Cpu.Gpr.$t3;
 import static mars.util.Cpu.Special.PC;
 import static mars.util.InstructionSimulator.simulate;
-import static mars.util.StateAssertions.assertExceptionState;
 import static mars.util.StateAssertions.assertMemory;
 import static mars.util.StateAssertions.assertRegister;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -39,6 +41,9 @@ class BasicLoadStoreExecutionTest {
     // Cause register: ExcCode (bits 6..2) and two bits that are always 0; all higher bits are 0 here
     private static final int CAUSE_LOAD_ADDRESS = 0b00100_00;  // AdEL, 4
     private static final int CAUSE_STORE_ADDRESS = 0b00101_00; // AdES, 5
+
+    // Status register as after the reset, only EXL is set by the exception: IM, 0, UM, 0, ERL, EXL, IE
+    private static final int STATUS_WITH_EXL = 0b11111111_000_1_0_0_1_1;
 
     private final Cpu cpu = new Cpu();
 
@@ -131,7 +136,9 @@ class BasicLoadStoreExecutionTest {
         cpu.setRegister($t2, 0x10010001 + 100);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("lh", $t1.number, -100, $t2.number));
-        assertExceptionState(CAUSE_LOAD_ADDRESS, 0x00400004, cpu);
+        assertRegister(CAUSE_LOAD_ADDRESS, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(0x10010001, cpu, BADVADDR);
     }
 
@@ -169,7 +176,9 @@ class BasicLoadStoreExecutionTest {
         cpu.setRegister($t2, 0x10010001 + 100);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("lhu", $t1.number, -100, $t2.number));
-        assertExceptionState(CAUSE_LOAD_ADDRESS, 0x00400004, cpu);
+        assertRegister(CAUSE_LOAD_ADDRESS, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(0x10010001, cpu, BADVADDR);
     }
 
@@ -206,7 +215,9 @@ class BasicLoadStoreExecutionTest {
         cpu.setRegister($t2, address + 100);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("lw", $t1.number, -100, $t2.number));
-        assertExceptionState(CAUSE_LOAD_ADDRESS, 0x00400004, cpu);
+        assertRegister(CAUSE_LOAD_ADDRESS, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(address, cpu, BADVADDR);
     }
 
@@ -243,7 +254,9 @@ class BasicLoadStoreExecutionTest {
         cpu.setRegister($t2, address + 100);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("ll", $t1.number, -100, $t2.number));
-        assertExceptionState(CAUSE_LOAD_ADDRESS, 0x00400004, cpu);
+        assertRegister(CAUSE_LOAD_ADDRESS, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(address, cpu, BADVADDR);
     }
 
@@ -370,7 +383,9 @@ class BasicLoadStoreExecutionTest {
         cpu.setRegister($t2, 0x10010001 + 100);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("sh", $t1.number, -100, $t2.number));
-        assertExceptionState(CAUSE_STORE_ADDRESS, 0x00400004, cpu);
+        assertRegister(CAUSE_STORE_ADDRESS, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(0x10010001, cpu, BADVADDR);
     }
 
@@ -407,7 +422,9 @@ class BasicLoadStoreExecutionTest {
         cpu.setRegister($t2, address + 100);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("sw", $t1.number, -100, $t2.number));
-        assertExceptionState(CAUSE_STORE_ADDRESS, 0x00400004, cpu);
+        assertRegister(CAUSE_STORE_ADDRESS, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(address, cpu, BADVADDR);
     }
 
@@ -454,7 +471,9 @@ class BasicLoadStoreExecutionTest {
         cpu.setRegister($t2, address + 100);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("sc", $t1.number, -100, $t2.number));
-        assertExceptionState(CAUSE_STORE_ADDRESS, 0x00400004, cpu);
+        assertRegister(CAUSE_STORE_ADDRESS, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(address, cpu, BADVADDR);
     }
 
@@ -563,7 +582,9 @@ class BasicLoadStoreExecutionTest {
         cpu.setRegister($t2, address + 100);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("lwc1", $f1.number, -100, $t2.number));
-        assertExceptionState(CAUSE_LOAD_ADDRESS, 0x00400004, cpu);
+        assertRegister(CAUSE_LOAD_ADDRESS, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(address, cpu, BADVADDR);
     }
 
@@ -599,7 +620,9 @@ class BasicLoadStoreExecutionTest {
         cpu.setRegister($t2, address + 100);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("ldc1", $f2.number, -100, $t2.number));
-        assertExceptionState(CAUSE_LOAD_ADDRESS, 0x00400004, cpu);
+        assertRegister(CAUSE_LOAD_ADDRESS, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(address, cpu, BADVADDR);
     }
 
@@ -638,7 +661,9 @@ class BasicLoadStoreExecutionTest {
         cpu.setRegister($t2, address + 100);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("swc1", $f1.number, -100, $t2.number));
-        assertExceptionState(CAUSE_STORE_ADDRESS, 0x00400004, cpu);
+        assertRegister(CAUSE_STORE_ADDRESS, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(address, cpu, BADVADDR);
     }
 
@@ -674,7 +699,9 @@ class BasicLoadStoreExecutionTest {
         cpu.setRegister($t2, address + 100);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("sdc1", $f2.number, -100, $t2.number));
-        assertExceptionState(CAUSE_STORE_ADDRESS, 0x00400004, cpu);
+        assertRegister(CAUSE_STORE_ADDRESS, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(address, cpu, BADVADDR);
     }
 

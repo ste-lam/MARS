@@ -7,11 +7,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import static mars.util.Cpu.Cp0.CAUSE;
+import static mars.util.Cpu.Cp0.EPC;
+import static mars.util.Cpu.Cp0.STATUS;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
 import static mars.util.Cpu.Special.PC;
 import static mars.util.InstructionSimulator.simulate;
-import static mars.util.StateAssertions.assertExceptionState;
+import static mars.util.StateAssertions.assertRegister;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -29,6 +32,9 @@ class BasicTrapExecutionTest {
     // Cause register: ExcCode (bits 6..2) and two bits that are always 0; all higher bits are 0 here
     private static final int CAUSE_TRAP = 0b01101_00; // Tr, 13
 
+    // Status register as after the reset, only EXL is set by the exception: IM, 0, UM, 0, ERL, EXL, IE
+    private static final int STATUS_WITH_EXL = 0b11111111_000_1_0_0_1_1;
+
     private final Cpu cpu = new Cpu();
 
     @BeforeEach
@@ -44,7 +50,9 @@ class BasicTrapExecutionTest {
         cpu.setRegister($t2, 5);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("teq", $t1.number, $t2.number));
-        assertExceptionState(CAUSE_TRAP, 0x00400004, cpu);
+        assertRegister(CAUSE_TRAP, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     @ParameterizedTest(name = "[value1={0}, value2={1}]")
@@ -70,7 +78,9 @@ class BasicTrapExecutionTest {
         cpu.setRegister($t2, value2);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("tne", $t1.number, $t2.number));
-        assertExceptionState(CAUSE_TRAP, 0x00400004, cpu);
+        assertRegister(CAUSE_TRAP, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     // equal
@@ -94,7 +104,9 @@ class BasicTrapExecutionTest {
         cpu.setRegister($t2, value2);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("tge", $t1.number, $t2.number));
-        assertExceptionState(CAUSE_TRAP, 0x00400004, cpu);
+        assertRegister(CAUSE_TRAP, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     @ParameterizedTest(name = "[value1={0}, value2={1}]")
@@ -122,7 +134,9 @@ class BasicTrapExecutionTest {
         cpu.setRegister($t2, value2);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("tgeu", $t1.number, $t2.number));
-        assertExceptionState(CAUSE_TRAP, 0x00400004, cpu);
+        assertRegister(CAUSE_TRAP, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     @ParameterizedTest(name = "[value1={0}, value2={1}]")
@@ -150,7 +164,9 @@ class BasicTrapExecutionTest {
         cpu.setRegister($t2, value2);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("tlt", $t1.number, $t2.number));
-        assertExceptionState(CAUSE_TRAP, 0x00400004, cpu);
+        assertRegister(CAUSE_TRAP, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     @ParameterizedTest(name = "[value1={0}, value2={1}]")
@@ -178,7 +194,9 @@ class BasicTrapExecutionTest {
         cpu.setRegister($t2, value2);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("tltu", $t1.number, $t2.number));
-        assertExceptionState(CAUSE_TRAP, 0x00400004, cpu);
+        assertRegister(CAUSE_TRAP, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     @ParameterizedTest(name = "[value1={0}, value2={1}]")
@@ -206,7 +224,9 @@ class BasicTrapExecutionTest {
         cpu.setRegister($t1, value);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("teqi", $t1.number, immediate));
-        assertExceptionState(CAUSE_TRAP, 0x00400004, cpu);
+        assertRegister(CAUSE_TRAP, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
@@ -230,7 +250,9 @@ class BasicTrapExecutionTest {
         cpu.setRegister($t1, value);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("tnei", $t1.number, immediate));
-        assertExceptionState(CAUSE_TRAP, 0x00400004, cpu);
+        assertRegister(CAUSE_TRAP, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
@@ -259,7 +281,9 @@ class BasicTrapExecutionTest {
         cpu.setRegister($t1, value);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("tgei", $t1.number, immediate));
-        assertExceptionState(CAUSE_TRAP, 0x00400004, cpu);
+        assertRegister(CAUSE_TRAP, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
@@ -289,7 +313,9 @@ class BasicTrapExecutionTest {
         cpu.setRegister($t1, value);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("tgeiu", $t1.number, immediate));
-        assertExceptionState(CAUSE_TRAP, 0x00400004, cpu);
+        assertRegister(CAUSE_TRAP, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
@@ -320,7 +346,9 @@ class BasicTrapExecutionTest {
         cpu.setRegister($t1, value);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("tlti", $t1.number, immediate));
-        assertExceptionState(CAUSE_TRAP, 0x00400004, cpu);
+        assertRegister(CAUSE_TRAP, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
@@ -351,7 +379,9 @@ class BasicTrapExecutionTest {
         cpu.setRegister($t1, value);
         cpu.setRegister(PC, 0x00400008);
         assertThrows(ProcessingException.class, () -> simulate("tltiu", $t1.number, immediate));
-        assertExceptionState(CAUSE_TRAP, 0x00400004, cpu);
+        assertRegister(CAUSE_TRAP, cpu, CAUSE);
+        assertRegister(0x00400004, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
