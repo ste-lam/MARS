@@ -239,8 +239,11 @@ public final class Cpu {
 
     public void setRegister(Fcr register, int value) {
         Objects.requireNonNull(register);
+        int count = Coprocessor1.getConditionFlagCount();
+        if (value >>> count != 0)
+            throw new IllegalArgumentException("more than " + count + " condition codes: 0b" + Integer.toBinaryString(value));
         Coprocessor1.clearConditionFlags();
-        for (int bit = 0; bit < Coprocessor1.getConditionFlagCount(); bit++)
+        for (int bit = 0; bit < count; bit++)
             if ((value & 1 << bit) != 0)
                 Coprocessor1.setConditionFlag(bit);
     }

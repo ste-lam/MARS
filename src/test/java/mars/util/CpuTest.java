@@ -178,6 +178,13 @@ class CpuTest {
         assertEquals(0b1000_0001, cpu.getRegister(FCCR));
     }
 
+    // FCCR has 8 condition codes
+    @Test
+    void ninthConditionCodeIsRejected() {
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> cpu.setRegister(FCCR, 0b1_0000_0000));
+        assertEquals("more than 8 condition codes: 0b100000000", error.getMessage());
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {0x0040000c, 0}) // 0 is an address, not the absence of a target
     void branchTargetIsRead(int target) throws Exception {
