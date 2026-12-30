@@ -24,6 +24,15 @@ class BitsTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
+            "0b0        | 0",
+            "0b10000001 | 129" // the first and the last of 8 bits
+    })
+    void binaryNumber(@Bits int bits, int expected) {
+        assertEquals(expected, bits);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
             "0x00000000_00000000 | 0",
             "0x7fffffff_ffffffff | 9223372036854775807",  // largest value without the sign bit
             "0x80000000_00000000 | -9223372036854775808", // only the sign bit

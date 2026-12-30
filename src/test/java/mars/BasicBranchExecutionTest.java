@@ -472,29 +472,29 @@ class BasicBranchExecutionTest {
         assertBranchTarget(target, cpu);
     }
 
-    // cc | FCCR in binary
+    // cc | FCCR
     @ParameterizedTest(name = "[cc={0}, fccr={1}]")
     @CsvSource(delimiter = '|', value = {
-            "0 | 11111110", // smallest cc: only FCC0 is 0
-            "7 | 01111111"  // largest cc: only FCC7 is 0
+            "0 | 0b11111110", // smallest cc: only FCC0 is 0
+            "7 | 0b01111111"  // largest cc: only FCC7 is 0
     })
-    void bc1fNamedConditionCodeTaken(int cc, String fccr) throws Exception {
+    void bc1fNamedConditionCodeTaken(int cc, @Bits int fccr) throws Exception {
         cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        cpu.setRegister(FCCR, fccr);
         simulate("bc1f", cc, 2);
         assertRegister(0x00400004, cpu, PC);
         assertBranchTarget(0x0040000c, cpu);
     }
 
-    // cc | FCCR in binary
+    // cc | FCCR
     @ParameterizedTest(name = "[cc={0}, fccr={1}]")
     @CsvSource(delimiter = '|', value = {
-            "0 | 00000001", // smallest cc: only FCC0 is 1
-            "7 | 10000000"  // largest cc: only FCC7 is 1
+            "0 | 0b00000001", // smallest cc: only FCC0 is 1
+            "7 | 0b10000000"  // largest cc: only FCC7 is 1
     })
-    void bc1fNamedConditionCodeNotTaken(int cc, String fccr) throws Exception {
+    void bc1fNamedConditionCodeNotTaken(int cc, @Bits int fccr) throws Exception {
         cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        cpu.setRegister(FCCR, fccr);
         simulate("bc1f", cc, 2);
         assertRegister(0x00400004, cpu, PC);
         assertNoBranch(cpu);
@@ -550,29 +550,29 @@ class BasicBranchExecutionTest {
         assertBranchTarget(target, cpu);
     }
 
-    // cc | FCCR in binary
+    // cc | FCCR
     @ParameterizedTest(name = "[cc={0}, fccr={1}]")
     @CsvSource(delimiter = '|', value = {
-            "0 | 00000001", // smallest cc: only FCC0 is 1
-            "7 | 10000000"  // largest cc: only FCC7 is 1
+            "0 | 0b00000001", // smallest cc: only FCC0 is 1
+            "7 | 0b10000000"  // largest cc: only FCC7 is 1
     })
-    void bc1tNamedConditionCodeTaken(int cc, String fccr) throws Exception {
+    void bc1tNamedConditionCodeTaken(int cc, @Bits int fccr) throws Exception {
         cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        cpu.setRegister(FCCR, fccr);
         simulate("bc1t", cc, 2);
         assertRegister(0x00400004, cpu, PC);
         assertBranchTarget(0x0040000c, cpu);
     }
 
-    // cc | FCCR in binary
+    // cc | FCCR
     @ParameterizedTest(name = "[cc={0}, fccr={1}]")
     @CsvSource(delimiter = '|', value = {
-            "0 | 11111110", // smallest cc: only FCC0 is 0
-            "7 | 01111111"  // largest cc: only FCC7 is 0
+            "0 | 0b11111110", // smallest cc: only FCC0 is 0
+            "7 | 0b01111111"  // largest cc: only FCC7 is 0
     })
-    void bc1tNamedConditionCodeNotTaken(int cc, String fccr) throws Exception {
+    void bc1tNamedConditionCodeNotTaken(int cc, @Bits int fccr) throws Exception {
         cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        cpu.setRegister(FCCR, fccr);
         simulate("bc1t", cc, 2);
         assertRegister(0x00400004, cpu, PC);
         assertNoBranch(cpu);

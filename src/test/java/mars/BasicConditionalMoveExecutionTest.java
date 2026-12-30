@@ -66,182 +66,182 @@ class BasicConditionalMoveExecutionTest {
         assertRegister(result, cpu, $t1);
     }
 
-    // result | FCCR in binary
+    // result | FCCR
     @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0x7        | 00000010", // moved
-            "0xDEADBEEF | 00000001"  // not moved
+            "0x7        | 0b00000010", // moved
+            "0xDEADBEEF | 0b00000001"  // not moved
     })
-    void movf(@Bits int result, String fccr) throws Exception {
+    void movf(@Bits int result, @Bits int fccr) throws Exception {
         cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, 7);
-        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        cpu.setRegister(FCCR, fccr);
         simulate("movf", $t1.number, $t2.number);
         assertRegister(result, cpu, $t1);
     }
 
-    // result | cc | FCCR in binary
+    // result | cc | FCCR
     @ParameterizedTest(name = "[cc={1}, FCCR={2}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0x7        | 1 | 00000001", // moved
-            "0xDEADBEEF | 1 | 00000010", // not moved
-            "0x7        | 0 | 11111110", // smallest cc: moved
-            "0x7        | 7 | 01111111"  // largest cc: moved
+            "0x7        | 1 | 0b00000001", // moved
+            "0xDEADBEEF | 1 | 0b00000010", // not moved
+            "0x7        | 0 | 0b11111110", // smallest cc: moved
+            "0x7        | 7 | 0b01111111"  // largest cc: moved
     })
-    void movfNamedConditionCode(@Bits int result, int cc, String fccr) throws Exception {
+    void movfNamedConditionCode(@Bits int result, int cc, @Bits int fccr) throws Exception {
         cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, 7);
-        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        cpu.setRegister(FCCR, fccr);
         simulate("movf", $t1.number, $t2.number, cc);
         assertRegister(result, cpu, $t1);
     }
 
-    // result | FCCR in binary
+    // result | FCCR
     @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0xDEADBEEF | 00000010", // not moved
-            "0x7        | 00000001"  // moved
+            "0xDEADBEEF | 0b00000010", // not moved
+            "0x7        | 0b00000001"  // moved
     })
-    void movt(@Bits int result, String fccr) throws Exception {
+    void movt(@Bits int result, @Bits int fccr) throws Exception {
         cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, 7);
-        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        cpu.setRegister(FCCR, fccr);
         simulate("movt", $t1.number, $t2.number);
         assertRegister(result, cpu, $t1);
     }
 
-    // result | cc | FCCR in binary
+    // result | cc | FCCR
     @ParameterizedTest(name = "[cc={1}, FCCR={2}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0xDEADBEEF | 1 | 00000001", // not moved
-            "0x7        | 1 | 00000010", // moved
-            "0x7        | 0 | 00000001", // smallest cc: moved
-            "0x7        | 7 | 10000000"  // largest cc: moved
+            "0xDEADBEEF | 1 | 0b00000001", // not moved
+            "0x7        | 1 | 0b00000010", // moved
+            "0x7        | 0 | 0b00000001", // smallest cc: moved
+            "0x7        | 7 | 0b10000000"  // largest cc: moved
     })
-    void movtNamedConditionCode(@Bits int result, int cc, String fccr) throws Exception {
+    void movtNamedConditionCode(@Bits int result, int cc, @Bits int fccr) throws Exception {
         cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, 7);
-        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        cpu.setRegister(FCCR, fccr);
         simulate("movt", $t1.number, $t2.number, cc);
         assertRegister(result, cpu, $t1);
     }
 
-    // result | FCCR in binary
+    // result | FCCR
     @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0x7        | 00000010", // moved
-            "0xDEADBEEF | 00000001"  // not moved
+            "0x7        | 0b00000010", // moved
+            "0xDEADBEEF | 0b00000001"  // not moved
     })
-    void movf_s(@Bits int result, String fccr) throws Exception {
+    void movf_s(@Bits int result, @Bits int fccr) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, 7);
-        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        cpu.setRegister(FCCR, fccr);
         simulate("movf.s", $f0.number, $f1.number);
         assertRegister(result, cpu, $f0);
     }
 
-    // result | cc | FCCR in binary
+    // result | cc | FCCR
     @ParameterizedTest(name = "[cc={1}, FCCR={2}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0x7        | 1 | 00000001", // moved
-            "0xDEADBEEF | 1 | 00000010", // not moved
-            "0x7        | 0 | 11111110", // smallest cc: moved
-            "0x7        | 7 | 01111111"  // largest cc: moved
+            "0x7        | 1 | 0b00000001", // moved
+            "0xDEADBEEF | 1 | 0b00000010", // not moved
+            "0x7        | 0 | 0b11111110", // smallest cc: moved
+            "0x7        | 7 | 0b01111111"  // largest cc: moved
     })
-    void movf_sNamedConditionCode(@Bits int result, int cc, String fccr) throws Exception {
+    void movf_sNamedConditionCode(@Bits int result, int cc, @Bits int fccr) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, 7);
-        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        cpu.setRegister(FCCR, fccr);
         simulate("movf.s", $f0.number, $f1.number, cc);
         assertRegister(result, cpu, $f0);
     }
 
-    // result | FCCR in binary
+    // result | FCCR
     @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0xDEADBEEF | 00000010", // not moved
-            "0x7        | 00000001"  // moved
+            "0xDEADBEEF | 0b00000010", // not moved
+            "0x7        | 0b00000001"  // moved
     })
-    void movt_s(@Bits int result, String fccr) throws Exception {
+    void movt_s(@Bits int result, @Bits int fccr) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, 7);
-        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        cpu.setRegister(FCCR, fccr);
         simulate("movt.s", $f0.number, $f1.number);
         assertRegister(result, cpu, $f0);
     }
 
-    // result | cc | FCCR in binary
+    // result | cc | FCCR
     @ParameterizedTest(name = "[cc={1}, FCCR={2}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0xDEADBEEF | 1 | 00000001", // not moved
-            "0x7        | 1 | 00000010", // moved
-            "0x7        | 0 | 00000001", // smallest cc: moved
-            "0x7        | 7 | 10000000"  // largest cc: moved
+            "0xDEADBEEF | 1 | 0b00000001", // not moved
+            "0x7        | 1 | 0b00000010", // moved
+            "0x7        | 0 | 0b00000001", // smallest cc: moved
+            "0x7        | 7 | 0b10000000"  // largest cc: moved
     })
-    void movt_sNamedConditionCode(@Bits int result, int cc, String fccr) throws Exception {
+    void movt_sNamedConditionCode(@Bits int result, int cc, @Bits int fccr) throws Exception {
         cpu.setRegister($f0, 0xDEAD_BEEF);
         cpu.setRegister($f1, 7);
-        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        cpu.setRegister(FCCR, fccr);
         simulate("movt.s", $f0.number, $f1.number, cc);
         assertRegister(result, cpu, $f0);
     }
 
-    // result | FCCR in binary
+    // result | FCCR
     @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0x00000008_00000007 | 00000010", // moved
-            "0xdeadbeef_deadbeef | 00000001"  // not moved
+            "0x00000008_00000007 | 0b00000010", // moved
+            "0xdeadbeef_deadbeef | 0b00000001"  // not moved
     })
-    void movf_d(@Bits long result, String fccr) throws Exception {
+    void movf_d(@Bits long result, @Bits int fccr) throws Exception {
         cpu.setRegisterPair($f2, 0xdeadbeef_deadbeefL);
         cpu.setRegisterPair($f4, 0x00000008_00000007L);
-        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        cpu.setRegister(FCCR, fccr);
         simulate("movf.d", $f2.number, $f4.number);
         assertRegisterPair(result, cpu, $f2);
     }
 
-    // result | cc | FCCR in binary
+    // result | cc | FCCR
     @ParameterizedTest(name = "[cc={1}, FCCR={2}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0x00000008_00000007 | 1 | 00000001", // moved
-            "0xdeadbeef_deadbeef | 1 | 00000010", // not moved
-            "0x00000008_00000007 | 0 | 11111110", // smallest cc: moved
-            "0x00000008_00000007 | 7 | 01111111"  // largest cc: moved
+            "0x00000008_00000007 | 1 | 0b00000001", // moved
+            "0xdeadbeef_deadbeef | 1 | 0b00000010", // not moved
+            "0x00000008_00000007 | 0 | 0b11111110", // smallest cc: moved
+            "0x00000008_00000007 | 7 | 0b01111111"  // largest cc: moved
     })
-    void movf_dNamedConditionCode(@Bits long result, int cc, String fccr) throws Exception {
+    void movf_dNamedConditionCode(@Bits long result, int cc, @Bits int fccr) throws Exception {
         cpu.setRegisterPair($f2, 0xdeadbeef_deadbeefL);
         cpu.setRegisterPair($f4, 0x00000008_00000007L);
-        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        cpu.setRegister(FCCR, fccr);
         simulate("movf.d", $f2.number, $f4.number, cc);
         assertRegisterPair(result, cpu, $f2);
     }
 
-    // result | FCCR in binary
+    // result | FCCR
     @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0xdeadbeef_deadbeef | 00000010", // not moved
-            "0x00000008_00000007 | 00000001"  // moved
+            "0xdeadbeef_deadbeef | 0b00000010", // not moved
+            "0x00000008_00000007 | 0b00000001"  // moved
     })
-    void movt_d(@Bits long result, String fccr) throws Exception {
+    void movt_d(@Bits long result, @Bits int fccr) throws Exception {
         cpu.setRegisterPair($f2, 0xdeadbeef_deadbeefL);
         cpu.setRegisterPair($f4, 0x00000008_00000007L);
-        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        cpu.setRegister(FCCR, fccr);
         simulate("movt.d", $f2.number, $f4.number);
         assertRegisterPair(result, cpu, $f2);
     }
 
-    // result | cc | FCCR in binary
+    // result | cc | FCCR
     @ParameterizedTest(name = "[cc={1}, FCCR={2}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0xdeadbeef_deadbeef | 1 | 00000001", // not moved
-            "0x00000008_00000007 | 1 | 00000010", // moved
-            "0x00000008_00000007 | 0 | 00000001", // smallest cc: moved
-            "0x00000008_00000007 | 7 | 10000000"  // largest cc: moved
+            "0xdeadbeef_deadbeef | 1 | 0b00000001", // not moved
+            "0x00000008_00000007 | 1 | 0b00000010", // moved
+            "0x00000008_00000007 | 0 | 0b00000001", // smallest cc: moved
+            "0x00000008_00000007 | 7 | 0b10000000"  // largest cc: moved
     })
-    void movt_dNamedConditionCode(@Bits long result, int cc, String fccr) throws Exception {
+    void movt_dNamedConditionCode(@Bits long result, int cc, @Bits int fccr) throws Exception {
         cpu.setRegisterPair($f2, 0xdeadbeef_deadbeefL);
         cpu.setRegisterPair($f4, 0x00000008_00000007L);
-        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        cpu.setRegister(FCCR, fccr);
         simulate("movt.d", $f2.number, $f4.number, cc);
         assertRegisterPair(result, cpu, $f2);
     }
