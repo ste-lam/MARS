@@ -45,13 +45,13 @@ class BasicExceptionExecutionTest {
         assertRegister(CAUSE_BREAKPOINT, cpu, CAUSE);
     }
 
-    // the code is only for the debugger, it does not change the exception
+    // break has no operands: 20 bits of the instruction are free for the software, the processor ignores them
     @ParameterizedTest
     @ValueSource(ints = {
-            0,      // smallest code
-            1048575 // largest code, the field has 20 bits
+            0,      // all bits 0
+            1048575 // all bits 1
     })
-    void breakWithACodeRaisesAnException(int code) {
+    void breakIgnoresTheFreeBits(int code) {
         assertThrows(ProcessingException.class, () -> simulate("break", code));
         assertRegister(CAUSE_BREAKPOINT, cpu, CAUSE);
     }

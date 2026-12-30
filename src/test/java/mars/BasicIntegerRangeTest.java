@@ -141,10 +141,10 @@ class BasicIntegerRangeTest {
         assertErrorInLine(1, () -> assemble(instruction.replace("N", invalid)));
     }
 
-    // the code field has 20 bits
-    @Disabled("known defect: a break code above 65535 is rejected")
+    // The number is no operand of the processor, but fills 20 free bits. How it is written is not part of MIPS32.
+    @Disabled("MARS accepts only 16 of the 20 bits")
     @Test
-    void breakCodeKnownDefect() throws Exception {
+    void breakCodeKnownLimitation() throws Exception {
         assemble("break 1048575");
         assertErrorInLine(1, () -> assemble("break 1048576"));
     }
