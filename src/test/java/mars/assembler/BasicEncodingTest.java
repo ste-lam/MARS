@@ -14,9 +14,13 @@ import static mars.util.InstructionFormat.CONDITIONAL_MOVE;
 import static mars.util.InstructionFormat.COPROCESSOR_0_MOVE;
 import static mars.util.InstructionFormat.COPROCESSOR_1_MOVE;
 import static mars.util.InstructionFormat.ERET;
+import static mars.util.InstructionFormat.FLOATING_POINT;
+import static mars.util.InstructionFormat.FLOATING_POINT_LOAD_STORE;
 import static mars.util.InstructionFormat.I;
+import static mars.util.InstructionFormat.LOAD_STORE;
 import static mars.util.InstructionFormat.R;
 import static mars.util.InstructionFormat.TRAP;
+import static mars.util.InstructionFormat.TRAP_IMMEDIATE;
 import static mars.util.MachineCodeAssertions.assertMachineCode;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -120,7 +124,7 @@ class BasicEncodingTest {
             "sb $t1, -100($t2)  | 101000 01010 01001 1111111110011100",
             "sh $t1, -100($t2)  | 101001 01010 01001 1111111110011100"
     })
-    void loadAndStore(String instruction, @Format(I) MachineCode expected) throws Exception {
+    void loadAndStore(String instruction, @Format(LOAD_STORE) MachineCode expected) throws Exception {
         assertMachineCode(expected, machineCode(instruction));
     }
 
@@ -215,7 +219,7 @@ class BasicEncodingTest {
             "neg.d $f2, $f4       | 010001 10001 00000 00100 00010 000111",
             "neg.s $f0, $f1       | 010001 10000 00000 00001 00000 000111"
     })
-    void floatingPoint(String instruction, @Format(R) MachineCode expected) throws Exception {
+    void floatingPoint(String instruction, @Format(FLOATING_POINT) MachineCode expected) throws Exception {
         assertMachineCode(expected, machineCode(instruction));
     }
 
@@ -433,7 +437,7 @@ class BasicEncodingTest {
             "tltiu $0, -1     | 000001 00000 01011 1111111111111111",
             "tltiu $0, -32768 | 000001 00000 01011 1000000000000000"
     })
-    void trapImmediate(String instruction, @Format(I) MachineCode expected) throws Exception {
+    void trapImmediate(String instruction, @Format(TRAP_IMMEDIATE) MachineCode expected) throws Exception {
         assertMachineCode(expected, machineCode(instruction));
     }
 
@@ -481,7 +485,7 @@ class BasicEncodingTest {
             "ll $0, -1($0)      | 110000 00000 00000 1111111111111111",
             "ll $0, -32768($0)  | 110000 00000 00000 1000000000000000"
     })
-    void loadOffset(String instruction, @Format(I) MachineCode expected) throws Exception {
+    void loadOffset(String instruction, @Format(LOAD_STORE) MachineCode expected) throws Exception {
         assertMachineCode(expected, machineCode(instruction));
     }
 
@@ -519,7 +523,7 @@ class BasicEncodingTest {
             "sc $0, -1($0)      | 111000 00000 00000 1111111111111111",
             "sc $0, -32768($0)  | 111000 00000 00000 1000000000000000"
     })
-    void storeOffset(String instruction, @Format(I) MachineCode expected) throws Exception {
+    void storeOffset(String instruction, @Format(LOAD_STORE) MachineCode expected) throws Exception {
         assertMachineCode(expected, machineCode(instruction));
     }
 
@@ -551,7 +555,7 @@ class BasicEncodingTest {
             "sdc1 $f0, -1($0)     | 111101 00000 00000 1111111111111111",
             "sdc1 $f0, -32768($0) | 111101 00000 00000 1000000000000000"
     })
-    void floatingPointLoadStoreOffset(String instruction, @Format(I) MachineCode expected) throws Exception {
+    void floatingPointLoadStoreOffset(String instruction, @Format(FLOATING_POINT_LOAD_STORE) MachineCode expected) throws Exception {
         assertMachineCode(expected, machineCode(instruction));
     }
 
@@ -621,7 +625,7 @@ class BasicEncodingTest {
             "movz.d $f0, $f30, $0 | 010001 10001 00000 11110 00000 010010",
             "movz.d $f0, $f0, $31 | 010001 10001 11111 00000 00000 010010"
     })
-    void floatingPointConditionalMoveOnRegister(String instruction, @Format(R) MachineCode expected) throws Exception {
+    void floatingPointConditionalMoveOnRegister(String instruction, @Format(FLOATING_POINT) MachineCode expected) throws Exception {
         assertMachineCode(expected, machineCode(instruction));
     }
 
@@ -653,7 +657,7 @@ class BasicEncodingTest {
             "div.d $f0, $f30, $f0 | 010001 10001 00000 11110 00000 000011",
             "div.d $f0, $f0, $f30 | 010001 10001 11110 00000 00000 000011"
     })
-    void floatingPointThreeRegisters(String instruction, @Format(R) MachineCode expected) throws Exception {
+    void floatingPointThreeRegisters(String instruction, @Format(FLOATING_POINT) MachineCode expected) throws Exception {
         assertMachineCode(expected, machineCode(instruction));
     }
 
@@ -677,7 +681,7 @@ class BasicEncodingTest {
             "sqrt.d $f30, $f0 | 010001 10001 00000 00000 11110 000100",
             "sqrt.d $f0, $f30 | 010001 10001 00000 11110 00000 000100"
     })
-    void floatingPointTwoRegisters(String instruction, @Format(R) MachineCode expected) throws Exception {
+    void floatingPointTwoRegisters(String instruction, @Format(FLOATING_POINT) MachineCode expected) throws Exception {
         assertMachineCode(expected, machineCode(instruction));
     }
 
@@ -714,7 +718,7 @@ class BasicEncodingTest {
             "cvt.d.w $f30, $f0   | 010001 10100 00000 00000 11110 100001",
             "cvt.d.w $f0, $f31   | 010001 10100 00000 11111 00000 100001"
     })
-    void floatingPointConversion(String instruction, @Format(R) MachineCode expected) throws Exception {
+    void floatingPointConversion(String instruction, @Format(FLOATING_POINT) MachineCode expected) throws Exception {
         assertMachineCode(expected, machineCode(instruction));
     }
 

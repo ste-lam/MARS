@@ -17,16 +17,16 @@ class MachineCodeAssertionsTest {
     }
 
     @Test
-    void differenceIsShownInFields() {
+    void differenceNamesTheFields() {
         AssertionFailedError error = assertThrows(AssertionFailedError.class,
                 () -> assertMachineCode(new MachineCode(I, "100011 01010 01001 0000000001100100"), 0x8d400065));
-        assertEquals("expected: <100011 01010 01001 0000000001100100> but was: <100011 01010 00000 0000000001100101>", error.getMessage());
+        assertEquals("rt, immediate ==> expected: <100011 01010 01001 0000000001100100> but was: <100011 01010 00000 0000000001100101>", error.getMessage());
     }
 
     @Test
-    void messageIsShownBeforeTheDifference() {
+    void messageIsShownBeforeTheFields() {
         AssertionFailedError error = assertThrows(AssertionFailedError.class,
                 () -> assertMachineCode(new MachineCode(J, "000010 00000000000000000000000001"), 0x08000000, "j far"));
-        assertEquals("j far ==> expected: <000010 00000000000000000000000001> but was: <000010 00000000000000000000000000>", error.getMessage());
+        assertEquals("j far: instr_index ==> expected: <000010 00000000000000000000000001> but was: <000010 00000000000000000000000000>", error.getMessage());
     }
 }

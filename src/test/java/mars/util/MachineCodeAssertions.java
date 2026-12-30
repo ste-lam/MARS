@@ -4,13 +4,16 @@ import static org.junit.jupiter.api.AssertionFailureBuilder.assertionFailure;
 
 public final class MachineCodeAssertions {
 
-    /** A failure shows the actual bits in the fields of the expected ones: in a plain number nobody sees which field is wrong. */
+    /** A failure names the different fields and shows the bits in the fields: in a plain number nobody sees what is wrong. */
     public static void assertMachineCode(MachineCode expected, int actual) {
-        assertMachineCode(expected, actual, null);
+        assertMachineCode(expected, actual, "");
     }
 
     public static void assertMachineCode(MachineCode expected, int actual, String message) {
-        if (expected.bits() != actual)
-            assertionFailure().message(message).expected(expected).actual(expected.groupLikeThis(actual)).buildAndThrow();
+        if (expected.bits() != actual) {
+            String fields = String.join(", ", expected.differentFields(actual));
+            assertionFailure().message(message.isEmpty() ? fields : message + ": " + fields)
+                    .expected(expected).actual(expected.groupLikeThis(actual)).buildAndThrow();
+        }
     }
 }

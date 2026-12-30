@@ -13,8 +13,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.util.List;
 
 import static mars.util.ErrorAssertions.assertErrorInLine;
-import static mars.util.InstructionFormat.BC1;
-import static mars.util.InstructionFormat.I;
+import static mars.util.InstructionFormat.BRANCH;
+import static mars.util.InstructionFormat.FLOATING_POINT_BRANCH;
 import static mars.util.InstructionFormat.J;
 import static mars.util.MachineCodeAssertions.assertMachineCode;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -54,7 +54,7 @@ class BasicBranchEncodingTest {
             "bltz $t1, next     | 000001 01001 00000 0000000000000000",
             "bltzal $t1, next   | 000001 01001 10000 0000000000000000"
     })
-    void branchToTheNextInstruction(String instruction, @Format(I) MachineCode expected) throws Exception {
+    void branchToTheNextInstruction(String instruction, @Format(BRANCH) MachineCode expected) throws Exception {
         assertMachineCode(expected, machineCode(instruction));
     }
 
@@ -66,7 +66,7 @@ class BasicBranchEncodingTest {
             "bc1f next    | 010001 01000 000 0 0 0000000000000000",
             "bc1f 1, next | 010001 01000 001 0 0 0000000000000000"
     })
-    void floatingPointBranchToTheNextInstruction(String instruction, @Format(BC1) MachineCode expected) throws Exception {
+    void floatingPointBranchToTheNextInstruction(String instruction, @Format(FLOATING_POINT_BRANCH) MachineCode expected) throws Exception {
         assertMachineCode(expected, machineCode(instruction));
     }
 
@@ -82,7 +82,7 @@ class BasicBranchEncodingTest {
             "bltz $t1, main     | 000001 01001 00000 1111111111111111",
             "bltzal $t1, main   | 000001 01001 10000 1111111111111111"
     })
-    void branchToItself(String instruction, @Format(I) MachineCode expected) throws Exception {
+    void branchToItself(String instruction, @Format(BRANCH) MachineCode expected) throws Exception {
         assertMachineCode(expected, machineCode(instruction));
     }
 
@@ -94,7 +94,7 @@ class BasicBranchEncodingTest {
             "bc1f main    | 010001 01000 000 0 0 1111111111111111",
             "bc1f 1, main | 010001 01000 001 0 0 1111111111111111"
     })
-    void floatingPointBranchToItself(String instruction, @Format(BC1) MachineCode expected) throws Exception {
+    void floatingPointBranchToItself(String instruction, @Format(FLOATING_POINT_BRANCH) MachineCode expected) throws Exception {
         assertMachineCode(expected, machineCode(instruction));
     }
 
@@ -107,7 +107,7 @@ class BasicBranchEncodingTest {
         runner.setPseudoInstructions(false);
         runner.reset();
         runner.assemble("main: beq $t1, $t2, main");
-        assertMachineCode(new MachineCode(I, "000100 01001 01010 1111111111111111"), runner.statements().get(0).getBinaryStatement());
+        assertMachineCode(new MachineCode(BRANCH, "000100 01001 01010 1111111111111111"), runner.statements().get(0).getBinaryStatement());
     }
 
     /** main = 0x00400000, next = 0x00400004; the jump target is the word address (byte address / 4) */
@@ -146,7 +146,7 @@ class BasicBranchEncodingTest {
             "bltzal $1, next   | 000001 00001 10000 0000000000000000",
             "bltzal $0, next   | 000001 00000 10000 0000000000000000"
     })
-    void branchRegisters(String instruction, @Format(I) MachineCode expected) throws Exception {
+    void branchRegisters(String instruction, @Format(BRANCH) MachineCode expected) throws Exception {
         assertMachineCode(expected, machineCode(instruction));
     }
 
@@ -157,7 +157,7 @@ class BasicBranchEncodingTest {
             "bc1t 7, next | 010001 01000 111 0 1 0000000000000000",
             "bc1f 7, next | 010001 01000 111 0 0 0000000000000000"
     })
-    void floatingPointBranchConditionCode(String instruction, @Format(BC1) MachineCode expected) throws Exception {
+    void floatingPointBranchConditionCode(String instruction, @Format(FLOATING_POINT_BRANCH) MachineCode expected) throws Exception {
         assertMachineCode(expected, machineCode(instruction));
     }
 
@@ -174,7 +174,7 @@ class BasicBranchEncodingTest {
             "bltz $0, far    | 000001 00000 00000 0111111111111111",
             "bltzal $0, far  | 000001 00000 10000 0111111111111111"
     })
-    void farthestForwardBranch(String instruction, @Format(I) MachineCode expected) throws Exception {
+    void farthestForwardBranch(String instruction, @Format(BRANCH) MachineCode expected) throws Exception {
         assertMachineCode(expected, assemble(".text 0x00400000\nmain: " + instruction + "\n.text 0x00420000\nfar: nop").get(0).getBinaryStatement());
     }
 
@@ -185,7 +185,7 @@ class BasicBranchEncodingTest {
             "bc1t 0, far | 010001 01000 000 0 1 0111111111111111",
             "bc1f 0, far | 010001 01000 000 0 0 0111111111111111"
     })
-    void farthestForwardFloatingPointBranch(String instruction, @Format(BC1) MachineCode expected) throws Exception {
+    void farthestForwardFloatingPointBranch(String instruction, @Format(FLOATING_POINT_BRANCH) MachineCode expected) throws Exception {
         assertMachineCode(expected, assemble(".text 0x00400000\nmain: " + instruction + "\n.text 0x00420000\nfar: nop").get(0).getBinaryStatement());
     }
 
@@ -202,7 +202,7 @@ class BasicBranchEncodingTest {
             "bltz $0, far    | 000001 00000 00000 1000000000000000",
             "bltzal $0, far  | 000001 00000 10000 1000000000000000"
     })
-    void farthestBackwardBranch(String instruction, @Format(I) MachineCode expected) throws Exception {
+    void farthestBackwardBranch(String instruction, @Format(BRANCH) MachineCode expected) throws Exception {
         assertMachineCode(expected, assemble(".text 0x00400000\nfar: nop\n.text 0x0041fffc\nmain: " + instruction).get(1).getBinaryStatement());
     }
 
@@ -213,7 +213,7 @@ class BasicBranchEncodingTest {
             "bc1t 0, far | 010001 01000 000 0 1 1000000000000000",
             "bc1f 0, far | 010001 01000 000 0 0 1000000000000000"
     })
-    void farthestBackwardFloatingPointBranch(String instruction, @Format(BC1) MachineCode expected) throws Exception {
+    void farthestBackwardFloatingPointBranch(String instruction, @Format(FLOATING_POINT_BRANCH) MachineCode expected) throws Exception {
         assertMachineCode(expected, assemble(".text 0x00400000\nfar: nop\n.text 0x0041fffc\nmain: " + instruction).get(1).getBinaryStatement());
     }
 
