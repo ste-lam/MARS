@@ -1,4 +1,4 @@
-package mars;
+package mars.assembler;
 
 import mars.util.MarsRunner;
 import org.junit.jupiter.api.Disabled;

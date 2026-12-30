@@ -1,5 +1,6 @@
-package mars;
+package mars.simulator;
 
+import mars.ProcessingException;
 import mars.util.MarsRunner;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;

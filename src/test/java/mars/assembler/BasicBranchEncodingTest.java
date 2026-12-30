@@ -1,5 +1,7 @@
-package mars;
+package mars.assembler;
 
+import mars.ProcessingException;
+import mars.ProgramStatement;
 import mars.util.MarsRunner;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
