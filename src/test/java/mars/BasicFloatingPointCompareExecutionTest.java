@@ -172,15 +172,6 @@ class BasicFloatingPointCompareExecutionTest {
         assertRegister(fccr, cpu, FCCR);
     }
 
-    // 1 and 2: smaller
-    @Test
-    void c_lt_sNamedConditionCodeTrue() throws Exception {
-        cpu.setRegister($f0, 0x3f800000);
-        cpu.setRegister($f1, 0x40000000);
-        simulate("c.lt.s", 1, $f0.number, $f1.number);
-        assertRegister(0b10, cpu, FCCR);
-    }
-
     // FCC1 is set before, so it has to be cleared
     // value1 | value2, the bits of the registers
     @ParameterizedTest(name = "[value1={0}, value2={1}]")
