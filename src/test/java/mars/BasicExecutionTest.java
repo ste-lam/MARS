@@ -1,9 +1,5 @@
 package mars;
 
-import mars.assembler.TokenList;
-import mars.assembler.TokenTypes;
-import mars.mips.instructions.BasicInstruction;
-import mars.mips.instructions.Instruction;
 import mars.util.Bits;
 import mars.util.Cpu;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +30,7 @@ import static mars.util.Cpu.Gpr.$zero;
 import static mars.util.Cpu.Special.HI;
 import static mars.util.Cpu.Special.LO;
 import static mars.util.Cpu.Special.PC;
+import static mars.util.InstructionSimulator.simulate;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -62,42 +59,6 @@ class BasicExecutionTest {
     void reset() {
         cpu.reset();
         Globals.memory.clear();
-    }
-
-    /** all that the simulation code reads from a statement are its operands: register numbers and immediates */
-    private static class StatementWithOperands extends ProgramStatement {
-        private final int[] operands;
-
-        StatementWithOperands(int... operands) {
-            super(null, "", null, null, null, 0x00400000, 1);
-            this.operands = operands;
-        }
-
-        @Override
-        public int[] getOperands() {
-            return operands;
-        }
-    }
-
-    private void simulate(String operator, int... operands) throws ProcessingException {
-        instruction(operator, operands.length).getSimulationCode().simulate(new StatementWithOperands(operands));
-    }
-
-    // some instructions have two forms, e.g. movf with and without a condition code
-    private BasicInstruction instruction(String operator, int operandCount) {
-        for (Instruction instruction : Globals.instructionSet.matchOperator(operator))
-            if (operandCount(instruction) == operandCount)
-                return (BasicInstruction) instruction;
-        throw new IllegalArgumentException(operator + " with " + operandCount + " operands");
-    }
-
-    private int operandCount(Instruction instruction) {
-        TokenList tokens = instruction.getTokenList();
-        int count = 0;
-        for (int i = 1; i < tokens.size(); i++) // 0 is the operator
-            if (tokens.get(i).getType() != TokenTypes.LEFT_PAREN && tokens.get(i).getType() != TokenTypes.RIGHT_PAREN)
-                count++;
-        return count;
     }
 
     // result | value1 | value2
@@ -1949,8 +1910,7 @@ class BasicExecutionTest {
         cpu.setRegister($f2, 0xDEAD_BEEF);
         cpu.setRegister($f5, valueHigh);
         cpu.setRegister($f4, valueLow);
-        // the simulation code reads a third operand, which sqrt.d does not have
-        instruction("sqrt.d", 2).getSimulationCode().simulate(new StatementWithOperands($f2.number, $f4.number, 0));
+        simulate("sqrt.d", $f2.number, $f4.number);
         assertEquals(resultHigh, cpu.getRegister($f3));
         assertEquals(resultLow, cpu.getRegister($f2));
     }
@@ -1961,8 +1921,7 @@ class BasicExecutionTest {
     void sqrt_dNewNaNKnownDefect() throws Exception {
         cpu.setRegister($f5, 0xbff00000); // -1
         cpu.setRegister($f4, 0);
-        // the simulation code reads a third operand, which sqrt.d does not have
-        instruction("sqrt.d", 2).getSimulationCode().simulate(new StatementWithOperands($f2.number, $f4.number, 0));
+        simulate("sqrt.d", $f2.number, $f4.number);
         assertEquals(0x7ff7ffff, cpu.getRegister($f3));
         assertEquals(0xffffffff, cpu.getRegister($f2));
     }
@@ -2947,6 +2906,8 @@ class BasicExecutionTest {
             "abs.d     | $f2 | $f5",
             "neg.d     | $f3 | $f4",
             "neg.d     | $f2 | $f5",
+            "sqrt.d    | $f3 | $f4",
+            "sqrt.d    | $f2 | $f5",
             "mov.d     | $f3 | $f4",
             "mov.d     | $f2 | $f5",
             "movf.d    | $f3 | $f4",
@@ -3028,18 +2989,6 @@ class BasicExecutionTest {
     })
     void oddRegisterOfAComparisonWithANamedConditionCode(String operator, Cpu.Fpr value1, Cpu.Fpr value2) {
         assertOddRegisterIsReported(() -> simulate(operator, 1, value1.number, value2.number));
-    }
-
-    // the simulation code reads a third operand, which sqrt.d does not have
-    // result | value, one of them is odd
-    @ParameterizedTest(name = "sqrt.d  {0}, {1}")
-    @CsvSource(delimiter = '|', value = {
-            "$f3 | $f4",
-            "$f2 | $f5"
-    })
-    void oddRegisterOfSqrt_d(Cpu.Fpr result, Cpu.Fpr value) {
-        assertOddRegisterIsReported(() ->
-                instruction("sqrt.d", 2).getSimulationCode().simulate(new StatementWithOperands(result.number, value.number, 0)));
     }
 
     @Test

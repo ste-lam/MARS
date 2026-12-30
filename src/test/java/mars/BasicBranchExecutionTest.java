@@ -1,9 +1,5 @@
 package mars;
 
-import mars.assembler.TokenList;
-import mars.assembler.TokenTypes;
-import mars.mips.instructions.BasicInstruction;
-import mars.mips.instructions.Instruction;
 import mars.util.Bits;
 import mars.util.Cpu;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +16,7 @@ import static mars.util.Cpu.Gpr.$ra;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
 import static mars.util.Cpu.Special.PC;
+import static mars.util.InstructionSimulator.simulate;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
@@ -39,42 +36,6 @@ class BasicBranchExecutionTest {
         cpu.reset();
         // a MIPS processor always has a delay slot, in MARS it is a setting
         Globals.getSettings().setBooleanSettingNonPersistent(DELAYED_BRANCHING_ENABLED, true);
-    }
-
-    /** all that the simulation code reads from a statement are its operands: register numbers and immediates */
-    private static class StatementWithOperands extends ProgramStatement {
-        private final int[] operands;
-
-        StatementWithOperands(int... operands) {
-            super(null, "", null, null, null, 0x00400000, 1);
-            this.operands = operands;
-        }
-
-        @Override
-        public int[] getOperands() {
-            return operands;
-        }
-    }
-
-    private void simulate(String operator, int... operands) throws ProcessingException {
-        instruction(operator, operands.length).getSimulationCode().simulate(new StatementWithOperands(operands));
-    }
-
-    // some instructions have two forms, e.g. bc1f with and without a condition code
-    private BasicInstruction instruction(String operator, int operandCount) {
-        for (Instruction instruction : Globals.instructionSet.matchOperator(operator))
-            if (operandCount(instruction) == operandCount)
-                return (BasicInstruction) instruction;
-        throw new IllegalArgumentException(operator + " with " + operandCount + " operands");
-    }
-
-    private int operandCount(Instruction instruction) {
-        TokenList tokens = instruction.getTokenList();
-        int count = 0;
-        for (int i = 1; i < tokens.size(); i++) // 0 is the operator
-            if (tokens.get(i).getType() != TokenTypes.LEFT_PAREN && tokens.get(i).getType() != TokenTypes.RIGHT_PAREN)
-                count++;
-        return count;
     }
 
     // equal
