@@ -18,14 +18,14 @@ import static mars.util.Cpu.Fpr.$f6;
 import static mars.util.Cpu.Fpr.$f7;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.InstructionSimulator.simulate;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static mars.util.StateAssertions.assertRegister;
 
 /**
  * Floating point arithmetic and moves without a condition.
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction: destination first, then the sources.
- * All registers are 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result,
- * or that the test forgot an operand.
+ * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
+ * that the instruction did not write its result, or that the test forgot an operand.
  * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
  */
 class BasicFloatingPointArithmeticExecutionTest {
@@ -43,7 +43,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     void mfc1() throws Exception {
         cpu.setRegister($f1, 0x7f800001);
         simulate("mfc1", $t1.number, $f1.number);
-        assertEquals(0x7f800001, cpu.getRegister($t1));
+        assertRegister(0x7f800001, cpu, $t1);
     }
 
     // the bits are not changed: as a float this value is a signaling NaN
@@ -51,7 +51,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     void mtc1() throws Exception {
         cpu.setRegister($t1, 0x7f800001);
         simulate("mtc1", $t1.number, $f1.number);
-        assertEquals(0x7f800001, cpu.getRegister($f1));
+        assertRegister(0x7f800001, cpu, $f1);
     }
 
     // result | value1 | value2, the bits of the registers
@@ -65,7 +65,7 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f1, value1);
         cpu.setRegister($f3, value2);
         simulate("add.s", $f0.number, $f1.number, $f3.number);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // an invalid operation creates the quiet NaN 0x7fbfffff
@@ -76,7 +76,7 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f1, 0x7f800000);
         cpu.setRegister($f3, 0xff800000);
         simulate("add.s", $f0.number, $f1.number, $f3.number);
-        assertEquals(0x7fbfffff, cpu.getRegister($f0));
+        assertRegister(0x7fbfffff, cpu, $f0);
     }
 
     // result | value1 | value2, the bits of the registers
@@ -90,7 +90,7 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f1, value1);
         cpu.setRegister($f3, value2);
         simulate("sub.s", $f0.number, $f1.number, $f3.number);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // an invalid operation creates the quiet NaN 0x7fbfffff
@@ -101,7 +101,7 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f1, 0x7f800000);
         cpu.setRegister($f3, 0x7f800000);
         simulate("sub.s", $f0.number, $f1.number, $f3.number);
-        assertEquals(0x7fbfffff, cpu.getRegister($f0));
+        assertRegister(0x7fbfffff, cpu, $f0);
     }
 
     // result | value1 | value2, the bits of the registers
@@ -115,7 +115,7 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f1, value1);
         cpu.setRegister($f3, value2);
         simulate("mul.s", $f0.number, $f1.number, $f3.number);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // an invalid operation creates the quiet NaN 0x7fbfffff
@@ -126,7 +126,7 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f1, 0x7f800000);
         cpu.setRegister($f3, 0x00000000);
         simulate("mul.s", $f0.number, $f1.number, $f3.number);
-        assertEquals(0x7fbfffff, cpu.getRegister($f0));
+        assertRegister(0x7fbfffff, cpu, $f0);
     }
 
     // result | value1 | value2, the bits of the registers
@@ -140,7 +140,7 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f1, value1);
         cpu.setRegister($f3, value2);
         simulate("div.s", $f0.number, $f1.number, $f3.number);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // an invalid operation creates the quiet NaN 0x7fbfffff
@@ -151,7 +151,7 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f1, 0x00000000);
         cpu.setRegister($f3, 0x00000000);
         simulate("div.s", $f0.number, $f1.number, $f3.number);
-        assertEquals(0x7fbfffff, cpu.getRegister($f0));
+        assertRegister(0x7fbfffff, cpu, $f0);
     }
 
     // a double is in two registers, the upper word is in the one with the odd number
@@ -169,8 +169,8 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f7, value2High);
         cpu.setRegister($f6, value2Low);
         simulate("add.d", $f2.number, $f4.number, $f6.number);
-        assertEquals(resultHigh, cpu.getRegister($f3));
-        assertEquals(resultLow, cpu.getRegister($f2));
+        assertRegister(resultHigh, cpu, $f3);
+        assertRegister(resultLow, cpu, $f2);
     }
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
@@ -183,8 +183,8 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f7, 0xfff00000);
         cpu.setRegister($f6, 0x00000000);
         simulate("add.d", $f2.number, $f4.number, $f6.number);
-        assertEquals(0x7ff7ffff, cpu.getRegister($f3));
-        assertEquals(0xffffffff, cpu.getRegister($f2));
+        assertRegister(0x7ff7ffff, cpu, $f3);
+        assertRegister(0xffffffff, cpu, $f2);
     }
 
     // a double is in two registers, the upper word is in the one with the odd number
@@ -202,8 +202,8 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f7, value2High);
         cpu.setRegister($f6, value2Low);
         simulate("sub.d", $f2.number, $f4.number, $f6.number);
-        assertEquals(resultHigh, cpu.getRegister($f3));
-        assertEquals(resultLow, cpu.getRegister($f2));
+        assertRegister(resultHigh, cpu, $f3);
+        assertRegister(resultLow, cpu, $f2);
     }
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
@@ -216,8 +216,8 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f7, 0x7ff00000);
         cpu.setRegister($f6, 0x00000000);
         simulate("sub.d", $f2.number, $f4.number, $f6.number);
-        assertEquals(0x7ff7ffff, cpu.getRegister($f3));
-        assertEquals(0xffffffff, cpu.getRegister($f2));
+        assertRegister(0x7ff7ffff, cpu, $f3);
+        assertRegister(0xffffffff, cpu, $f2);
     }
 
     // a double is in two registers, the upper word is in the one with the odd number
@@ -235,8 +235,8 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f7, value2High);
         cpu.setRegister($f6, value2Low);
         simulate("mul.d", $f2.number, $f4.number, $f6.number);
-        assertEquals(resultHigh, cpu.getRegister($f3));
-        assertEquals(resultLow, cpu.getRegister($f2));
+        assertRegister(resultHigh, cpu, $f3);
+        assertRegister(resultLow, cpu, $f2);
     }
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
@@ -249,8 +249,8 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f7, 0x00000000);
         cpu.setRegister($f6, 0x00000000);
         simulate("mul.d", $f2.number, $f4.number, $f6.number);
-        assertEquals(0x7ff7ffff, cpu.getRegister($f3));
-        assertEquals(0xffffffff, cpu.getRegister($f2));
+        assertRegister(0x7ff7ffff, cpu, $f3);
+        assertRegister(0xffffffff, cpu, $f2);
     }
 
     // a double is in two registers, the upper word is in the one with the odd number
@@ -268,8 +268,8 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f7, value2High);
         cpu.setRegister($f6, value2Low);
         simulate("div.d", $f2.number, $f4.number, $f6.number);
-        assertEquals(resultHigh, cpu.getRegister($f3));
-        assertEquals(resultLow, cpu.getRegister($f2));
+        assertRegister(resultHigh, cpu, $f3);
+        assertRegister(resultLow, cpu, $f2);
     }
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
@@ -282,8 +282,8 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f7, 0x00000000);
         cpu.setRegister($f6, 0x00000000);
         simulate("div.d", $f2.number, $f4.number, $f6.number);
-        assertEquals(0x7ff7ffff, cpu.getRegister($f3));
-        assertEquals(0xffffffff, cpu.getRegister($f2));
+        assertRegister(0x7ff7ffff, cpu, $f3);
+        assertRegister(0xffffffff, cpu, $f2);
     }
 
     // result | value, the bits of the registers
@@ -296,7 +296,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     void abs_s(@Bits int result, @Bits int value) throws Exception {
         cpu.setRegister($f1, value);
         simulate("abs.s", $f0.number, $f1.number);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // result | value, the bits of the registers
@@ -309,7 +309,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     void neg_s(@Bits int result, @Bits int value) throws Exception {
         cpu.setRegister($f1, value);
         simulate("neg.s", $f0.number, $f1.number);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // result | value, the bits of the registers
@@ -322,7 +322,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     void sqrt_s(@Bits int result, @Bits int value) throws Exception {
         cpu.setRegister($f1, value);
         simulate("sqrt.s", $f0.number, $f1.number);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // an invalid operation creates the quiet NaN 0x7fbfffff
@@ -331,7 +331,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     void sqrt_sNewNaNKnownDefect() throws Exception {
         cpu.setRegister($f1, 0xbf800000); // -1
         simulate("sqrt.s", $f0.number, $f1.number);
-        assertEquals(0x7fbfffff, cpu.getRegister($f0));
+        assertRegister(0x7fbfffff, cpu, $f0);
     }
 
     // a signaling NaN: no bit is changed
@@ -339,7 +339,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     void mov_s() throws Exception {
         cpu.setRegister($f1, 0x7f800001);
         simulate("mov.s", $f0.number, $f1.number);
-        assertEquals(0x7f800001, cpu.getRegister($f0));
+        assertRegister(0x7f800001, cpu, $f0);
     }
 
     // resultHigh | resultLow | valueHigh | valueLow, the bits of the registers
@@ -353,8 +353,8 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f5, valueHigh);
         cpu.setRegister($f4, valueLow);
         simulate("abs.d", $f2.number, $f4.number);
-        assertEquals(resultHigh, cpu.getRegister($f3));
-        assertEquals(resultLow, cpu.getRegister($f2));
+        assertRegister(resultHigh, cpu, $f3);
+        assertRegister(resultLow, cpu, $f2);
     }
 
     // resultHigh | resultLow | valueHigh | valueLow, the bits of the registers
@@ -368,8 +368,8 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f5, valueHigh);
         cpu.setRegister($f4, valueLow);
         simulate("neg.d", $f2.number, $f4.number);
-        assertEquals(resultHigh, cpu.getRegister($f3));
-        assertEquals(resultLow, cpu.getRegister($f2));
+        assertRegister(resultHigh, cpu, $f3);
+        assertRegister(resultLow, cpu, $f2);
     }
 
     // resultHigh | resultLow | valueHigh | valueLow, the bits of the registers
@@ -384,8 +384,8 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f5, valueHigh);
         cpu.setRegister($f4, valueLow);
         simulate("sqrt.d", $f2.number, $f4.number);
-        assertEquals(resultHigh, cpu.getRegister($f3));
-        assertEquals(resultLow, cpu.getRegister($f2));
+        assertRegister(resultHigh, cpu, $f3);
+        assertRegister(resultLow, cpu, $f2);
     }
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
@@ -395,8 +395,8 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f5, 0xbff00000); // -1
         cpu.setRegister($f4, 0);
         simulate("sqrt.d", $f2.number, $f4.number);
-        assertEquals(0x7ff7ffff, cpu.getRegister($f3));
-        assertEquals(0xffffffff, cpu.getRegister($f2));
+        assertRegister(0x7ff7ffff, cpu, $f3);
+        assertRegister(0xffffffff, cpu, $f2);
     }
 
     // a signaling NaN: no bit is changed
@@ -405,7 +405,7 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.setRegister($f5, 0x7ff80000);
         cpu.setRegister($f4, 0x00000001);
         simulate("mov.d", $f2.number, $f4.number);
-        assertEquals(0x7ff80000, cpu.getRegister($f3));
-        assertEquals(0x00000001, cpu.getRegister($f2));
+        assertRegister(0x7ff80000, cpu, $f3);
+        assertRegister(0x00000001, cpu, $f2);
     }
 }

@@ -8,8 +8,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.util.OptionalInt;
-
 import static mars.Settings.DELAYED_BRANCHING_ENABLED;
 import static mars.util.Cpu.Fcr.FCCR;
 import static mars.util.Cpu.Gpr.$ra;
@@ -17,7 +15,9 @@ import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
 import static mars.util.Cpu.Special.PC;
 import static mars.util.InstructionSimulator.simulate;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static mars.util.StateAssertions.assertBranchTarget;
+import static mars.util.StateAssertions.assertNoBranch;
+import static mars.util.StateAssertions.assertRegister;
 
 /**
  * Branches and jumps: result of the simulation code in the InstructionSet, without assembler and simulator.
@@ -25,8 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * a pc of 0x00400004 belongs to an instruction at 0x00400000 and is the address of its delay slot.
  * A branch that is taken registers its target, the simulator goes there after the delay slot.
  * The last operand of a branch is the offset in instructions, the one of j and jal the instr_index.
- * All registers are 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result,
- * or that the test forgot an operand.
+ * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
+ * that the instruction did not write its result, or that the test forgot an operand.
  * Expected values: MIPS32 specification, not MARS.
  */
 class BasicBranchExecutionTest {
@@ -48,8 +48,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, 5);
         cpu.setRegister($t2, 5);
         simulate("beq", $t1.number, $t2.number, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of(0x0040000c), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertBranchTarget(0x0040000c, cpu);
     }
 
     // value1 | value2
@@ -64,8 +64,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value1);
         cpu.setRegister($t2, value2);
         simulate("beq", $t1.number, $t2.number, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.empty(), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertNoBranch(cpu);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -81,8 +81,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, 5);
         cpu.setRegister($t2, 5);
         simulate("beq", $t1.number, $t2.number, offset);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of(target), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertBranchTarget(target, cpu);
     }
 
     // pc | offset in instructions, counted from the next instruction
@@ -97,8 +97,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, 5);
         cpu.setRegister($t2, 5);
         simulate("beq", $t1.number, $t2.number, offset);
-        assertEquals(pc, cpu.getRegister(PC));
-        assertEquals(OptionalInt.empty(), cpu.getBranchTarget());
+        assertRegister(pc, cpu, PC);
+        assertNoBranch(cpu);
     }
 
     // value1 | value2
@@ -113,8 +113,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value1);
         cpu.setRegister($t2, value2);
         simulate("bne", $t1.number, $t2.number, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of(0x0040000c), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertBranchTarget(0x0040000c, cpu);
     }
 
     // equal
@@ -124,8 +124,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, 5);
         cpu.setRegister($t2, 5);
         simulate("bne", $t1.number, $t2.number, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.empty(), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertNoBranch(cpu);
     }
 
     @ParameterizedTest(name = "[value={0}]")
@@ -137,8 +137,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
         simulate("bgez", $t1.number, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of(0x0040000c), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertBranchTarget(0x0040000c, cpu);
     }
 
     @ParameterizedTest(name = "[value={0}]")
@@ -150,8 +150,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
         simulate("bgez", $t1.number, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.empty(), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertNoBranch(cpu);
     }
 
     // taken
@@ -161,7 +161,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, 0);
         cpu.setRegister($ra, 0xDEAD_BEEF);
         simulate("bgez", $t1.number, 2);
-        assertEquals(0xDEAD_BEEF, cpu.getRegister($ra));
+        assertRegister(0xDEAD_BEEF, cpu, $ra);
     }
 
     @ParameterizedTest(name = "[value={0}]")
@@ -173,8 +173,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
         simulate("bgezal", $t1.number, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of(0x0040000c), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertBranchTarget(0x0040000c, cpu);
     }
 
     @ParameterizedTest(name = "[value={0}]")
@@ -186,8 +186,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
         simulate("bgezal", $t1.number, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.empty(), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertNoBranch(cpu);
     }
 
     // the return address is behind the delay slot
@@ -200,7 +200,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
         simulate("bgezal", $t1.number, 2);
-        assertEquals(0x00400008, cpu.getRegister($ra));
+        assertRegister(0x00400008, cpu, $ra);
     }
 
     // the return address is the next instruction
@@ -210,7 +210,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, 0);
         simulate("bgezal", $t1.number, 2);
-        assertEquals(0x00400004, cpu.getRegister($ra));
+        assertRegister(0x00400004, cpu, $ra);
     }
 
     // smallest value above 0
@@ -219,8 +219,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, 1);
         simulate("bgtz", $t1.number, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of(0x0040000c), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertBranchTarget(0x0040000c, cpu);
     }
 
     @ParameterizedTest(name = "[value={0}]")
@@ -233,8 +233,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
         simulate("bgtz", $t1.number, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.empty(), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertNoBranch(cpu);
     }
 
     @ParameterizedTest(name = "[value={0}]")
@@ -247,8 +247,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
         simulate("blez", $t1.number, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of(0x0040000c), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertBranchTarget(0x0040000c, cpu);
     }
 
     // smallest value above 0
@@ -257,8 +257,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, 1);
         simulate("blez", $t1.number, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.empty(), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertNoBranch(cpu);
     }
 
     @ParameterizedTest(name = "[value={0}]")
@@ -270,8 +270,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
         simulate("bltz", $t1.number, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of(0x0040000c), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertBranchTarget(0x0040000c, cpu);
     }
 
     @ParameterizedTest(name = "[value={0}]")
@@ -283,8 +283,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
         simulate("bltz", $t1.number, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.empty(), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertNoBranch(cpu);
     }
 
     // taken
@@ -294,7 +294,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, -1);
         cpu.setRegister($ra, 0xDEAD_BEEF);
         simulate("bltz", $t1.number, 2);
-        assertEquals(0xDEAD_BEEF, cpu.getRegister($ra));
+        assertRegister(0xDEAD_BEEF, cpu, $ra);
     }
 
     @ParameterizedTest(name = "[value={0}]")
@@ -306,8 +306,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
         simulate("bltzal", $t1.number, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of(0x0040000c), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertBranchTarget(0x0040000c, cpu);
     }
 
     @ParameterizedTest(name = "[value={0}]")
@@ -319,8 +319,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
         simulate("bltzal", $t1.number, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.empty(), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertNoBranch(cpu);
     }
 
     // the return address is behind the delay slot
@@ -333,7 +333,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
         simulate("bltzal", $t1.number, 2);
-        assertEquals(0x00400008, cpu.getRegister($ra));
+        assertRegister(0x00400008, cpu, $ra);
     }
 
     // without a condition code FCC0 is used, the lowest bit
@@ -343,8 +343,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister(FCCR, 0b11111110);
         simulate("bc1f", 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of(0x0040000c), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertBranchTarget(0x0040000c, cpu);
     }
 
     // without a condition code FCC0 is used, the lowest bit
@@ -354,8 +354,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister(FCCR, 0b00000001);
         simulate("bc1f", 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.empty(), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertNoBranch(cpu);
     }
 
     // cc | FCCR in binary
@@ -368,8 +368,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("bc1f", cc, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of(0x0040000c), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertBranchTarget(0x0040000c, cpu);
     }
 
     // cc | FCCR in binary
@@ -382,8 +382,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("bc1f", cc, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.empty(), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertNoBranch(cpu);
     }
 
     // without a condition code FCC0 is used, the lowest bit
@@ -393,8 +393,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister(FCCR, 0b00000001);
         simulate("bc1t", 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of(0x0040000c), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertBranchTarget(0x0040000c, cpu);
     }
 
     // without a condition code FCC0 is used, the lowest bit
@@ -404,8 +404,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister(FCCR, 0b11111110);
         simulate("bc1t", 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.empty(), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertNoBranch(cpu);
     }
 
     // cc | FCCR in binary
@@ -418,8 +418,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("bc1t", cc, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of(0x0040000c), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertBranchTarget(0x0040000c, cpu);
     }
 
     // cc | FCCR in binary
@@ -432,8 +432,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("bc1t", cc, 2);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.empty(), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertNoBranch(cpu);
     }
 
     // target | pc | instr_index
@@ -447,8 +447,8 @@ class BasicBranchExecutionTest {
     void j(@Bits int target, @Bits int pc, int instrIndex) throws Exception {
         cpu.setRegister(PC, pc);
         simulate("j", instrIndex);
-        assertEquals(pc, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of(target), cpu.getBranchTarget());
+        assertRegister(pc, cpu, PC);
+        assertBranchTarget(target, cpu);
     }
 
     @Test
@@ -456,8 +456,8 @@ class BasicBranchExecutionTest {
         Globals.getSettings().setBooleanSettingNonPersistent(DELAYED_BRANCHING_ENABLED, false);
         cpu.setRegister(PC, 0x00400004);
         simulate("j", 0x00100003);
-        assertEquals(0x0040000c, cpu.getRegister(PC));
-        assertEquals(OptionalInt.empty(), cpu.getBranchTarget());
+        assertRegister(0x0040000c, cpu, PC);
+        assertNoBranch(cpu);
     }
 
     @Test
@@ -465,7 +465,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($ra, 0xDEAD_BEEF);
         simulate("j", 0x00100003);
-        assertEquals(0xDEAD_BEEF, cpu.getRegister($ra));
+        assertRegister(0xDEAD_BEEF, cpu, $ra);
     }
 
     // target | pc | instr_index
@@ -479,8 +479,8 @@ class BasicBranchExecutionTest {
     void jal(@Bits int target, @Bits int pc, int instrIndex) throws Exception {
         cpu.setRegister(PC, pc);
         simulate("jal", instrIndex);
-        assertEquals(pc, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of(target), cpu.getBranchTarget());
+        assertRegister(pc, cpu, PC);
+        assertBranchTarget(target, cpu);
     }
 
     // the return address is behind the delay slot
@@ -488,7 +488,7 @@ class BasicBranchExecutionTest {
     void jalLinks() throws Exception {
         cpu.setRegister(PC, 0x00400004);
         simulate("jal", 0x00100003);
-        assertEquals(0x00400008, cpu.getRegister($ra));
+        assertRegister(0x00400008, cpu, $ra);
     }
 
     @Test
@@ -496,8 +496,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, 0x0040000c);
         simulate("jr", $t1.number);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of(0x0040000c), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertBranchTarget(0x0040000c, cpu);
     }
 
     @Test
@@ -506,7 +506,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, 0x0040000c);
         cpu.setRegister($ra, 0xDEAD_BEEF);
         simulate("jr", $t1.number);
-        assertEquals(0xDEAD_BEEF, cpu.getRegister($ra));
+        assertRegister(0xDEAD_BEEF, cpu, $ra);
     }
 
     @Test
@@ -514,8 +514,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t2, 0x0040000c);
         simulate("jalr", $t1.number, $t2.number);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of(0x0040000c), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertBranchTarget(0x0040000c, cpu);
     }
 
     // the return address is behind the delay slot
@@ -526,8 +526,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, 0x0040000c);
         cpu.setRegister($ra, 0xDEAD_BEEF);
         simulate("jalr", $t1.number, $t2.number);
-        assertEquals(0x00400008, cpu.getRegister($t1));
-        assertEquals(0xDEAD_BEEF, cpu.getRegister($ra));
+        assertRegister(0x00400008, cpu, $t1);
+        assertRegister(0xDEAD_BEEF, cpu, $ra);
     }
 
     @Test
@@ -535,8 +535,8 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, 0x0040000c);
         simulate("jalr", $t1.number);
-        assertEquals(0x00400004, cpu.getRegister(PC));
-        assertEquals(OptionalInt.of(0x0040000c), cpu.getBranchTarget());
+        assertRegister(0x00400004, cpu, PC);
+        assertBranchTarget(0x0040000c, cpu);
     }
 
     // the return address is behind the delay slot
@@ -545,6 +545,6 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, 0x0040000c);
         simulate("jalr", $t1.number);
-        assertEquals(0x00400008, cpu.getRegister($ra));
+        assertRegister(0x00400008, cpu, $ra);
     }
 }

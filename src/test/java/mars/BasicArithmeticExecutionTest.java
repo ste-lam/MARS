@@ -14,8 +14,8 @@ import static mars.util.Cpu.Gpr.$zero;
 import static mars.util.Cpu.Special.HI;
 import static mars.util.Cpu.Special.LO;
 import static mars.util.InstructionSimulator.simulate;
+import static mars.util.StateAssertions.assertRegister;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
@@ -23,8 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction: destination first, then the sources.
  * Values the instruction does not name, such as hi and lo of mult, come after them.
- * All registers are 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result,
- * or that the test forgot an operand.
+ * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
+ * that the instruction did not write its result, or that the test forgot an operand.
  * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
  */
 class BasicArithmeticExecutionTest {
@@ -56,7 +56,7 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
         simulate("add", $t1.number, $t2.number, $t3.number);
-        assertEquals(result, cpu.getRegister($t1));
+        assertRegister(result, cpu, $t1);
     }
 
     // value1 | value2
@@ -71,8 +71,8 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
         assertThrows(ProcessingException.class, () -> simulate("add", $t1.number, $t2.number, $t3.number));
-        assertEquals(CAUSE_OVERFLOW, cpu.getRegister(CAUSE));
-        assertEquals(0xDEAD_BEEF, cpu.getRegister($t1));
+        assertRegister(CAUSE_OVERFLOW, cpu, CAUSE);
+        assertRegister(0xDEAD_BEEF, cpu, $t1);
     }
 
     // result | value1 | value2
@@ -87,7 +87,7 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
         simulate("addu", $t1.number, $t2.number, $t3.number);
-        assertEquals(result, cpu.getRegister($t1));
+        assertRegister(result, cpu, $t1);
     }
 
     // $zero is always 0
@@ -96,7 +96,7 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t2, 5);
         cpu.setRegister($t3, 7);
         simulate("addu", $zero.number, $t2.number, $t3.number);
-        assertEquals(0, cpu.getRegister($zero));
+        assertRegister(0, cpu, $zero);
     }
 
     // result | value1 | value2
@@ -115,7 +115,7 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
         simulate("sub", $t1.number, $t2.number, $t3.number);
-        assertEquals(result, cpu.getRegister($t1));
+        assertRegister(result, cpu, $t1);
     }
 
     // value1 | value2
@@ -130,8 +130,8 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
         assertThrows(ProcessingException.class, () -> simulate("sub", $t1.number, $t2.number, $t3.number));
-        assertEquals(CAUSE_OVERFLOW, cpu.getRegister(CAUSE));
-        assertEquals(0xDEAD_BEEF, cpu.getRegister($t1));
+        assertRegister(CAUSE_OVERFLOW, cpu, CAUSE);
+        assertRegister(0xDEAD_BEEF, cpu, $t1);
     }
 
     // result | value1 | value2
@@ -145,7 +145,7 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
         simulate("subu", $t1.number, $t2.number, $t3.number);
-        assertEquals(result, cpu.getRegister($t1));
+        assertRegister(result, cpu, $t1);
     }
 
     // result | value1 | value2
@@ -159,7 +159,7 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
         simulate("mul", $t1.number, $t2.number, $t3.number);
-        assertEquals(result, cpu.getRegister($t1));
+        assertRegister(result, cpu, $t1);
     }
 
     // result | value | immediate
@@ -179,7 +179,7 @@ class BasicArithmeticExecutionTest {
     void addi(int result, int value, int immediate) throws Exception {
         cpu.setRegister($t2, value);
         simulate("addi", $t1.number, $t2.number, immediate);
-        assertEquals(result, cpu.getRegister($t1));
+        assertRegister(result, cpu, $t1);
     }
 
     // value | immediate
@@ -192,8 +192,8 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t1, 0xDEAD_BEEF);
         cpu.setRegister($t2, value);
         assertThrows(ProcessingException.class, () -> simulate("addi", $t1.number, $t2.number, immediate));
-        assertEquals(CAUSE_OVERFLOW, cpu.getRegister(CAUSE));
-        assertEquals(0xDEAD_BEEF, cpu.getRegister($t1));
+        assertRegister(CAUSE_OVERFLOW, cpu, CAUSE);
+        assertRegister(0xDEAD_BEEF, cpu, $t1);
     }
 
     // result | value | immediate
@@ -208,7 +208,7 @@ class BasicArithmeticExecutionTest {
     void addiu(int result, int value, int immediate) throws Exception {
         cpu.setRegister($t2, value);
         simulate("addiu", $t1.number, $t2.number, immediate);
-        assertEquals(result, cpu.getRegister($t1));
+        assertRegister(result, cpu, $t1);
     }
 
     // result | value1 | value2
@@ -225,7 +225,7 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
         simulate("slt", $t1.number, $t2.number, $t3.number);
-        assertEquals(result, cpu.getRegister($t1));
+        assertRegister(result, cpu, $t1);
     }
 
     // result | value1 | value2
@@ -242,7 +242,7 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
         simulate("sltu", $t1.number, $t2.number, $t3.number);
-        assertEquals(result, cpu.getRegister($t1));
+        assertRegister(result, cpu, $t1);
     }
 
     // result | value | immediate
@@ -262,7 +262,7 @@ class BasicArithmeticExecutionTest {
     void slti(int result, int value, int immediate) throws Exception {
         cpu.setRegister($t2, value);
         simulate("slti", $t1.number, $t2.number, immediate);
-        assertEquals(result, cpu.getRegister($t1));
+        assertRegister(result, cpu, $t1);
     }
 
     // result | value | immediate
@@ -279,7 +279,7 @@ class BasicArithmeticExecutionTest {
     void sltiu(int result, int value, int immediate) throws Exception {
         cpu.setRegister($t2, value);
         simulate("sltiu", $t1.number, $t2.number, immediate);
-        assertEquals(result, cpu.getRegister($t1));
+        assertRegister(result, cpu, $t1);
     }
 
     // value1 | value2 | hi | lo
@@ -297,8 +297,8 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t1, value1);
         cpu.setRegister($t2, value2);
         simulate("mult", $t1.number, $t2.number);
-        assertEquals(hi, cpu.getRegister(HI));
-        assertEquals(lo, cpu.getRegister(LO));
+        assertRegister(hi, cpu, HI);
+        assertRegister(lo, cpu, LO);
     }
 
     // value1 | value2 | hi | lo
@@ -314,8 +314,8 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t1, value1);
         cpu.setRegister($t2, value2);
         simulate("multu", $t1.number, $t2.number);
-        assertEquals(hi, cpu.getRegister(HI));
-        assertEquals(lo, cpu.getRegister(LO));
+        assertRegister(hi, cpu, HI);
+        assertRegister(lo, cpu, LO);
     }
 
     // value1 | value2 | hi | lo
@@ -333,8 +333,8 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t1, value1);
         cpu.setRegister($t2, value2);
         simulate("div", $t1.number, $t2.number);
-        assertEquals(hi, cpu.getRegister(HI));
-        assertEquals(lo, cpu.getRegister(LO));
+        assertRegister(hi, cpu, HI);
+        assertRegister(lo, cpu, LO);
     }
 
     // hi and lo are UNPREDICTABLE then
@@ -357,8 +357,8 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t1, value1);
         cpu.setRegister($t2, value2);
         simulate("divu", $t1.number, $t2.number);
-        assertEquals(hi, cpu.getRegister(HI));
-        assertEquals(lo, cpu.getRegister(LO));
+        assertRegister(hi, cpu, HI);
+        assertRegister(lo, cpu, LO);
     }
 
     // hi and lo are UNPREDICTABLE then
@@ -387,8 +387,8 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister(HI, hiBefore);
         cpu.setRegister(LO, loBefore);
         simulate("madd", $t1.number, $t2.number);
-        assertEquals(hi, cpu.getRegister(HI));
-        assertEquals(lo, cpu.getRegister(LO));
+        assertRegister(hi, cpu, HI);
+        assertRegister(lo, cpu, LO);
     }
 
     // -1 is 0xffffffff, the largest value of lo
@@ -408,8 +408,8 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister(HI, hiBefore);
         cpu.setRegister(LO, loBefore);
         simulate("maddu", $t1.number, $t2.number);
-        assertEquals(hi, cpu.getRegister(HI));
-        assertEquals(lo, cpu.getRegister(LO));
+        assertRegister(hi, cpu, HI);
+        assertRegister(lo, cpu, LO);
     }
 
     // -1 is 0xffffffff, the largest value of lo
@@ -430,8 +430,8 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister(HI, hiBefore);
         cpu.setRegister(LO, loBefore);
         simulate("msub", $t1.number, $t2.number);
-        assertEquals(hi, cpu.getRegister(HI));
-        assertEquals(lo, cpu.getRegister(LO));
+        assertRegister(hi, cpu, HI);
+        assertRegister(lo, cpu, LO);
     }
 
     // -1 is 0xffffffff, the largest value of lo
@@ -451,8 +451,8 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister(HI, hiBefore);
         cpu.setRegister(LO, loBefore);
         simulate("msubu", $t1.number, $t2.number);
-        assertEquals(hi, cpu.getRegister(HI));
-        assertEquals(lo, cpu.getRegister(LO));
+        assertRegister(hi, cpu, HI);
+        assertRegister(lo, cpu, LO);
     }
 
     @Test
@@ -461,8 +461,8 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister(HI, 11);
         cpu.setRegister(LO, 22);
         simulate("mthi", $t1.number);
-        assertEquals(9, cpu.getRegister(HI));
-        assertEquals(22, cpu.getRegister(LO));
+        assertRegister(9, cpu, HI);
+        assertRegister(22, cpu, LO);
     }
 
     @Test
@@ -471,8 +471,8 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister(HI, 11);
         cpu.setRegister(LO, 22);
         simulate("mtlo", $t1.number);
-        assertEquals(11, cpu.getRegister(HI));
-        assertEquals(9, cpu.getRegister(LO));
+        assertRegister(11, cpu, HI);
+        assertRegister(9, cpu, LO);
     }
 
     @Test
@@ -480,7 +480,7 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister(HI, 11);
         cpu.setRegister(LO, 22);
         simulate("mfhi", $t1.number);
-        assertEquals(11, cpu.getRegister($t1));
+        assertRegister(11, cpu, $t1);
     }
 
     @Test
@@ -488,6 +488,6 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister(HI, 11);
         cpu.setRegister(LO, 22);
         simulate("mflo", $t1.number);
-        assertEquals(22, cpu.getRegister($t1));
+        assertRegister(22, cpu, $t1);
     }
 }

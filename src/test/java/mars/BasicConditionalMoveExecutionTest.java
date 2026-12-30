@@ -17,14 +17,14 @@ import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
 import static mars.util.Cpu.Gpr.$t3;
 import static mars.util.InstructionSimulator.simulate;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static mars.util.StateAssertions.assertRegister;
 
 /**
  * Moves that depend on a register (movn, movz) or on a condition code (movf, movt).
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction: destination first, then the sources.
- * All registers are 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result,
- * or that the test forgot an operand.
+ * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
+ * that the instruction did not write its result, or that the test forgot an operand.
  * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
  */
 class BasicConditionalMoveExecutionTest {
@@ -49,7 +49,7 @@ class BasicConditionalMoveExecutionTest {
         cpu.setRegister($t2, value);
         cpu.setRegister($t3, condition);
         simulate("movn", $t1.number, $t2.number, $t3.number);
-        assertEquals(result, cpu.getRegister($t1));
+        assertRegister(result, cpu, $t1);
     }
 
     // result | value | condition
@@ -64,7 +64,7 @@ class BasicConditionalMoveExecutionTest {
         cpu.setRegister($t2, value);
         cpu.setRegister($t3, condition);
         simulate("movz", $t1.number, $t2.number, $t3.number);
-        assertEquals(result, cpu.getRegister($t1));
+        assertRegister(result, cpu, $t1);
     }
 
     // result | FCCR in binary
@@ -78,7 +78,7 @@ class BasicConditionalMoveExecutionTest {
         cpu.setRegister($t2, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movf", $t1.number, $t2.number);
-        assertEquals(result, cpu.getRegister($t1));
+        assertRegister(result, cpu, $t1);
     }
 
     // result | FCCR in binary
@@ -92,7 +92,7 @@ class BasicConditionalMoveExecutionTest {
         cpu.setRegister($t2, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movf", $t1.number, $t2.number, 1);
-        assertEquals(result, cpu.getRegister($t1));
+        assertRegister(result, cpu, $t1);
     }
 
     // result | FCCR in binary
@@ -106,7 +106,7 @@ class BasicConditionalMoveExecutionTest {
         cpu.setRegister($t2, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movt", $t1.number, $t2.number);
-        assertEquals(result, cpu.getRegister($t1));
+        assertRegister(result, cpu, $t1);
     }
 
     // result | FCCR in binary
@@ -120,7 +120,7 @@ class BasicConditionalMoveExecutionTest {
         cpu.setRegister($t2, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movt", $t1.number, $t2.number, 1);
-        assertEquals(result, cpu.getRegister($t1));
+        assertRegister(result, cpu, $t1);
     }
 
     // result | FCCR in binary
@@ -134,7 +134,7 @@ class BasicConditionalMoveExecutionTest {
         cpu.setRegister($f1, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movf.s", $f0.number, $f1.number);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // result | FCCR in binary
@@ -148,7 +148,7 @@ class BasicConditionalMoveExecutionTest {
         cpu.setRegister($f1, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movf.s", $f0.number, $f1.number, 1);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // result | FCCR in binary
@@ -162,7 +162,7 @@ class BasicConditionalMoveExecutionTest {
         cpu.setRegister($f1, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movt.s", $f0.number, $f1.number);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // result | FCCR in binary
@@ -176,7 +176,7 @@ class BasicConditionalMoveExecutionTest {
         cpu.setRegister($f1, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movt.s", $f0.number, $f1.number, 1);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // resultHigh | resultLow | FCCR in binary
@@ -192,8 +192,8 @@ class BasicConditionalMoveExecutionTest {
         cpu.setRegister($f4, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movf.d", $f2.number, $f4.number);
-        assertEquals(resultHigh, cpu.getRegister($f3));
-        assertEquals(resultLow, cpu.getRegister($f2));
+        assertRegister(resultHigh, cpu, $f3);
+        assertRegister(resultLow, cpu, $f2);
     }
 
     // resultHigh | resultLow | FCCR in binary
@@ -209,8 +209,8 @@ class BasicConditionalMoveExecutionTest {
         cpu.setRegister($f4, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movf.d", $f2.number, $f4.number, 1);
-        assertEquals(resultHigh, cpu.getRegister($f3));
-        assertEquals(resultLow, cpu.getRegister($f2));
+        assertRegister(resultHigh, cpu, $f3);
+        assertRegister(resultLow, cpu, $f2);
     }
 
     // resultHigh | resultLow | FCCR in binary
@@ -226,8 +226,8 @@ class BasicConditionalMoveExecutionTest {
         cpu.setRegister($f4, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movt.d", $f2.number, $f4.number);
-        assertEquals(resultHigh, cpu.getRegister($f3));
-        assertEquals(resultLow, cpu.getRegister($f2));
+        assertRegister(resultHigh, cpu, $f3);
+        assertRegister(resultLow, cpu, $f2);
     }
 
     // resultHigh | resultLow | FCCR in binary
@@ -243,8 +243,8 @@ class BasicConditionalMoveExecutionTest {
         cpu.setRegister($f4, 7);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movt.d", $f2.number, $f4.number, 1);
-        assertEquals(resultHigh, cpu.getRegister($f3));
-        assertEquals(resultLow, cpu.getRegister($f2));
+        assertRegister(resultHigh, cpu, $f3);
+        assertRegister(resultLow, cpu, $f2);
     }
 
     // result | condition
@@ -259,7 +259,7 @@ class BasicConditionalMoveExecutionTest {
         cpu.setRegister($f1, 7);
         cpu.setRegister($t3, condition);
         simulate("movn.s", $f0.number, $f1.number, $t3.number);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // result | condition
@@ -274,7 +274,7 @@ class BasicConditionalMoveExecutionTest {
         cpu.setRegister($f1, 7);
         cpu.setRegister($t3, condition);
         simulate("movz.s", $f0.number, $f1.number, $t3.number);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // resultHigh | resultLow | condition
@@ -291,8 +291,8 @@ class BasicConditionalMoveExecutionTest {
         cpu.setRegister($f4, 7);
         cpu.setRegister($t3, condition);
         simulate("movn.d", $f2.number, $f4.number, $t3.number);
-        assertEquals(resultHigh, cpu.getRegister($f3));
-        assertEquals(resultLow, cpu.getRegister($f2));
+        assertRegister(resultHigh, cpu, $f3);
+        assertRegister(resultLow, cpu, $f2);
     }
 
     // resultHigh | resultLow | condition
@@ -309,7 +309,7 @@ class BasicConditionalMoveExecutionTest {
         cpu.setRegister($f4, 7);
         cpu.setRegister($t3, condition);
         simulate("movz.d", $f2.number, $f4.number, $t3.number);
-        assertEquals(resultHigh, cpu.getRegister($f3));
-        assertEquals(resultLow, cpu.getRegister($f2));
+        assertRegister(resultHigh, cpu, $f3);
+        assertRegister(resultLow, cpu, $f2);
     }
 }

@@ -24,8 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * A double is in a register with an even number and the next one. Odd numbers are UNPREDICTABLE in the MIPS32
  * specification (GNU as warns), MARS reports them as an error when the instruction is executed.
- * All registers are 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result,
- * or that the test forgot an operand.
+ * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
+ * that the instruction did not write its result, or that the test forgot an operand.
  */
 class BasicOddRegisterExecutionTest {
 

@@ -15,14 +15,14 @@ import static mars.util.Cpu.Fpr.$f3;
 import static mars.util.Cpu.Fpr.$f4;
 import static mars.util.Cpu.Fpr.$f5;
 import static mars.util.InstructionSimulator.simulate;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static mars.util.StateAssertions.assertRegister;
 
 /**
  * Floating point comparisons: they set or clear a condition code in the FCCR.
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction.
- * All registers are 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result,
- * or that the test forgot an operand.
+ * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
+ * that the instruction did not write its result, or that the test forgot an operand.
  * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
  */
 class BasicFloatingPointCompareExecutionTest {
@@ -45,7 +45,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f0, value1);
         cpu.setRegister($f1, value2);
         simulate("c.eq.s", $f0.number, $f1.number);
-        assertEquals(0b1, cpu.getRegister(FCCR));
+        assertRegister(0b1, cpu, FCCR);
     }
 
     // FCC0 is set before, so it has to be cleared
@@ -62,7 +62,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f1, value2);
         cpu.setRegister(FCCR, 0b1);
         simulate("c.eq.s", $f0.number, $f1.number);
-        assertEquals(0b0, cpu.getRegister(FCCR));
+        assertRegister(0b0, cpu, FCCR);
     }
 
     // 1 and 1: equal
@@ -71,7 +71,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f0, 0x3f800000);
         cpu.setRegister($f1, 0x3f800000);
         simulate("c.eq.s", 1, $f0.number, $f1.number);
-        assertEquals(0b10, cpu.getRegister(FCCR));
+        assertRegister(0b10, cpu, FCCR);
     }
 
     // FCC1 is set before, so it has to be cleared
@@ -88,7 +88,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f1, value2);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.eq.s", 1, $f0.number, $f1.number);
-        assertEquals(0b01, cpu.getRegister(FCCR));
+        assertRegister(0b01, cpu, FCCR);
     }
 
     // 1 and 2: smaller
@@ -97,7 +97,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f0, 0x3f800000);
         cpu.setRegister($f1, 0x40000000);
         simulate("c.lt.s", $f0.number, $f1.number);
-        assertEquals(0b1, cpu.getRegister(FCCR));
+        assertRegister(0b1, cpu, FCCR);
     }
 
     // FCC0 is set before, so it has to be cleared
@@ -115,7 +115,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f1, value2);
         cpu.setRegister(FCCR, 0b1);
         simulate("c.lt.s", $f0.number, $f1.number);
-        assertEquals(0b0, cpu.getRegister(FCCR));
+        assertRegister(0b0, cpu, FCCR);
     }
 
     // 1 and 1: equal
@@ -125,7 +125,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f1, 0x3f800000);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.lt.s", 1, $f0.number, $f1.number);
-        assertEquals(0b01, cpu.getRegister(FCCR));
+        assertRegister(0b01, cpu, FCCR);
     }
 
     // 1 and 2: smaller
@@ -134,7 +134,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f0, 0x3f800000);
         cpu.setRegister($f1, 0x40000000);
         simulate("c.lt.s", 1, $f0.number, $f1.number);
-        assertEquals(0b10, cpu.getRegister(FCCR));
+        assertRegister(0b10, cpu, FCCR);
     }
 
     // FCC1 is set before, so it has to be cleared
@@ -150,7 +150,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f1, value2);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.lt.s", 1, $f0.number, $f1.number);
-        assertEquals(0b01, cpu.getRegister(FCCR));
+        assertRegister(0b01, cpu, FCCR);
     }
 
     // value1 | value2, the bits of the registers
@@ -164,7 +164,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f0, value1);
         cpu.setRegister($f1, value2);
         simulate("c.le.s", $f0.number, $f1.number);
-        assertEquals(0b1, cpu.getRegister(FCCR));
+        assertRegister(0b1, cpu, FCCR);
     }
 
     // FCC0 is set before, so it has to be cleared
@@ -180,7 +180,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f1, value2);
         cpu.setRegister(FCCR, 0b1);
         simulate("c.le.s", $f0.number, $f1.number);
-        assertEquals(0b0, cpu.getRegister(FCCR));
+        assertRegister(0b0, cpu, FCCR);
     }
 
     // 1 and 1: equal
@@ -189,7 +189,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f0, 0x3f800000);
         cpu.setRegister($f1, 0x3f800000);
         simulate("c.le.s", 1, $f0.number, $f1.number);
-        assertEquals(0b10, cpu.getRegister(FCCR));
+        assertRegister(0b10, cpu, FCCR);
     }
 
     // 1 and 2: smaller
@@ -198,7 +198,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f0, 0x3f800000);
         cpu.setRegister($f1, 0x40000000);
         simulate("c.le.s", 1, $f0.number, $f1.number);
-        assertEquals(0b10, cpu.getRegister(FCCR));
+        assertRegister(0b10, cpu, FCCR);
     }
 
     // FCC1 is set before, so it has to be cleared
@@ -214,7 +214,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f1, value2);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.le.s", 1, $f0.number, $f1.number);
-        assertEquals(0b01, cpu.getRegister(FCCR));
+        assertRegister(0b01, cpu, FCCR);
     }
 
     // value1High | value1Low | value2High | value2Low, the bits of the registers
@@ -230,7 +230,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f5, value2High);
         cpu.setRegister($f4, value2Low);
         simulate("c.eq.d", $f2.number, $f4.number);
-        assertEquals(0b1, cpu.getRegister(FCCR));
+        assertRegister(0b1, cpu, FCCR);
     }
 
     // FCC0 is set before, so it has to be cleared
@@ -251,7 +251,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f4, value2Low);
         cpu.setRegister(FCCR, 0b1);
         simulate("c.eq.d", $f2.number, $f4.number);
-        assertEquals(0b0, cpu.getRegister(FCCR));
+        assertRegister(0b0, cpu, FCCR);
     }
 
     // 1 and 1: equal
@@ -260,7 +260,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setDouble($f2, 0x3ff00000_00000000L);
         cpu.setDouble($f4, 0x3ff00000_00000000L);
         simulate("c.eq.d", 1, $f2.number, $f4.number);
-        assertEquals(0b10, cpu.getRegister(FCCR));
+        assertRegister(0b10, cpu, FCCR);
     }
 
     // next double above 1, on both sides
@@ -271,7 +271,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f5, 0x3ff00000);
         cpu.setRegister($f4, 0x00000001);
         simulate("c.eq.d", 1, $f2.number, $f4.number);
-        assertEquals(0b10, cpu.getRegister(FCCR));
+        assertRegister(0b10, cpu, FCCR);
     }
 
     // FCC1 is set before, so it has to be cleared
@@ -291,7 +291,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f4, value2Low);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.eq.d", 1, $f2.number, $f4.number);
-        assertEquals(0b01, cpu.getRegister(FCCR));
+        assertRegister(0b01, cpu, FCCR);
     }
 
     // 1 and 2: smaller
@@ -302,7 +302,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f5, 0x40000000);
         cpu.setRegister($f4, 0x00000000);
         simulate("c.lt.d", $f2.number, $f4.number);
-        assertEquals(0b1, cpu.getRegister(FCCR));
+        assertRegister(0b1, cpu, FCCR);
     }
 
     // smaller, only in the low word
@@ -313,7 +313,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f5, 0x3ff00000);
         cpu.setRegister($f4, 0x00000002);
         simulate("c.lt.d", $f2.number, $f4.number);
-        assertEquals(0b1, cpu.getRegister(FCCR));
+        assertRegister(0b1, cpu, FCCR);
     }
 
     // FCC0 is set before, so it has to be cleared
@@ -334,7 +334,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f4, value2Low);
         cpu.setRegister(FCCR, 0b1);
         simulate("c.lt.d", $f2.number, $f4.number);
-        assertEquals(0b0, cpu.getRegister(FCCR));
+        assertRegister(0b0, cpu, FCCR);
     }
 
     // 1 and 1: equal
@@ -344,7 +344,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setDouble($f4, 0x3ff00000_00000000L);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.lt.d", 1, $f2.number, $f4.number);
-        assertEquals(0b01, cpu.getRegister(FCCR));
+        assertRegister(0b01, cpu, FCCR);
     }
 
     // value1High | value1Low | value2High | value2Low, the bits of the registers
@@ -359,7 +359,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f5, value2High);
         cpu.setRegister($f4, value2Low);
         simulate("c.lt.d", 1, $f2.number, $f4.number);
-        assertEquals(0b10, cpu.getRegister(FCCR));
+        assertRegister(0b10, cpu, FCCR);
     }
 
     // FCC1 is set before, so it has to be cleared
@@ -378,7 +378,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f4, value2Low);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.lt.d", 1, $f2.number, $f4.number);
-        assertEquals(0b01, cpu.getRegister(FCCR));
+        assertRegister(0b01, cpu, FCCR);
     }
 
     // value1High | value1Low | value2High | value2Low, the bits of the registers
@@ -395,7 +395,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f5, value2High);
         cpu.setRegister($f4, value2Low);
         simulate("c.le.d", $f2.number, $f4.number);
-        assertEquals(0b1, cpu.getRegister(FCCR));
+        assertRegister(0b1, cpu, FCCR);
     }
 
     // FCC0 is set before, so it has to be cleared
@@ -414,7 +414,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f4, value2Low);
         cpu.setRegister(FCCR, 0b1);
         simulate("c.le.d", $f2.number, $f4.number);
-        assertEquals(0b0, cpu.getRegister(FCCR));
+        assertRegister(0b0, cpu, FCCR);
     }
 
     // 1 and 1: equal
@@ -423,7 +423,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setDouble($f2, 0x3ff00000_00000000L);
         cpu.setDouble($f4, 0x3ff00000_00000000L);
         simulate("c.le.d", 1, $f2.number, $f4.number);
-        assertEquals(0b10, cpu.getRegister(FCCR));
+        assertRegister(0b10, cpu, FCCR);
     }
 
     // smaller, only in the low word
@@ -434,7 +434,7 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f5, 0x3ff00000);
         cpu.setRegister($f4, 0x00000002);
         simulate("c.le.d", 1, $f2.number, $f4.number);
-        assertEquals(0b10, cpu.getRegister(FCCR));
+        assertRegister(0b10, cpu, FCCR);
     }
 
     // FCC1 is set before, so it has to be cleared
@@ -453,6 +453,6 @@ class BasicFloatingPointCompareExecutionTest {
         cpu.setRegister($f4, value2Low);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.le.d", 1, $f2.number, $f4.number);
-        assertEquals(0b01, cpu.getRegister(FCCR));
+        assertRegister(0b01, cpu, FCCR);
     }
 }

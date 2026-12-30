@@ -11,14 +11,14 @@ import static mars.util.Cpu.Fpr.$f1;
 import static mars.util.Cpu.Fpr.$f2;
 import static mars.util.Cpu.Fpr.$f3;
 import static mars.util.InstructionSimulator.simulate;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static mars.util.StateAssertions.assertRegister;
 
 /**
  * Conversions between single, double and word.
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction: destination first, then the sources.
- * All registers are 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result,
- * or that the test forgot an operand.
+ * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
+ * that the instruction did not write its result, or that the test forgot an operand.
  * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
  */
 class BasicFloatingPointConversionExecutionTest {
@@ -49,7 +49,7 @@ class BasicFloatingPointConversionExecutionTest {
     void ceil_w_s(int result, @Bits int value) throws Exception {
         cpu.setRegister($f1, value);
         simulate("ceil.w.s", $f0.number, $f1.number);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // the result of an invalid operation is 2147483647
@@ -70,7 +70,7 @@ class BasicFloatingPointConversionExecutionTest {
     void floor_w_s(int result, @Bits int value) throws Exception {
         cpu.setRegister($f1, value);
         simulate("floor.w.s", $f0.number, $f1.number);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // the result of an invalid operation is 2147483647
@@ -93,7 +93,7 @@ class BasicFloatingPointConversionExecutionTest {
     void round_w_s(int result, @Bits int value) throws Exception {
         cpu.setRegister($f1, value);
         simulate("round.w.s", $f0.number, $f1.number);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // the result of an invalid operation is 2147483647
@@ -114,7 +114,7 @@ class BasicFloatingPointConversionExecutionTest {
     void trunc_w_s(int result, @Bits int value) throws Exception {
         cpu.setRegister($f1, value);
         simulate("trunc.w.s", $f0.number, $f1.number);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // cvt.w rounds like round.w; the result of an invalid operation is 2147483647
@@ -135,7 +135,7 @@ class BasicFloatingPointConversionExecutionTest {
     void cvt_w_s(int result, @Bits int value) throws Exception {
         cpu.setRegister($f1, value);
         simulate("cvt.w.s", $f0.number, $f1.number);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // the result of an invalid operation is 2147483647
@@ -159,7 +159,7 @@ class BasicFloatingPointConversionExecutionTest {
         cpu.setRegister($f3, valueHigh);
         cpu.setRegister($f2, valueLow);
         simulate("ceil.w.d", $f1.number, $f2.number);
-        assertEquals(result, cpu.getRegister($f1));
+        assertRegister(result, cpu, $f1);
     }
 
     // the result of an invalid operation is 2147483647
@@ -183,7 +183,7 @@ class BasicFloatingPointConversionExecutionTest {
         cpu.setRegister($f3, valueHigh);
         cpu.setRegister($f2, valueLow);
         simulate("floor.w.d", $f1.number, $f2.number);
-        assertEquals(result, cpu.getRegister($f1));
+        assertRegister(result, cpu, $f1);
     }
 
     // the result of an invalid operation is 2147483647
@@ -208,7 +208,7 @@ class BasicFloatingPointConversionExecutionTest {
         cpu.setRegister($f3, valueHigh);
         cpu.setRegister($f2, valueLow);
         simulate("round.w.d", $f1.number, $f2.number);
-        assertEquals(result, cpu.getRegister($f1));
+        assertRegister(result, cpu, $f1);
     }
 
     // the result of an invalid operation is 2147483647
@@ -232,7 +232,7 @@ class BasicFloatingPointConversionExecutionTest {
         cpu.setRegister($f3, valueHigh);
         cpu.setRegister($f2, valueLow);
         simulate("trunc.w.d", $f1.number, $f2.number);
-        assertEquals(result, cpu.getRegister($f1));
+        assertRegister(result, cpu, $f1);
     }
 
     // cvt.w rounds like round.w; the result of an invalid operation is 2147483647
@@ -257,7 +257,7 @@ class BasicFloatingPointConversionExecutionTest {
         cpu.setRegister($f3, valueHigh);
         cpu.setRegister($f2, valueLow);
         simulate("cvt.w.d", $f1.number, $f2.number);
-        assertEquals(result, cpu.getRegister($f1));
+        assertRegister(result, cpu, $f1);
     }
 
     // bits of result | value
@@ -269,7 +269,7 @@ class BasicFloatingPointConversionExecutionTest {
     void cvt_s_w(@Bits int result, int value) throws Exception {
         cpu.setRegister($f1, value);
         simulate("cvt.s.w", $f0.number, $f1.number);
-        assertEquals(result, cpu.getRegister($f0));
+        assertRegister(result, cpu, $f0);
     }
 
     // bits of resultHigh | bits of resultLow | value
@@ -281,8 +281,8 @@ class BasicFloatingPointConversionExecutionTest {
     void cvt_d_w(@Bits int resultHigh, @Bits int resultLow, int value) throws Exception {
         cpu.setRegister($f1, value);
         simulate("cvt.d.w", $f2.number, $f1.number);
-        assertEquals(resultHigh, cpu.getRegister($f3));
-        assertEquals(resultLow, cpu.getRegister($f2));
+        assertRegister(resultHigh, cpu, $f3);
+        assertRegister(resultLow, cpu, $f2);
     }
 
     // bits of resultHigh | bits of resultLow | bits of value
@@ -295,8 +295,8 @@ class BasicFloatingPointConversionExecutionTest {
     void cvt_d_s(@Bits int resultHigh, @Bits int resultLow, @Bits int value) throws Exception {
         cpu.setRegister($f1, value);
         simulate("cvt.d.s", $f2.number, $f1.number);
-        assertEquals(resultHigh, cpu.getRegister($f3));
-        assertEquals(resultLow, cpu.getRegister($f2));
+        assertRegister(resultHigh, cpu, $f3);
+        assertRegister(resultLow, cpu, $f2);
     }
 
     // bits of result | bits of valueHigh | bits of valueLow
@@ -310,6 +310,6 @@ class BasicFloatingPointConversionExecutionTest {
         cpu.setRegister($f3, valueHigh);
         cpu.setRegister($f2, valueLow);
         simulate("cvt.s.d", $f1.number, $f2.number);
-        assertEquals(result, cpu.getRegister($f1));
+        assertRegister(result, cpu, $f1);
     }
 }
