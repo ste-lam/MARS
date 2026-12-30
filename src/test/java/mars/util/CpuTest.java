@@ -1,10 +1,12 @@
 package mars.util;
 
+import mars.mips.hardware.Coprocessor0;
 import mars.mips.hardware.Coprocessor1;
 import mars.mips.hardware.RegisterFile;
 import mars.simulator.DelayedBranch;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -49,6 +51,48 @@ class CpuTest {
         cpu.setRegister($f1, 0xDEAD_BEEF);
         cpu.reset();
         assertEquals(0, cpu.getRegister($f1));
+    }
+
+    @Test
+    void resetClearsHiAndLo() {
+        cpu.setRegister(HI, 0xDEAD_BEEF);
+        cpu.setRegister(LO, 0xDEAD_BEEF);
+        cpu.reset();
+        assertEquals(0, cpu.getRegister(HI));
+        assertEquals(0, cpu.getRegister(LO));
+    }
+
+    @Test
+    void resetClearsTheConditionFlags() {
+        cpu.setRegister(FCCR, 0b1111_1111);
+        cpu.reset();
+        assertEquals(0, cpu.getRegister(FCCR));
+    }
+
+    // register | number in the MIPS32 specification
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "BADVADDR | 8",
+            "STATUS   | 12",
+            "CAUSE    | 13",
+            "EPC      | 14"
+    })
+    void coprocessor0RegisterIsRead(Cpu.Cp0 register, int number) {
+        Coprocessor0.updateRegister(number, 0x12345678);
+        assertEquals(0x12345678, cpu.getRegister(register));
+    }
+
+    // register | number in the MIPS32 specification
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "BADVADDR | 8",
+            "STATUS   | 12",
+            "CAUSE    | 13",
+            "EPC      | 14"
+    })
+    void coprocessor0RegisterIsSet(Cpu.Cp0 register, int number) {
+        cpu.setRegister(register, 0x12345678);
+        assertEquals(0x12345678, Coprocessor0.getValue(number));
     }
 
     @Test
