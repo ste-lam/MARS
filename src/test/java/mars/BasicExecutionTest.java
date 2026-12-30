@@ -27,6 +27,8 @@ import static mars.util.Cpu.Fpr.$f7;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
 import static mars.util.Cpu.Gpr.$t3;
+import static mars.util.Cpu.Gpr.$v0;
+import static mars.util.Cpu.Gpr.$zero;
 import static mars.util.Cpu.Special.HI;
 import static mars.util.Cpu.Special.LO;
 import static mars.util.Cpu.Special.PC;
@@ -47,6 +49,7 @@ class BasicExecutionTest {
     private static final int CAUSE_BREAKPOINT = 0b01001_00; // Bp, 9
     private static final int CAUSE_LOAD_ADDRESS = 0b00100_00;  // AdEL, 4
     private static final int CAUSE_STORE_ADDRESS = 0b00101_00; // AdES, 5
+    private static final int CAUSE_SYSCALL = 0b01000_00;    // Sys, 8
     private static final int CAUSE_OVERFLOW = 0b01100_00;   // Ov, 12
     private static final int CAUSE_TRAP = 0b01101_00;       // Tr, 13
 
@@ -103,6 +106,7 @@ class BasicExecutionTest {
             "-2147483647 | 1           | -2147483648", // different signs never overflow: positive + negative, negative sum
             "2147483646  | 2147483647  | -1",          // positive + negative, positive sum
             "-2147483647 | -2147483648 | 1",           // negative + positive, negative sum
+            "0           | 0           | 0",           // smallest sum that is not negative
             "2147483646  | -1          | 2147483647"   // negative + positive, positive sum
     })
     void add(int result, int value1, int value2) throws Exception {
@@ -117,6 +121,7 @@ class BasicExecutionTest {
     @ParameterizedTest(name = "[value1={0}, value2={1}]")
     @CsvSource(delimiter = '|', value = {
             "2147483647  | 1", // first result beyond the largest
+            "-2147483648 | -2147483648", // both smallest: the sum is cut to 0
             "-2147483648 | -1" // first result below the smallest
     })
     void addOverflow(int value1, int value2) throws Exception {
@@ -144,6 +149,15 @@ class BasicExecutionTest {
         assertEquals(result, cpu.getRegister($t1));
     }
 
+    // $zero is always 0
+    @Test
+    void resultInZeroIsDiscarded() throws Exception {
+        cpu.setRegister($t2, 5);
+        cpu.setRegister($t3, 7);
+        simulate("addu", $zero.number, $t2.number, $t3.number);
+        assertEquals(0, cpu.getRegister($zero));
+    }
+
     // result | value1 | value2
     @ParameterizedTest(name = "[result={0}  <-  value1={1}, value2={2}]")
     @CsvSource(delimiter = '|', value = {
@@ -153,6 +167,7 @@ class BasicExecutionTest {
             "-2147483647 | 0           | 2147483647", // equal signs never overflow: both positive, negative difference
             "2147483646  | 2147483647  | 1",          // both positive, positive difference
             "-2147483647 | -2147483648 | -1",         // both negative, negative difference
+            "0           | 0           | 0",           // smallest difference that is not negative
             "2147483647  | -1          | -2147483648" // both negative, positive difference
     })
     void sub(int result, int value1, int value2) throws Exception {
@@ -220,6 +235,7 @@ class BasicExecutionTest {
             "-1          | 0           | -1",     // different signs never overflow: positive + negative, negative sum
             "2147483646  | 2147483647  | -1",     // positive + negative, positive sum
             "-2147483647 | -2147483648 | 1",      // negative + positive, negative sum
+            "0           | 0           | 0",      // smallest sum that is not negative
             "0           | -1          | 1"       // negative + positive, positive sum
     })
     void addi(int result, int value, int immediate) throws Exception {
@@ -651,6 +667,14 @@ class BasicExecutionTest {
         assertEquals(lo, cpu.getRegister(LO));
     }
 
+    // hi and lo are UNPREDICTABLE then
+    @Test
+    void divByZeroRaisesNoException() {
+        cpu.setRegister($t1, 7);
+        cpu.setRegister($t2, 0);
+        assertDoesNotThrow(() -> simulate("div", $t1.number, $t2.number));
+    }
+
     // value1 | value2 | hi | lo
     @ParameterizedTest(name = "[value1={0}, value2={1}]  ->  hi={2}, lo={3}")
     @CsvSource(delimiter = '|', value = {
@@ -667,6 +691,14 @@ class BasicExecutionTest {
         simulate("divu", $t1.number, $t2.number);
         assertEquals(hi, cpu.getRegister(HI));
         assertEquals(lo, cpu.getRegister(LO));
+    }
+
+    // hi and lo are UNPREDICTABLE then
+    @Test
+    void divuByZeroRaisesNoException() {
+        cpu.setRegister($t1, 7);
+        cpu.setRegister($t2, 0);
+        assertDoesNotThrow(() -> simulate("divu", $t1.number, $t2.number));
     }
 
     // -1 is 0xffffffff, the largest value of lo
@@ -1103,6 +1135,14 @@ class BasicExecutionTest {
         assertEquals(CAUSE_BREAKPOINT, cpu.getRegister(CAUSE));
     }
 
+    // MARS executes the services itself; there is none with the number 0
+    @Test
+    void syscallOfAnUnknownServiceRaisesAnException() {
+        cpu.setRegister($v0, 0);
+        assertThrows(ProcessingException.class, () -> simulate("syscall"));
+        assertEquals(CAUSE_SYSCALL, cpu.getRegister(CAUSE));
+    }
+
     // the word at 0x10010004 has the bytes 01 7f 80 ff (little endian)
     // result | address
     @ParameterizedTest(name = "[address={1}]  ->  result={0}")
@@ -1122,6 +1162,16 @@ class BasicExecutionTest {
         assertEquals(result, cpu.getRegister($t1));
     }
 
+    // 0x80000000 is the first address of the kernel, the program runs in user mode
+    @Test
+    void lbFromAKernelAddress() {
+        cpu.setRegister($t1, 0xDEAD_BEEF);
+        cpu.setRegister($t2, 0x80000000 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("lb", $t1.number, -100, $t2.number));
+        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
+        assertEquals(0xDEAD_BEEF, cpu.getRegister($t1));
+    }
+
     // the word at 0x10010004 has the bytes 01 7f 80 ff (little endian)
     // result | address
     @ParameterizedTest(name = "[address={1}]  ->  result={0}")
@@ -1139,6 +1189,16 @@ class BasicExecutionTest {
         cpu.setRegister($t2, address + 100);
         simulate("lbu", $t1.number, -100, $t2.number);
         assertEquals(result, cpu.getRegister($t1));
+    }
+
+    // 0x80000000 is the first address of the kernel, the program runs in user mode
+    @Test
+    void lbuFromAKernelAddress() {
+        cpu.setRegister($t1, 0xDEAD_BEEF);
+        cpu.setRegister($t2, 0x80000000 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("lbu", $t1.number, -100, $t2.number));
+        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
+        assertEquals(0xDEAD_BEEF, cpu.getRegister($t1));
     }
 
     // the word at 0x10010004 has the bytes 01 7f 80 ff (little endian)
@@ -1258,6 +1318,16 @@ class BasicExecutionTest {
         assertEquals(result, cpu.getRegister($t1));
     }
 
+    // 0x80000000 is the first address of the kernel, the program runs in user mode
+    @Test
+    void lwlFromAKernelAddress() {
+        cpu.setRegister($t1, 0xDEAD_BEEF);
+        cpu.setRegister($t2, 0x80000000 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("lwl", $t1.number, -100, $t2.number));
+        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
+        assertEquals(0xDEAD_BEEF, cpu.getRegister($t1));
+    }
+
     // $t1 is 0x55667788 before, each position in the word
     // result | address
     @ParameterizedTest(name = "[address={1}]  ->  result={0}")
@@ -1275,6 +1345,16 @@ class BasicExecutionTest {
         assertEquals(result, cpu.getRegister($t1));
     }
 
+    // 0x80000000 is the first address of the kernel, the program runs in user mode
+    @Test
+    void lwrFromAKernelAddress() {
+        cpu.setRegister($t1, 0xDEAD_BEEF);
+        cpu.setRegister($t2, 0x80000000 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("lwr", $t1.number, -100, $t2.number));
+        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
+        assertEquals(0xDEAD_BEEF, cpu.getRegister($t1));
+    }
+
     // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
     // word | address
     @ParameterizedTest(name = "[address={1}]  ->  {0}")
@@ -1290,6 +1370,14 @@ class BasicExecutionTest {
         cpu.setRegister($t2, address + 100);
         simulate("sb", $t1.number, -100, $t2.number);
         assertEquals(word, Globals.memory.getWord(0x10010004));
+    }
+
+    // 0x80000000 is the first address of the kernel, the program runs in user mode
+    @Test
+    void sbToAKernelAddress() {
+        cpu.setRegister($t2, 0x80000000 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("sb", $t1.number, -100, $t2.number));
+        assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
     }
 
     // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
@@ -1386,6 +1474,24 @@ class BasicExecutionTest {
         assertEquals(word, Globals.memory.getWord(0x10010004));
     }
 
+    // only one byte is stored, three more would reach the word below
+    @Test
+    void swlLeavesTheWordBelowUnchanged() throws Exception {
+        Globals.memory.setWord(0x10010000, 0x11223344);
+        cpu.setRegister($t1, 0x55667778);
+        cpu.setRegister($t2, 0x10010004 + 100);
+        simulate("swl", $t1.number, -100, $t2.number);
+        assertEquals(0x11223344, Globals.memory.getWord(0x10010000));
+    }
+
+    // 0x80000000 is the first address of the kernel, the program runs in user mode
+    @Test
+    void swlToAKernelAddress() {
+        cpu.setRegister($t2, 0x80000000 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("swl", $t1.number, -100, $t2.number));
+        assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
+    }
+
     // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
     // word | address
     @ParameterizedTest(name = "[address={1}]  ->  {0}")
@@ -1401,6 +1507,24 @@ class BasicExecutionTest {
         cpu.setRegister($t2, address + 100);
         simulate("swr", $t1.number, -100, $t2.number);
         assertEquals(word, Globals.memory.getWord(0x10010004));
+    }
+
+    // only one byte is stored, three more would reach the word above
+    @Test
+    void swrLeavesTheWordAboveUnchanged() throws Exception {
+        Globals.memory.setWord(0x10010008, 0x11223344);
+        cpu.setRegister($t1, 0x55667778);
+        cpu.setRegister($t2, 0x10010007 + 100);
+        simulate("swr", $t1.number, -100, $t2.number);
+        assertEquals(0x11223344, Globals.memory.getWord(0x10010008));
+    }
+
+    // 0x80000000 is the first address of the kernel, the program runs in user mode
+    @Test
+    void swrToAKernelAddress() {
+        cpu.setRegister($t2, 0x80000000 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("swr", $t1.number, -100, $t2.number));
+        assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
     }
 
     // address
@@ -1448,6 +1572,14 @@ class BasicExecutionTest {
         assertEquals(0x55667788, cpu.getRegister($f3));
     }
 
+    // 0x80000000 is the first address of the kernel, the program runs in user mode
+    @Test
+    void ldc1FromAKernelAddress() {
+        cpu.setRegister($t2, 0x80000000 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("ldc1", $f2.number, -100, $t2.number));
+        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
+    }
+
     // address
     @ParameterizedTest(name = "[address={0}]")
     @CsvSource(delimiter = '|', value = {
@@ -1491,6 +1623,14 @@ class BasicExecutionTest {
         simulate("sdc1", $f2.number, -100, $t2.number);
         assertEquals(0x11223344, Globals.memory.getWord(0x10010000));
         assertEquals(0x55667788, Globals.memory.getWord(0x10010004));
+    }
+
+    // 0x80000000 is the first address of the kernel, the program runs in user mode
+    @Test
+    void sdc1ToAKernelAddress() {
+        cpu.setRegister($t2, 0x80000000 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("sdc1", $f2.number, -100, $t2.number));
+        assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
     }
 
     @Test
@@ -1637,6 +1777,7 @@ class BasicExecutionTest {
     @CsvSource(delimiter = '|', value = {
             "0x3ffc0000 | 0x00000000 | 0x3ff80000 | 0x00000000 | 0x3fd00000 | 0x00000000", // 1.5 + 0.25: exact
             "0x43400000 | 0x00000000 | 0x43400000 | 0x00000000 | 0x3ff00000 | 0x00000000", // 9007199254740992 + 1: halfway: rounded to the even neighbour
+            "0x3fd33333 | 0x33333334 | 0x3fb99999 | 0x9999999a | 0x3fc99999 | 0x9999999a", // 0.1 + 0.2: the low words count
             "0x7ff00000 | 0x00000000 | 0x7fefffff | 0xffffffff | 0x7fefffff | 0xffffffff"  // largest + largest: largest value twice: infinity
     })
     void add_d(long resultHigh, long resultLow, long value1High, long value1Low, long value2High, long value2Low) throws Exception {
@@ -1673,6 +1814,7 @@ class BasicExecutionTest {
     @CsvSource(delimiter = '|', value = {
             "0x3ff40000 | 0x00000000 | 0x3ff80000 | 0x00000000 | 0x3fd00000 | 0x00000000", // 1.5 - 0.25: exact, the order matters
             "0xc3400000 | 0x00000000 | 0xc3400000 | 0x00000000 | 0x3ff00000 | 0x00000000", // -9007199254740992 - 1: halfway: rounded to the even neighbour
+            "0x3fc99999 | 0x99999999 | 0x3fd33333 | 0x33333333 | 0x3fb99999 | 0x9999999a", // 0.3 - 0.1: the low words count
             "0xfff00000 | 0x00000000 | 0xffefffff | 0xffffffff | 0x7fefffff | 0xffffffff"  // smallest - largest: smallest value twice: -infinity
     })
     void sub_d(long resultHigh, long resultLow, long value1High, long value1Low, long value2High, long value2Low) throws Exception {
@@ -1709,6 +1851,7 @@ class BasicExecutionTest {
     @CsvSource(delimiter = '|', value = {
             "0xc00e0000 | 0x00000000 | 0x3ff80000 | 0x00000000 | 0xc0040000 | 0x00000000", // 1.5 * -2.5: exact, with a sign
             "0x3fd33333 | 0x33333334 | 0x3fb99999 | 0x9999999a | 0x40080000 | 0x00000000", // 0.1 * 3: rounded
+            "0x3f947ae1 | 0x47ae147c | 0x3fb99999 | 0x9999999a | 0x3fc99999 | 0x9999999a", // 0.1 * 0.2: the low words count
             "0x7ff00000 | 0x00000000 | 0x7fefffff | 0xffffffff | 0x40000000 | 0x00000000"  // largest * 2: infinity
     })
     void mul_d(long resultHigh, long resultLow, long value1High, long value1Low, long value2High, long value2Low) throws Exception {
@@ -1745,6 +1888,7 @@ class BasicExecutionTest {
     @CsvSource(delimiter = '|', value = {
             "0x3fd00000 | 0x00000000 | 0x3ff00000 | 0x00000000 | 0x40100000 | 0x00000000", // 1 / 4: exact, the order matters
             "0x3fd55555 | 0x55555555 | 0x3ff00000 | 0x00000000 | 0x40080000 | 0x00000000", // 1 / 3: rounded
+            "0x3fd55555 | 0x55555556 | 0x3fb99999 | 0x9999999a | 0x3fd33333 | 0x33333333", // 0.1 / 0.3: the low words count
             "0xfff00000 | 0x00000000 | 0x3ff00000 | 0x00000000 | 0x80000000 | 0x00000000"  // 1 / -0: division by zero keeps the sign
     })
     void div_d(long resultHigh, long resultLow, long value1High, long value1Low, long value2High, long value2Low) throws Exception {
@@ -1874,6 +2018,7 @@ class BasicExecutionTest {
     @CsvSource(delimiter = '|', value = {
             "0x3ff80000 | 0x00000000 | 0x40020000 | 0x00000000", // 2.25: exact
             "0x3ff6a09e | 0x667f3bcd | 0x40000000 | 0x00000000", // 2: rounded
+            "0x3fd43d13 | 0x6248490f | 0x3fb99999 | 0x9999999a", // 0.1: the low word counts
             "0x80000000 | 0x00000000 | 0x80000000 | 0x00000000"  // -0: the only negative value with a root
     })
     void sqrt_d(long resultHigh, long resultLow, long valueHigh, long valueLow) throws Exception {
@@ -1965,6 +2110,8 @@ class BasicExecutionTest {
             "3           | 0x40300000", // 2.75: above one half
             "-2          | 0xc0100000", // -2.25: negative, below one half
             "-3          | 0xc0300000", // -2.75: negative, above one half
+            "-2          | 0xc0200000", // -2.5: negative, the even neighbour is above
+            "-4          | 0xc0600000", // -3.5: negative, the even neighbour is below
             "2147483647  | 0x4f000000", // 2147483648: first value beyond the largest word
             "-2147483648 | 0xcf000000", // smallest word
             "2147483647  | 0xcf000001", // next single below the smallest word
@@ -2034,6 +2181,7 @@ class BasicExecutionTest {
             "2147483647  | 0x41dfffff | 0xffc00000", // largest word
             "2147483647  | 0x41e00000 | 0x00000000", // 2147483648: first value beyond the largest word
             "-2147483648 | 0xc1e00000 | 0x00000000", // smallest word
+            "-2147483648 | 0xc1e00000 | 0x001fffff", // just above -2147483649: rounded up to the smallest word
             "2147483647  | 0xc1e00000 | 0x00200000", // below the smallest word
             "2147483647  | 0x7ff7ffff | 0xffffffff"  // NaN
     })
@@ -2058,6 +2206,7 @@ class BasicExecutionTest {
             "2147483647  | 0x41dfffff | 0xffc00000", // largest word
             "2147483647  | 0x41e00000 | 0x00000000", // 2147483648: first value beyond the largest word
             "-2147483648 | 0xc1e00000 | 0x00000000", // smallest word
+            "2147483647  | 0xc1e00000 | 0x00000001", // just below the smallest word: rounded down
             "2147483647  | 0xc1e00000 | 0x00200000", // below the smallest word
             "2147483647  | 0x7ff7ffff | 0xffffffff"  // NaN
     })
@@ -2082,6 +2231,8 @@ class BasicExecutionTest {
             "2147483647  | 0x41dfffff | 0xffc00000", // largest word
             "2147483647  | 0x41e00000 | 0x00000000", // 2147483648: first value beyond the largest word
             "-2147483648 | 0xc1e00000 | 0x00000000", // smallest word
+            "-2147483648 | 0xc1e00000 | 0x00100000", // -2147483648.5: the even neighbour is the smallest word
+            "2147483647  | 0xc1e00000 | 0x00100001", // just below -2147483648.5: rounded down
             "2147483647  | 0xc1e00000 | 0x00200000", // below the smallest word
             "2147483647  | 0x7ff7ffff | 0xffffffff"  // NaN
     })
@@ -2106,6 +2257,7 @@ class BasicExecutionTest {
             "2147483647  | 0x41dfffff | 0xffc00000", // largest word
             "2147483647  | 0x41e00000 | 0x00000000", // 2147483648: first value beyond the largest word
             "-2147483648 | 0xc1e00000 | 0x00000000", // smallest word
+            "-2147483648 | 0xc1e00000 | 0x001fffff", // just above -2147483649: rounded towards 0 to the smallest word
             "2147483647  | 0xc1e00000 | 0x00200000", // below the smallest word
             "2147483647  | 0x7ff7ffff | 0xffffffff"  // NaN
     })
@@ -2130,6 +2282,8 @@ class BasicExecutionTest {
             "2147483647  | 0x41dfffff | 0xffc00000", // largest word
             "2147483647  | 0x41e00000 | 0x00000000", // 2147483648: first value beyond the largest word
             "-2147483648 | 0xc1e00000 | 0x00000000", // smallest word
+            "-2147483648 | 0xc1e00000 | 0x00100000", // -2147483648.5: the even neighbour is the smallest word
+            "2147483647  | 0xc1e00000 | 0x00100001", // just below -2147483648.5: rounded down
             "2147483647  | 0xc1e00000 | 0x00200000", // below the smallest word
             "2147483647  | 0x7ff7ffff | 0xffffffff"  // NaN
     })
@@ -2237,6 +2391,22 @@ class BasicExecutionTest {
         assertEquals(0b10, cpu.getRegister(FCCR));
     }
 
+    // FCC1 is set before, so it has to be cleared
+    // value1 | value2, the bits of the registers
+    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x3f800000 | 0x40000000", // 1 and 2: smaller
+            "0x40000000 | 0x3f800000", // 2 and 1: greater
+            "0x7fbfffff | 0x3f800000"  // NaN is not comparable
+    })
+    void c_eq_sNamedConditionCodeFalse(long value1, long value2) throws Exception {
+        cpu.setRegister($f0, (int) value1);
+        cpu.setRegister($f1, (int) value2);
+        cpu.setRegister(FCCR, 0b11);
+        simulate("c.eq.s", 1, $f0.number, $f1.number);
+        assertEquals(0b01, cpu.getRegister(FCCR));
+    }
+
     // 1 and 2: smaller
     @Test
     void c_lt_sTrue() throws Exception {
@@ -2266,6 +2436,30 @@ class BasicExecutionTest {
 
     @Test
     void c_lt_sClearsOnlyTheNamedConditionCode() throws Exception {
+        cpu.setRegister(FCCR, 0b11);
+        simulate("c.lt.s", 1, $f0.number, $f1.number);
+        assertEquals(0b01, cpu.getRegister(FCCR));
+    }
+
+    // 1 and 2: smaller
+    @Test
+    void c_lt_sNamedConditionCodeTrue() throws Exception {
+        cpu.setRegister($f0, 0x3f800000);
+        cpu.setRegister($f1, 0x40000000);
+        simulate("c.lt.s", 1, $f0.number, $f1.number);
+        assertEquals(0b10, cpu.getRegister(FCCR));
+    }
+
+    // FCC1 is set before, so it has to be cleared
+    // value1 | value2, the bits of the registers
+    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x40000000 | 0x3f800000", // 2 and 1: greater
+            "0x7fbfffff | 0x3f800000"  // NaN is not comparable
+    })
+    void c_lt_sNamedConditionCodeFalse(long value1, long value2) throws Exception {
+        cpu.setRegister($f0, (int) value1);
+        cpu.setRegister($f1, (int) value2);
         cpu.setRegister(FCCR, 0b11);
         simulate("c.lt.s", 1, $f0.number, $f1.number);
         assertEquals(0b01, cpu.getRegister(FCCR));
@@ -2308,10 +2502,35 @@ class BasicExecutionTest {
         assertEquals(0b10, cpu.getRegister(FCCR));
     }
 
+    // 1 and 2: smaller
+    @Test
+    void c_le_sNamedConditionCodeTrue() throws Exception {
+        cpu.setRegister($f0, 0x3f800000);
+        cpu.setRegister($f1, 0x40000000);
+        simulate("c.le.s", 1, $f0.number, $f1.number);
+        assertEquals(0b10, cpu.getRegister(FCCR));
+    }
+
+    // FCC1 is set before, so it has to be cleared
+    // value1 | value2, the bits of the registers
+    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x40000000 | 0x3f800000", // 2 and 1: greater
+            "0x7fbfffff | 0x3f800000"  // NaN is not comparable
+    })
+    void c_le_sNamedConditionCodeFalse(long value1, long value2) throws Exception {
+        cpu.setRegister($f0, (int) value1);
+        cpu.setRegister($f1, (int) value2);
+        cpu.setRegister(FCCR, 0b11);
+        simulate("c.le.s", 1, $f0.number, $f1.number);
+        assertEquals(0b01, cpu.getRegister(FCCR));
+    }
+
     // value1High | value1Low | value2High | value2Low, the bits of the registers
     @ParameterizedTest(name = "[value1={0},{1}  value2={2},{3}]")
     @CsvSource(delimiter = '|', value = {
             "0x3ff00000 | 0x00000000 | 0x3ff00000 | 0x00000000", // 1 and 1: equal
+            "0x3ff00000 | 0x00000001 | 0x3ff00000 | 0x00000001", // next double above 1, on both sides
             "0x00000000 | 0x00000000 | 0x80000000 | 0x00000000"  // 0 and -0 are equal
     })
     void c_eq_dTrue(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
@@ -2330,6 +2549,8 @@ class BasicExecutionTest {
             "0x3ff00000 | 0x00000000 | 0x40000000 | 0x00000000", // 1 and 2: smaller
             "0x40000000 | 0x00000000 | 0x3ff00000 | 0x00000000", // 2 and 1: greater
             "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000", // NaN is not comparable
+            "0x3ff00000 | 0x00000001 | 0x3ff00000 | 0x00000002", // smaller, only in the low word
+            "0x3ff00000 | 0x00000002 | 0x3ff00000 | 0x00000001", // greater, only in the low word
             "0x3ff00000 | 0x00000000 | 0x7ff7ffff | 0xffffffff"  // on both sides
     })
     void c_eq_dFalse(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
@@ -2349,6 +2570,36 @@ class BasicExecutionTest {
         assertEquals(0b10, cpu.getRegister(FCCR));
     }
 
+    // next double above 1, on both sides
+    @Test
+    void c_eq_dNamedConditionCodeTrue() throws Exception {
+        cpu.setRegister($f3, 0x3ff00000);
+        cpu.setRegister($f2, 0x00000001);
+        cpu.setRegister($f5, 0x3ff00000);
+        cpu.setRegister($f4, 0x00000001);
+        simulate("c.eq.d", 1, $f2.number, $f4.number);
+        assertEquals(0b10, cpu.getRegister(FCCR));
+    }
+
+    // FCC1 is set before, so it has to be cleared
+    // value1High | value1Low | value2High | value2Low, the bits of the registers
+    @ParameterizedTest(name = "[value1={0},{1}  value2={2},{3}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x3ff00000 | 0x00000000 | 0x40000000 | 0x00000000", // 1 and 2: smaller, only in the high word
+            "0x3ff00000 | 0x00000001 | 0x3ff00000 | 0x00000002", // smaller, only in the low word
+            "0x3ff00000 | 0x00000002 | 0x3ff00000 | 0x00000001", // greater, only in the low word
+            "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000"  // NaN is not comparable
+    })
+    void c_eq_dNamedConditionCodeFalse(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
+        cpu.setRegister($f3, (int) value1High);
+        cpu.setRegister($f2, (int) value1Low);
+        cpu.setRegister($f5, (int) value2High);
+        cpu.setRegister($f4, (int) value2Low);
+        cpu.setRegister(FCCR, 0b11);
+        simulate("c.eq.d", 1, $f2.number, $f4.number);
+        assertEquals(0b01, cpu.getRegister(FCCR));
+    }
+
     // 1 and 2: smaller
     @Test
     void c_lt_dTrue() throws Exception {
@@ -2356,6 +2607,17 @@ class BasicExecutionTest {
         cpu.setRegister($f2, 0x00000000);
         cpu.setRegister($f5, 0x40000000);
         cpu.setRegister($f4, 0x00000000);
+        simulate("c.lt.d", $f2.number, $f4.number);
+        assertEquals(0b1, cpu.getRegister(FCCR));
+    }
+
+    // smaller, only in the low word
+    @Test
+    void c_lt_dTrueByTheLowWord() throws Exception {
+        cpu.setRegister($f3, 0x3ff00000);
+        cpu.setRegister($f2, 0x00000001);
+        cpu.setRegister($f5, 0x3ff00000);
+        cpu.setRegister($f4, 0x00000002);
         simulate("c.lt.d", $f2.number, $f4.number);
         assertEquals(0b1, cpu.getRegister(FCCR));
     }
@@ -2368,6 +2630,7 @@ class BasicExecutionTest {
             "0x40000000 | 0x00000000 | 0x3ff00000 | 0x00000000", // 2 and 1: greater
             "0x00000000 | 0x00000000 | 0x80000000 | 0x00000000", // 0 and -0 are equal
             "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000", // NaN is not comparable
+            "0x3ff00000 | 0x00000002 | 0x3ff00000 | 0x00000001", // greater, only in the low word
             "0x3ff00000 | 0x00000000 | 0x7ff7ffff | 0xffffffff"  // on both sides
     })
     void c_lt_dFalse(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
@@ -2390,8 +2653,42 @@ class BasicExecutionTest {
     // value1High | value1Low | value2High | value2Low, the bits of the registers
     @ParameterizedTest(name = "[value1={0},{1}  value2={2},{3}]")
     @CsvSource(delimiter = '|', value = {
+            "0x3ff00000 | 0x00000000 | 0x40000000 | 0x00000000", // 1 and 2: smaller, only in the high word
+            "0x3ff00000 | 0x00000001 | 0x3ff00000 | 0x00000002"  // smaller, only in the low word
+    })
+    void c_lt_dNamedConditionCodeTrue(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
+        cpu.setRegister($f3, (int) value1High);
+        cpu.setRegister($f2, (int) value1Low);
+        cpu.setRegister($f5, (int) value2High);
+        cpu.setRegister($f4, (int) value2Low);
+        simulate("c.lt.d", 1, $f2.number, $f4.number);
+        assertEquals(0b10, cpu.getRegister(FCCR));
+    }
+
+    // FCC1 is set before, so it has to be cleared
+    // value1High | value1Low | value2High | value2Low, the bits of the registers
+    @ParameterizedTest(name = "[value1={0},{1}  value2={2},{3}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x40000000 | 0x00000000 | 0x3ff00000 | 0x00000000", // 2 and 1: greater, only in the high word
+            "0x3ff00000 | 0x00000002 | 0x3ff00000 | 0x00000001", // greater, only in the low word
+            "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000"  // NaN is not comparable
+    })
+    void c_lt_dNamedConditionCodeFalse(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
+        cpu.setRegister($f3, (int) value1High);
+        cpu.setRegister($f2, (int) value1Low);
+        cpu.setRegister($f5, (int) value2High);
+        cpu.setRegister($f4, (int) value2Low);
+        cpu.setRegister(FCCR, 0b11);
+        simulate("c.lt.d", 1, $f2.number, $f4.number);
+        assertEquals(0b01, cpu.getRegister(FCCR));
+    }
+
+    // value1High | value1Low | value2High | value2Low, the bits of the registers
+    @ParameterizedTest(name = "[value1={0},{1}  value2={2},{3}]")
+    @CsvSource(delimiter = '|', value = {
             "0x3ff00000 | 0x00000000 | 0x40000000 | 0x00000000", // 1 and 2: smaller
             "0x3ff00000 | 0x00000000 | 0x3ff00000 | 0x00000000", // 1 and 1: equal
+            "0x3ff00000 | 0x00000001 | 0x3ff00000 | 0x00000002", // smaller, only in the low word
             "0x00000000 | 0x00000000 | 0x80000000 | 0x00000000"  // 0 and -0 are equal
     })
     void c_le_dTrue(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
@@ -2409,6 +2706,7 @@ class BasicExecutionTest {
     @CsvSource(delimiter = '|', value = {
             "0x40000000 | 0x00000000 | 0x3ff00000 | 0x00000000", // 2 and 1: greater
             "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000", // NaN is not comparable
+            "0x3ff00000 | 0x00000002 | 0x3ff00000 | 0x00000001", // greater, only in the low word
             "0x3ff00000 | 0x00000000 | 0x7ff7ffff | 0xffffffff"  // on both sides
     })
     void c_le_dFalse(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
@@ -2426,6 +2724,35 @@ class BasicExecutionTest {
     void c_le_dSetsOnlyTheNamedConditionCode() throws Exception {
         simulate("c.le.d", 1, $f2.number, $f4.number);
         assertEquals(0b10, cpu.getRegister(FCCR));
+    }
+
+    // smaller, only in the low word
+    @Test
+    void c_le_dNamedConditionCodeTrue() throws Exception {
+        cpu.setRegister($f3, 0x3ff00000);
+        cpu.setRegister($f2, 0x00000001);
+        cpu.setRegister($f5, 0x3ff00000);
+        cpu.setRegister($f4, 0x00000002);
+        simulate("c.le.d", 1, $f2.number, $f4.number);
+        assertEquals(0b10, cpu.getRegister(FCCR));
+    }
+
+    // FCC1 is set before, so it has to be cleared
+    // value1High | value1Low | value2High | value2Low, the bits of the registers
+    @ParameterizedTest(name = "[value1={0},{1}  value2={2},{3}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x40000000 | 0x00000000 | 0x3ff00000 | 0x00000000", // 2 and 1: greater, only in the high word
+            "0x3ff00000 | 0x00000002 | 0x3ff00000 | 0x00000001", // greater, only in the low word
+            "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000"  // NaN is not comparable
+    })
+    void c_le_dNamedConditionCodeFalse(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
+        cpu.setRegister($f3, (int) value1High);
+        cpu.setRegister($f2, (int) value1Low);
+        cpu.setRegister($f5, (int) value2High);
+        cpu.setRegister($f4, (int) value2Low);
+        cpu.setRegister(FCCR, 0b11);
+        simulate("c.le.d", 1, $f2.number, $f4.number);
+        assertEquals(0b01, cpu.getRegister(FCCR));
     }
 
     // result | FCCR in binary
@@ -2674,6 +3001,101 @@ class BasicExecutionTest {
         assertEquals((int) resultLow, cpu.getRegister($f2));
     }
 
+    // A double is in a register with an even number and the next one. Odd numbers are UNPREDICTABLE in the MIPS32
+    // specification (GNU as warns), MARS reports them as an error when the instruction is executed.
+
+    // operator | operands, one of them is the odd register
+    @ParameterizedTest(name = "{0}  {1}, {2}")
+    @CsvSource(delimiter = '|', value = {
+            "abs.d     | 3 | 4",
+            "abs.d     | 2 | 5",
+            "neg.d     | 3 | 4",
+            "neg.d     | 2 | 5",
+            "mov.d     | 3 | 4",
+            "mov.d     | 2 | 5",
+            "movf.d    | 3 | 4",
+            "movf.d    | 2 | 5",
+            "movt.d    | 3 | 4",
+            "movt.d    | 2 | 5",
+            "c.eq.d    | 3 | 4",
+            "c.eq.d    | 2 | 5",
+            "c.lt.d    | 3 | 4",
+            "c.lt.d    | 2 | 5",
+            "c.le.d    | 3 | 4",
+            "c.le.d    | 2 | 5",
+            "cvt.d.s   | 3 | 4",
+            "cvt.d.w   | 3 | 4",
+            "cvt.s.d   | 2 | 5",
+            "cvt.w.d   | 2 | 5",
+            "ceil.w.d  | 2 | 5",
+            "floor.w.d | 2 | 5",
+            "round.w.d | 2 | 5",
+            "trunc.w.d | 2 | 5"
+    })
+    void oddRegisterForADoubleWithTwoOperands(String operator, int operand1, int operand2) {
+        assertThrows(ProcessingException.class, () -> simulate(operator, operand1, operand2));
+    }
+
+    // operator | operands, one of the registers for a double is odd
+    @ParameterizedTest(name = "{0}  {1}, {2}, {3}")
+    @CsvSource(delimiter = '|', value = {
+            "add.d     | 3 | 4 | 6",
+            "add.d     | 2 | 5 | 6",
+            "add.d     | 2 | 4 | 7",
+            "sub.d     | 3 | 4 | 6",
+            "sub.d     | 2 | 5 | 6",
+            "sub.d     | 2 | 4 | 7",
+            "mul.d     | 3 | 4 | 6",
+            "mul.d     | 2 | 5 | 6",
+            "mul.d     | 2 | 4 | 7",
+            "div.d     | 3 | 4 | 6",
+            "div.d     | 2 | 5 | 6",
+            "div.d     | 2 | 4 | 7",
+            "movf.d    | 3 | 4 | 1", // fd, fs, cc
+            "movf.d    | 2 | 5 | 1",
+            "movt.d    | 3 | 4 | 1", // fd, fs, cc
+            "movt.d    | 2 | 5 | 1",
+            "movn.d    | 3 | 4 | 8", // fd, fs, rt
+            "movn.d    | 2 | 5 | 8",
+            "movz.d    | 3 | 4 | 8", // fd, fs, rt
+            "movz.d    | 2 | 5 | 8",
+            "c.eq.d    | 1 | 3 | 4", // cc, fs, ft
+            "c.eq.d    | 1 | 2 | 5",
+            "c.lt.d    | 1 | 3 | 4", // cc, fs, ft
+            "c.lt.d    | 1 | 2 | 5",
+            "c.le.d    | 1 | 3 | 4", // cc, fs, ft
+            "c.le.d    | 1 | 2 | 5"
+    })
+    void oddRegisterForADoubleWithThreeOperands(String operator, int operand1, int operand2, int operand3) {
+        assertThrows(ProcessingException.class, () -> simulate(operator, operand1, operand2, operand3));
+    }
+
+    // the simulation code reads a third operand, which sqrt.d does not have
+    // result | value, one of them is the odd register
+    @ParameterizedTest(name = "sqrt.d  {0}, {1}")
+    @CsvSource(delimiter = '|', value = {
+            "3 | 4",
+            "2 | 5"
+    })
+    void oddRegisterForSqrt_d(int result, int value) {
+        assertThrows(ProcessingException.class, () ->
+                instruction("sqrt.d", 2).getSimulationCode().simulate(new StatementWithOperands(result, value, 0)));
+    }
+
+    // the address is valid, so only the register can be the reason
+    @Test
+    void oddRegisterForLdc1() {
+        cpu.setRegister($t2, 0x10010000);
+        assertThrows(ProcessingException.class, () -> simulate("ldc1", $f3.number, 0, $t2.number));
+    }
+
+    // the address is valid, so only the register can be the reason
+    @Test
+    void oddRegisterForSdc1() {
+        cpu.setRegister($t2, 0x10010000);
+        assertThrows(ProcessingException.class, () -> simulate("sdc1", $f3.number, 0, $t2.number));
+    }
+
     @Test
     void eretContinuesAtEpc() throws Exception {
         cpu.setRegister(EPC, 0x00400010);
@@ -2714,5 +3136,35 @@ class BasicExecutionTest {
         assertThrows(ProcessingException.class, () -> simulate("teq", $t1.number, $t2.number));
         // IM, 0, UM, 0, ERL, EXL, IE; after reset only EXL is different
         assertEquals(0b11111111_000_1_0_0_1_1, cpu.getRegister(STATUS));
+    }
+
+    // an address error also sets BadVAddr, shown with a misaligned address; ldc1 and sdc1 check the alignment themselves
+
+    @Test
+    void lwSetsBadVAddr() {
+        cpu.setRegister($t2, 0x10010001 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("lw", $t1.number, -100, $t2.number));
+        assertEquals(0x10010001, cpu.getRegister(BADVADDR));
+    }
+
+    @Test
+    void ldc1SetsBadVAddr() {
+        cpu.setRegister($t2, 0x10010001 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("ldc1", $f2.number, -100, $t2.number));
+        assertEquals(0x10010001, cpu.getRegister(BADVADDR));
+    }
+
+    @Test
+    void swSetsBadVAddr() {
+        cpu.setRegister($t2, 0x10010001 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("sw", $t1.number, -100, $t2.number));
+        assertEquals(0x10010001, cpu.getRegister(BADVADDR));
+    }
+
+    @Test
+    void sdc1SetsBadVAddr() {
+        cpu.setRegister($t2, 0x10010001 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("sdc1", $f2.number, -100, $t2.number));
+        assertEquals(0x10010001, cpu.getRegister(BADVADDR));
     }
 }
