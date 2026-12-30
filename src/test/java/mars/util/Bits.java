@@ -1,7 +1,7 @@
 package mars.util;
 
 import org.junit.jupiter.params.converter.ConvertWith;
-import org.junit.jupiter.params.converter.TypedArgumentConverter;
+import org.junit.jupiter.params.converter.SimpleArgumentConverter;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -9,7 +9,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * The 32 bits of a register or an address in the table of a parameterized test, as a hexadecimal number: "0x80000000".
+ * Bits in the table of a parameterized test, as a hexadecimal number:
+ * an int has the 32 bits of a register or an address, "0x80000000", a long the 64 bits of a double, "0x3ff80000_00000000".
  * JUnit itself converts to an int only up to 0x7fffffff.
  */
 @Target(ElementType.PARAMETER)
@@ -17,17 +18,19 @@ import java.lang.annotation.Target;
 @ConvertWith(Bits.Converter.class)
 public @interface Bits {
 
-    final class Converter extends TypedArgumentConverter<String, Integer> {
-
-        Converter() {
-            super(String.class, Integer.class);
-        }
+    final class Converter extends SimpleArgumentConverter {
 
         @Override
-        protected Integer convert(String source) {
-            if (!source.startsWith("0x"))
-                throw new IllegalArgumentException("not a hexadecimal number: " + source);
-            return Integer.parseUnsignedInt(source.substring(2), 16);
+        protected Object convert(Object source, Class<?> targetType) {
+            String number = (String) source;
+            if (!number.startsWith("0x"))
+                throw new IllegalArgumentException("not a hexadecimal number: " + number);
+            String digits = number.substring(2).replace("_", "");
+            if (targetType == int.class)
+                return Integer.parseUnsignedInt(digits, 16);
+            if (targetType == long.class)
+                return Long.parseUnsignedLong(digits, 16);
+            throw new IllegalArgumentException("@Bits is for int and long, not for " + targetType);
         }
     }
 }

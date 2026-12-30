@@ -15,11 +15,14 @@ import java.util.OptionalInt;
 import static mars.util.Cpu.Cp0.CAUSE;
 import static mars.util.Cpu.Fcr.FCCR;
 import static mars.util.Cpu.Fpr.$f1;
+import static mars.util.Cpu.Fpr.$f2;
+import static mars.util.Cpu.Fpr.$f3;
 import static mars.util.Cpu.Gpr.$t0;
 import static mars.util.Cpu.Special.HI;
 import static mars.util.Cpu.Special.LO;
 import static mars.util.Cpu.Special.PC;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class CpuTest {
 
@@ -108,6 +111,28 @@ class CpuTest {
     void floatingPointRegisterKeepsAllBits() {
         cpu.setRegister($f1, 0x7f800001);
         assertEquals(0x7f800001, cpu.getRegister($f1));
+    }
+
+    // both words have the sign bit
+    @Test
+    void doubleIsSetInTwoRegisters() {
+        cpu.setDouble($f2, 0x81234567_89abcdefL);
+        assertEquals(0x81234567, cpu.getRegister($f3));
+        assertEquals(0x89abcdef, cpu.getRegister($f2));
+    }
+
+    // both words have the sign bit
+    @Test
+    void doubleIsReadFromTwoRegisters() {
+        cpu.setRegister($f3, 0x81234567);
+        cpu.setRegister($f2, 0x89abcdef);
+        assertEquals(0x81234567_89abcdefL, cpu.getDouble($f2));
+    }
+
+    @Test
+    void doubleInAnOddRegisterIsRejected() {
+        assertThrows(IllegalArgumentException.class, () -> cpu.setDouble($f3, 0));
+        assertThrows(IllegalArgumentException.class, () -> cpu.getDouble($f3));
     }
 
     @Test

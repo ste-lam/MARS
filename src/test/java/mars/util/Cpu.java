@@ -173,6 +173,23 @@ public final class Cpu {
         return Coprocessor1.getIntFromRegister(register.number);
     }
 
+    /** A double is in two registers: the low word is in the given one, which has an even number, the high word in the next. */
+    public void setDouble(Fpr register, long bits) {
+        setRegister(register, (int) bits);
+        setRegister(highWordOf(register), (int) (bits >>> 32));
+    }
+
+    public long getDouble(Fpr register) {
+        long highWord = getRegister(highWordOf(register));
+        return highWord << 32 | Integer.toUnsignedLong(getRegister(register));
+    }
+
+    private static Fpr highWordOf(Fpr register) {
+        if (register.number % 2 != 0)
+            throw new IllegalArgumentException("a double is in a register with an even number, not in " + register);
+        return Fpr.values()[register.number + 1];
+    }
+
     public void setRegister(Special register, int value) {
         Objects.requireNonNull(register);
         switch (register) {
