@@ -22,9 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  */
 class BasicDelaySlotExceptionTest {
 
-    // Cause register: BD (bit 31) and ExcCode (bits 6..2)
-    private static final int CAUSE_TRAP = 0b01101_00; // Tr, 13
-    private static final int CAUSE_TRAP_IN_A_DELAY_SLOT = 0x80000000 | CAUSE_TRAP;
+    // Cause register: BD (bit 31) and ExcCode (bits 6..2); Tr is 13
+    private static final int CAUSE_TRAP = 0x00000034;
+    private static final int CAUSE_TRAP_IN_A_DELAY_SLOT = 0x80000034;
 
     private final MarsRunner runner = new MarsRunner();
 
