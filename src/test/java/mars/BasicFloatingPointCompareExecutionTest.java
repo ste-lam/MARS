@@ -428,4 +428,80 @@ class BasicFloatingPointCompareExecutionTest {
         simulate("c.le.d", 1, $f2.number, $f4.number);
         assertRegister(0b01, cpu, FCCR);
     }
+
+    // value1 is 1, the comparison is true: only the named condition code is set
+    // operator | value2 | cc | FCCR in binary
+    @ParameterizedTest(name = "{0} {2}")
+    @CsvSource(delimiter = '|', value = {
+            "c.eq.s | 0x3f800000 | 0 | 00000001",
+            "c.eq.s | 0x3f800000 | 7 | 10000000",
+            "c.lt.s | 0x40000000 | 0 | 00000001",
+            "c.lt.s | 0x40000000 | 7 | 10000000",
+            "c.le.s | 0x3f800000 | 0 | 00000001",
+            "c.le.s | 0x3f800000 | 7 | 10000000"
+    })
+    void comparisonOfSinglesSetsTheFirstAndTheLastConditionCode(String operator, @Bits int value2, int cc, String fccr) throws Exception {
+        cpu.setRegister($f0, 0x3f800000);
+        cpu.setRegister($f1, value2);
+        cpu.setRegister(FCCR, 0b00000000);
+        simulate(operator, cc, $f0.number, $f1.number);
+        assertRegister(Integer.parseInt(fccr, 2), cpu, FCCR);
+    }
+
+    // value1 is 1, the comparison is false: only the named condition code is cleared
+    // operator | value2 | cc | FCCR in binary
+    @ParameterizedTest(name = "{0} {2}")
+    @CsvSource(delimiter = '|', value = {
+            "c.eq.s | 0x40000000 | 0 | 11111110",
+            "c.eq.s | 0x40000000 | 7 | 01111111",
+            "c.lt.s | 0x3f800000 | 0 | 11111110",
+            "c.lt.s | 0x3f800000 | 7 | 01111111",
+            "c.le.s | 0x3f000000 | 0 | 11111110",
+            "c.le.s | 0x3f000000 | 7 | 01111111"
+    })
+    void comparisonOfSinglesClearsTheFirstAndTheLastConditionCode(String operator, @Bits int value2, int cc, String fccr) throws Exception {
+        cpu.setRegister($f0, 0x3f800000);
+        cpu.setRegister($f1, value2);
+        cpu.setRegister(FCCR, 0b11111111);
+        simulate(operator, cc, $f0.number, $f1.number);
+        assertRegister(Integer.parseInt(fccr, 2), cpu, FCCR);
+    }
+
+    // value1 is 1, the comparison is true: only the named condition code is set
+    // operator | value2 | cc | FCCR in binary
+    @ParameterizedTest(name = "{0} {2}")
+    @CsvSource(delimiter = '|', value = {
+            "c.eq.d | 0x3ff00000_00000000 | 0 | 00000001",
+            "c.eq.d | 0x3ff00000_00000000 | 7 | 10000000",
+            "c.lt.d | 0x40000000_00000000 | 0 | 00000001",
+            "c.lt.d | 0x40000000_00000000 | 7 | 10000000",
+            "c.le.d | 0x3ff00000_00000000 | 0 | 00000001",
+            "c.le.d | 0x3ff00000_00000000 | 7 | 10000000"
+    })
+    void comparisonOfDoublesSetsTheFirstAndTheLastConditionCode(String operator, @Bits long value2, int cc, String fccr) throws Exception {
+        cpu.setRegisterPair($f2, 0x3ff00000_00000000L);
+        cpu.setRegisterPair($f4, value2);
+        cpu.setRegister(FCCR, 0b00000000);
+        simulate(operator, cc, $f2.number, $f4.number);
+        assertRegister(Integer.parseInt(fccr, 2), cpu, FCCR);
+    }
+
+    // value1 is 1, the comparison is false: only the named condition code is cleared
+    // operator | value2 | cc | FCCR in binary
+    @ParameterizedTest(name = "{0} {2}")
+    @CsvSource(delimiter = '|', value = {
+            "c.eq.d | 0x40000000_00000000 | 0 | 11111110",
+            "c.eq.d | 0x40000000_00000000 | 7 | 01111111",
+            "c.lt.d | 0x3ff00000_00000000 | 0 | 11111110",
+            "c.lt.d | 0x3ff00000_00000000 | 7 | 01111111",
+            "c.le.d | 0x3fe00000_00000000 | 0 | 11111110",
+            "c.le.d | 0x3fe00000_00000000 | 7 | 01111111"
+    })
+    void comparisonOfDoublesClearsTheFirstAndTheLastConditionCode(String operator, @Bits long value2, int cc, String fccr) throws Exception {
+        cpu.setRegisterPair($f2, 0x3ff00000_00000000L);
+        cpu.setRegisterPair($f4, value2);
+        cpu.setRegister(FCCR, 0b11111111);
+        simulate(operator, cc, $f2.number, $f4.number);
+        assertRegister(Integer.parseInt(fccr, 2), cpu, FCCR);
+    }
 }

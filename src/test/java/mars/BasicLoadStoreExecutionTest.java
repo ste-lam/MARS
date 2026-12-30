@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static mars.util.Cpu.Cp0.BADVADDR;
 import static mars.util.Cpu.Cp0.CAUSE;
@@ -23,7 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /**
  * Loads and stores, with their address errors.
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
- * The tables have the result first, then the address. The offset is always -100, the base register is 100 above the address.
+ * The tables have the result first, then the address. The offset is -100, the base register is 100 above the address.
+ * The limits of the offset have their own tests, with the same address for all instructions.
  * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
  * that the instruction did not write its result, or that the test forgot an operand.
  * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
@@ -443,6 +445,110 @@ class BasicLoadStoreExecutionTest {
         simulate("sdc1", $f2.number, -100, $t2.number);
         assertMemory(0x11223344, 0x10010000);
         assertMemory(0x55667788, 0x10010004);
+    }
+
+    // the smallest and the largest offset, the address is always 0x10010004
+
+    // operator | offset | result; lwl loads only the highest byte of the register
+    @ParameterizedTest(name = "{0} with offset {1}")
+    @CsvSource(delimiter = '|', value = {
+            "lb  | -32768 | 0x00000044",
+            "lb  | 32767  | 0x00000044",
+            "lbu | -32768 | 0x00000044",
+            "lbu | 32767  | 0x00000044",
+            "lh  | -32768 | 0x00003344",
+            "lh  | 32767  | 0x00003344",
+            "lhu | -32768 | 0x00003344",
+            "lhu | 32767  | 0x00003344",
+            "lw  | -32768 | 0x11223344",
+            "lw  | 32767  | 0x11223344",
+            "ll  | -32768 | 0x11223344",
+            "ll  | 32767  | 0x11223344",
+            "lwl | -32768 | 0x44adbeef",
+            "lwl | 32767  | 0x44adbeef",
+            "lwr | -32768 | 0x11223344",
+            "lwr | 32767  | 0x11223344"
+    })
+    void loadWithTheLimitsOfTheOffset(String operator, int offset, @Bits int result) throws Exception {
+        Globals.memory.setWord(0x10010004, 0x11223344);
+        cpu.setRegister($t1, 0xDEAD_BEEF);
+        cpu.setRegister($t2, 0x10010004 - offset);
+        simulate(operator, $t1.number, offset, $t2.number);
+        assertRegister(result, cpu, $t1);
+    }
+
+    // operator | offset | word; swl stores only the highest byte of the register
+    @ParameterizedTest(name = "{0} with offset {1}")
+    @CsvSource(delimiter = '|', value = {
+            "sb  | -32768 | 0x11223378",
+            "sb  | 32767  | 0x11223378",
+            "sh  | -32768 | 0x11227778",
+            "sh  | 32767  | 0x11227778",
+            "sw  | -32768 | 0x55667778",
+            "sw  | 32767  | 0x55667778",
+            "swl | -32768 | 0x11223355",
+            "swl | 32767  | 0x11223355",
+            "swr | -32768 | 0x55667778",
+            "swr | 32767  | 0x55667778"
+    })
+    void storeWithTheLimitsOfTheOffset(String operator, int offset, @Bits int word) throws Exception {
+        Globals.memory.setWord(0x10010004, 0x11223344);
+        cpu.setRegister($t1, 0x55667778);
+        cpu.setRegister($t2, 0x10010004 - offset);
+        simulate(operator, $t1.number, offset, $t2.number);
+        assertMemory(word, 0x10010004);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {-32768, 32767})
+    void scWithTheLimitsOfTheOffset(int offset) throws Exception {
+        cpu.setRegister($t1, 0x55667778);
+        cpu.setRegister($t2, 0x10010004 - offset);
+        simulate("ll", $t3.number, offset, $t2.number);
+        simulate("sc", $t1.number, offset, $t2.number);
+        assertMemory(0x55667778, 0x10010004);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {-32768, 32767})
+    void lwc1WithTheLimitsOfTheOffset(int offset) throws Exception {
+        Globals.memory.setWord(0x10010004, 0x11223344);
+        cpu.setRegister($t2, 0x10010004 - offset);
+        simulate("lwc1", $f1.number, offset, $t2.number);
+        assertRegister(0x11223344, cpu, $f1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {-32768, 32767})
+    void swc1WithTheLimitsOfTheOffset(int offset) throws Exception {
+        cpu.setRegister($f1, 0x11223344);
+        cpu.setRegister($t2, 0x10010004 - offset);
+        simulate("swc1", $f1.number, offset, $t2.number);
+        assertMemory(0x11223344, 0x10010004);
+    }
+
+    // a double needs an address that is a multiple of 8
+    @ParameterizedTest
+    @ValueSource(ints = {-32768, 32767})
+    void ldc1WithTheLimitsOfTheOffset(int offset) throws Exception {
+        Globals.memory.setWord(0x10010008, 0x11223344);
+        Globals.memory.setWord(0x1001000c, 0x55667788);
+        cpu.setRegister($t2, 0x10010008 - offset);
+        simulate("ldc1", $f2.number, offset, $t2.number);
+        assertRegister(0x11223344, cpu, $f2);
+        assertRegister(0x55667788, cpu, $f3);
+    }
+
+    // a double needs an address that is a multiple of 8
+    @ParameterizedTest
+    @ValueSource(ints = {-32768, 32767})
+    void sdc1WithTheLimitsOfTheOffset(int offset) throws Exception {
+        cpu.setRegister($f2, 0x11223344);
+        cpu.setRegister($f3, 0x55667788);
+        cpu.setRegister($t2, 0x10010008 - offset);
+        simulate("sdc1", $f2.number, offset, $t2.number);
+        assertMemory(0x11223344, 0x10010008);
+        assertMemory(0x55667788, 0x1001000c);
     }
 
     // an address error also sets BadVAddr, shown with a misaligned address; ldc1 and sdc1 check the alignment themselves

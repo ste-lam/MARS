@@ -189,8 +189,10 @@ class BasicTrapExecutionTest {
     // value | immediate
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "5  | 5", // equal
-            "-1 | -1" // extended with its sign, -1 is equal to -1
+            "5      | 5",     // equal
+            "-1     | -1",    // extended with its sign, -1 is equal to -1
+            "32767  | 32767", // largest immediate: equal
+            "-32768 | -32768" // smallest immediate: equal
     })
     void teqiTraps(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -223,8 +225,10 @@ class BasicTrapExecutionTest {
 
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "5  | 5", // equal
-            "-1 | -1" // extended with its sign, -1 is equal to -1
+            "5      | 5",     // equal
+            "-1     | -1",    // extended with its sign, -1 is equal to -1
+            "32767  | 32767", // largest immediate: equal
+            "-32768 | -32768" // smallest immediate: equal
     })
     void tneiDoesNotTrap(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -235,9 +239,11 @@ class BasicTrapExecutionTest {
     // value | immediate
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "0 | 0", // equal
-            "6 | 5", // greater
-            "0 | -1" // the same the other way round
+            "0      | 0",     // equal
+            "6      | 5",     // greater
+            "0      | -1",    // the same the other way round
+            "32767  | 32767", // largest immediate: equal
+            "-32768 | -32768" // smallest immediate: equal
     })
     void tgeiTraps(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -247,9 +253,11 @@ class BasicTrapExecutionTest {
 
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "5  | 6", // smaller
-            "-1 | 0", // signs differ: -1 is smaller if signed, greater if unsigned
-            "-2 | -1" // both negative
+            "5      | 6",     // smaller
+            "-1     | 0",     // signs differ: -1 is smaller if signed, greater if unsigned
+            "-2     | -1",    // both negative
+            "32766  | 32767", // largest immediate: smaller
+            "-32769 | -32768" // smallest immediate: smaller
     })
     void tgeiDoesNotTrap(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -260,9 +268,11 @@ class BasicTrapExecutionTest {
     // value | immediate
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "0  | 0", // equal
-            "6  | 5", // greater
-            "-1 | 0"  // signs differ: -1 is smaller if signed, greater if unsigned
+            "0      | 0",     // equal
+            "6      | 5",     // greater
+            "-1     | 0",     // signs differ: -1 is smaller if signed, greater if unsigned
+            "32767  | 32767", // largest immediate: equal
+            "-32768 | -32768" // smallest immediate: equal
     })
     void tgeiuTraps(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -272,10 +282,12 @@ class BasicTrapExecutionTest {
 
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "5     | 6",  // smaller
-            "0     | -1", // the same the other way round
-            "-2    | -1", // both negative
-            "65536 | -1"  // extended with its sign, -1 is the largest value; with zeros it would be 65535
+            "5      | 6",     // smaller
+            "0      | -1",    // the same the other way round
+            "-2     | -1",    // both negative
+            "65536  | -1",    // extended with its sign, -1 is the largest value; with zeros it would be 65535
+            "32766  | 32767", // largest immediate: smaller
+            "-32769 | -32768" // smallest immediate: smaller
     })
     void tgeiuDoesNotTrap(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -286,9 +298,11 @@ class BasicTrapExecutionTest {
     // value | immediate
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "5  | 6", // smaller
-            "-1 | 0", // signs differ: -1 is smaller if signed, greater if unsigned
-            "-2 | -1" // both negative
+            "5      | 6",     // smaller
+            "-1     | 0",     // signs differ: -1 is smaller if signed, greater if unsigned
+            "-2     | -1",    // both negative
+            "32766  | 32767", // largest immediate: smaller
+            "-32769 | -32768" // smallest immediate: smaller
     })
     void tltiTraps(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -298,9 +312,11 @@ class BasicTrapExecutionTest {
 
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "0 | 0", // equal
-            "6 | 5", // greater
-            "0 | -1" // the same the other way round
+            "0      | 0",     // equal
+            "6      | 5",     // greater
+            "0      | -1",    // the same the other way round
+            "32767  | 32767", // largest immediate: equal
+            "-32768 | -32768" // smallest immediate: equal
     })
     void tltiDoesNotTrap(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -311,10 +327,12 @@ class BasicTrapExecutionTest {
     // value | immediate
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "5     | 6",  // smaller
-            "0     | -1", // the same the other way round
-            "-2    | -1", // both negative
-            "65536 | -1"  // extended with its sign, -1 is the largest value; with zeros it would be 65535
+            "5      | 6",     // smaller
+            "0      | -1",    // the same the other way round
+            "-2     | -1",    // both negative
+            "65536  | -1",    // extended with its sign, -1 is the largest value; with zeros it would be 65535
+            "32766  | 32767", // largest immediate: smaller
+            "-32769 | -32768" // smallest immediate: smaller
     })
     void tltiuTraps(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -324,9 +342,11 @@ class BasicTrapExecutionTest {
 
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "0  | 0", // equal
-            "6  | 5", // greater
-            "-1 | 0"  // signs differ: -1 is smaller if signed, greater if unsigned
+            "0      | 0",     // equal
+            "6      | 5",     // greater
+            "-1     | 0",     // signs differ: -1 is smaller if signed, greater if unsigned
+            "32767  | 32767", // largest immediate: equal
+            "-32768 | -32768" // smallest immediate: equal
     })
     void tltiuDoesNotTrap(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);

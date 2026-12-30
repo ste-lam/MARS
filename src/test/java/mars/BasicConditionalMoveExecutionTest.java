@@ -234,6 +234,54 @@ class BasicConditionalMoveExecutionTest {
         assertRegisterPair(result, cpu, $f2);
     }
 
+    // only the named condition code fulfils the condition
+    // operator | cc | FCCR in binary
+    @ParameterizedTest(name = "{0} with cc {1}")
+    @CsvSource(delimiter = '|', value = {
+            "movf | 0 | 11111110",
+            "movf | 7 | 01111111",
+            "movt | 0 | 00000001",
+            "movt | 7 | 10000000"
+    })
+    void moveOnTheFirstAndTheLastConditionCode(String operator, int cc, String fccr) throws Exception {
+        cpu.setRegister($t2, 7);
+        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        simulate(operator, $t1.number, $t2.number, cc);
+        assertRegister(7, cpu, $t1);
+    }
+
+    // only the named condition code fulfils the condition
+    // operator | cc | FCCR in binary
+    @ParameterizedTest(name = "{0} with cc {1}")
+    @CsvSource(delimiter = '|', value = {
+            "movf.s | 0 | 11111110",
+            "movf.s | 7 | 01111111",
+            "movt.s | 0 | 00000001",
+            "movt.s | 7 | 10000000"
+    })
+    void moveOfASingleOnTheFirstAndTheLastConditionCode(String operator, int cc, String fccr) throws Exception {
+        cpu.setRegister($f1, 7);
+        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        simulate(operator, $f0.number, $f1.number, cc);
+        assertRegister(7, cpu, $f0);
+    }
+
+    // only the named condition code fulfils the condition
+    // operator | cc | FCCR in binary
+    @ParameterizedTest(name = "{0} with cc {1}")
+    @CsvSource(delimiter = '|', value = {
+            "movf.d | 0 | 11111110",
+            "movf.d | 7 | 01111111",
+            "movt.d | 0 | 00000001",
+            "movt.d | 7 | 10000000"
+    })
+    void moveOfADoubleOnTheFirstAndTheLastConditionCode(String operator, int cc, String fccr) throws Exception {
+        cpu.setRegisterPair($f4, 0x00000008_00000007L);
+        cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
+        simulate(operator, $f2.number, $f4.number, cc);
+        assertRegisterPair(0x00000008_00000007L, cpu, $f2);
+    }
+
     // result | condition
     @ParameterizedTest(name = "[condition={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {

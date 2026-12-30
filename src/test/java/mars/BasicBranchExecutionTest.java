@@ -437,6 +437,73 @@ class BasicBranchExecutionTest {
         assertNoBranch(cpu);
     }
 
+    // operator | value that takes the branch | offset | target
+    @ParameterizedTest(name = "{0} with offset {2}")
+    @CsvSource(delimiter = '|', value = {
+            "bgez   | 0  | -32768 | 0x003e0004",
+            "bgez   | 0  | 32767  | 0x00420000",
+            "bgezal | 0  | -32768 | 0x003e0004",
+            "bgezal | 0  | 32767  | 0x00420000",
+            "bgtz   | 1  | -32768 | 0x003e0004",
+            "bgtz   | 1  | 32767  | 0x00420000",
+            "blez   | 0  | -32768 | 0x003e0004",
+            "blez   | 0  | 32767  | 0x00420000",
+            "bltz   | -1 | -32768 | 0x003e0004",
+            "bltz   | -1 | 32767  | 0x00420000",
+            "bltzal | -1 | -32768 | 0x003e0004",
+            "bltzal | -1 | 32767  | 0x00420000"
+    })
+    void branchOnOneRegisterWithTheLimitsOfTheOffset(String operator, int value, int offset, @Bits int target) throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, value);
+        simulate(operator, $t1.number, offset);
+        assertBranchTarget(target, cpu);
+    }
+
+    // offset | target
+    @ParameterizedTest(name = "bne with offset {0}")
+    @CsvSource(delimiter = '|', value = {
+            "-32768 | 0x003e0004",
+            "32767  | 0x00420000"
+    })
+    void bneWithTheLimitsOfTheOffset(int offset, @Bits int target) throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, 5);
+        cpu.setRegister($t2, 6);
+        simulate("bne", $t1.number, $t2.number, offset);
+        assertBranchTarget(target, cpu);
+    }
+
+    // operator | FCC0 | offset | target
+    @ParameterizedTest(name = "{0} with offset {2}")
+    @CsvSource(delimiter = '|', value = {
+            "bc1f | 0 | -32768 | 0x003e0004",
+            "bc1f | 0 | 32767  | 0x00420000",
+            "bc1t | 1 | -32768 | 0x003e0004",
+            "bc1t | 1 | 32767  | 0x00420000"
+    })
+    void branchOnAConditionCodeWithTheLimitsOfTheOffset(String operator, int conditionCode, int offset, @Bits int target) throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister(FCCR, conditionCode);
+        simulate(operator, offset);
+        assertBranchTarget(target, cpu);
+    }
+
+    // operator | FCC0 | offset | target
+    @ParameterizedTest(name = "{0} 0 with offset {2}")
+    @CsvSource(delimiter = '|', value = {
+            "bc1f | 0 | -32768 | 0x003e0004",
+            "bc1f | 0 | 32767  | 0x00420000",
+            "bc1t | 1 | -32768 | 0x003e0004",
+            "bc1t | 1 | 32767  | 0x00420000"
+    })
+    void branchOnANamedConditionCodeWithTheLimitsOfTheOffset(String operator, int conditionCode, int offset, @Bits int target) throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister(FCCR, conditionCode);
+        simulate(operator, 0, offset);
+        assertBranchTarget(target, cpu);
+    }
+
     // target | pc | instr_index
     @ParameterizedTest(name = "[target={0}, pc={1}, instrIndex={2}]")
     @CsvSource(delimiter = '|', value = {
