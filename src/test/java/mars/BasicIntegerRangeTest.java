@@ -2,6 +2,7 @@ package mars;
 
 import mars.util.MarsRunner;
 import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -138,5 +139,13 @@ class BasicIntegerRangeTest {
     void conditionFlagKnownDefect(String instruction, String valid, String invalid) throws Exception {
         assemble(instruction.replace("N", valid));
         assertErrorInLine(1, () -> assemble(instruction.replace("N", invalid)));
+    }
+
+    // the code field has 20 bits
+    @Disabled("known defect: a break code above 65535 is rejected")
+    @Test
+    void breakCodeKnownDefect() throws Exception {
+        assemble("break 1048575");
+        assertErrorInLine(1, () -> assemble("break 1048576"));
     }
 }

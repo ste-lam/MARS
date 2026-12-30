@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static mars.util.Cpu.Cp0.BADVADDR;
 import static mars.util.Cpu.Cp0.CAUSE;
@@ -44,9 +45,14 @@ class BasicExceptionExecutionTest {
         assertRegister(CAUSE_BREAKPOINT, cpu, CAUSE);
     }
 
-    @Test
-    void breakWithACodeRaisesAnException() {
-        assertThrows(ProcessingException.class, () -> simulate("break", 100));
+    // the code is only for the debugger, it does not change the exception
+    @ParameterizedTest
+    @ValueSource(ints = {
+            0,      // smallest code
+            1048575 // largest code, the field has 20 bits
+    })
+    void breakWithACodeRaisesAnException(int code) {
+        assertThrows(ProcessingException.class, () -> simulate("break", code));
         assertRegister(CAUSE_BREAKPOINT, cpu, CAUSE);
     }
 
