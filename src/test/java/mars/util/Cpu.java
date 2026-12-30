@@ -3,6 +3,7 @@ package mars.util;
 import mars.Globals;
 import mars.mips.hardware.Coprocessor0;
 import mars.mips.hardware.Coprocessor1;
+import mars.mips.hardware.InvalidRegisterAccessException;
 import mars.mips.hardware.MemoryConfigurations;
 import mars.mips.hardware.RegisterFile;
 import mars.simulator.DelayedBranch;
@@ -187,20 +188,14 @@ public final class Cpu {
     }
 
     /** A double is in two registers: the low word is in the given one, which has an even number, the high word in the next. */
-    public void setDouble(Fpr register, long bits) {
-        setRegister(register, (int) bits);
-        setRegister(highWordOf(register), (int) (bits >>> 32));
+    public void setDouble(Fpr register, long bits) throws InvalidRegisterAccessException {
+        Objects.requireNonNull(register);
+        Coprocessor1.setRegisterPairToLong(register.number, bits);
     }
 
-    public long getDouble(Fpr register) {
-        long highWord = getRegister(highWordOf(register));
-        return highWord << 32 | Integer.toUnsignedLong(getRegister(register));
-    }
-
-    private static Fpr highWordOf(Fpr register) {
-        if (register.number % 2 != 0)
-            throw new IllegalArgumentException("a double is in a register with an even number, not in " + register);
-        return Fpr.values()[register.number + 1];
+    public long getDouble(Fpr register) throws InvalidRegisterAccessException {
+        Objects.requireNonNull(register);
+        return Coprocessor1.getLongFromRegisterPair(register.number);
     }
 
     public void setRegister(Special register, int value) {

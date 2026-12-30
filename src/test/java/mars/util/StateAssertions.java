@@ -2,6 +2,7 @@ package mars.util;
 
 import mars.Globals;
 import mars.mips.hardware.AddressErrorException;
+import mars.mips.hardware.InvalidRegisterAccessException;
 
 import java.util.OptionalInt;
 
@@ -41,7 +42,7 @@ public final class StateAssertions {
     }
 
     /** The double is in the given register, which has an even number, and in the next one. */
-    public static void assertDouble(long expectedBits, Cpu cpu, Cpu.Fpr register) {
+    public static void assertDouble(long expectedBits, Cpu cpu, Cpu.Fpr register) throws InvalidRegisterAccessException {
         long actualBits = cpu.getDouble(register);
         if (expectedBits != actualBits)
             assertionFailure().message("double in " + register)

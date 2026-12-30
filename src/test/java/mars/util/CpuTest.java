@@ -2,6 +2,7 @@ package mars.util;
 
 import mars.mips.hardware.Coprocessor0;
 import mars.mips.hardware.Coprocessor1;
+import mars.mips.hardware.InvalidRegisterAccessException;
 import mars.mips.hardware.RegisterFile;
 import mars.simulator.DelayedBranch;
 import org.junit.jupiter.api.Test;
@@ -143,7 +144,7 @@ class CpuTest {
 
     // both words have the sign bit
     @Test
-    void doubleIsSetInTwoRegisters() {
+    void doubleIsSetInTwoRegisters() throws Exception {
         cpu.setDouble($f2, 0x81234567_89abcdefL);
         assertEquals(0x81234567, cpu.getRegister($f3));
         assertEquals(0x89abcdef, cpu.getRegister($f2));
@@ -151,7 +152,7 @@ class CpuTest {
 
     // both words have the sign bit
     @Test
-    void doubleIsReadFromTwoRegisters() {
+    void doubleIsReadFromTwoRegisters() throws Exception {
         cpu.setRegister($f3, 0x81234567);
         cpu.setRegister($f2, 0x89abcdef);
         assertEquals(0x81234567_89abcdefL, cpu.getDouble($f2));
@@ -159,8 +160,15 @@ class CpuTest {
 
     @Test
     void doubleInAnOddRegisterIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> cpu.setDouble($f3, 0));
-        assertThrows(IllegalArgumentException.class, () -> cpu.getDouble($f3));
+        assertThrows(InvalidRegisterAccessException.class, () -> cpu.setDouble($f3, 0));
+        assertThrows(InvalidRegisterAccessException.class, () -> cpu.getDouble($f3));
+    }
+
+    @Test
+    void rejectedDoubleChangesNoRegister() {
+        cpu.setRegister($f3, 0);
+        assertThrows(InvalidRegisterAccessException.class, () -> cpu.setDouble($f3, 0x81234567_89abcdefL));
+        assertEquals(0, cpu.getRegister($f3));
     }
 
     @Test

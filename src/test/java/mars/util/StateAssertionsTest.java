@@ -78,14 +78,14 @@ class StateAssertionsTest {
     }
 
     @Test
-    void sameDouble() {
+    void sameDouble() throws Exception {
         cpu.setDouble($f2, 0xbff80000_00000001L);
         assertDouble(0xbff80000_00000001L, cpu, $f2);
     }
 
     // only the low word is different
     @Test
-    void differenceInADouble() {
+    void differenceInADouble() throws Exception {
         cpu.setDouble($f2, 0xbff80000_80000001L);
         AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertDouble(0xbff80000_00000001L, cpu, $f2));
         assertEquals("double in $f2 ==> expected: <0xbff80000_00000001> but was: <0xbff80000_80000001>", error.getMessage());
