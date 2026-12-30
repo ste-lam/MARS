@@ -20,6 +20,8 @@ import static mars.util.StateAssertions.assertRegister;
  * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
  * that the instruction did not write its result, or that the test forgot an operand.
  * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
+ * They are for the default modes of the FCSR, which MARS does not have: cvt rounds to the nearest value, an invalid
+ * operation raises no exception.
  */
 class BasicFloatingPointConversionExecutionTest {
 
@@ -117,7 +119,8 @@ class BasicFloatingPointConversionExecutionTest {
         assertRegister(result, cpu, $f0);
     }
 
-    // cvt.w rounds like round.w; the result of an invalid operation is 2147483647
+    // cvt.w has the rounding mode of the FCSR, the default mode rounds like round.w
+    // the result of an invalid operation is 2147483647
     // result | bits of value
     @ParameterizedTest(name = "[result={0}  <-  value={1}]")
     @CsvSource(delimiter = '|', value = {
@@ -231,7 +234,8 @@ class BasicFloatingPointConversionExecutionTest {
         assertRegister(result, cpu, $f1);
     }
 
-    // cvt.w rounds like round.w; the result of an invalid operation is 2147483647
+    // cvt.w has the rounding mode of the FCSR, the default mode rounds like round.w
+    // the result of an invalid operation is 2147483647
     // result | bits of value
     @ParameterizedTest(name = "[result={0}  <-  value={1}]")
     @CsvSource(delimiter = '|', value = {

@@ -26,6 +26,8 @@ import static mars.util.StateAssertions.assertRegister;
  * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
  * that the instruction did not write its result, or that the test forgot an operand.
  * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
+ * They are for the default modes of the FCSR, which MARS does not have: results are rounded to the nearest value, an
+ * invalid operation raises no exception.
  * A NaN has the encoding of MIPS32 Release 1, whose instructions MARS has: the highest bit of the fraction is 0 in a quiet
  * NaN and 1 in a signaling NaN. In Java and in Release 6 (IEEE 754-2008) it is the other way round.
  */

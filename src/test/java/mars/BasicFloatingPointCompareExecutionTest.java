@@ -22,6 +22,7 @@ import static mars.util.StateAssertions.assertRegister;
  * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
  * that the instruction did not write its result, or that the test forgot an operand.
  * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
+ * They are for the default modes of the FCSR, of which MARS has only the condition codes: a NaN raises no exception.
  */
 class BasicFloatingPointCompareExecutionTest {
 
