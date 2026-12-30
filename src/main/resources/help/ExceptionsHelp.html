@@ -85,6 +85,10 @@ register $13 before it changes $14.  If the bit is 1, do not increment $14 by 4:
 would be executed again, but the branch would be lost.  Remove the reason for the exception instead and return with $14 unchanged,
 then the branch and its delay slot are executed again.  The bit is the sign of the register, so <tt>bltz</tt>
 can be used to check it.</li>
+<li>If the exception handler returns with $14 unchanged and has not removed the reason for the exception, the same
+exception is triggered again, in an endless loop.  The reason cannot be removed for instructions that always trigger an
+exception, such as <tt>break</tt>.  In a delay slot the handler then has to determine itself where the branch or jump
+goes, and set $14 to that address.  It is easier to not write such instructions into a delay slot.</li>
    <li>Bits 8-15 of the Cause register $13 can also be used to indicate
    pending interrupts.  Currently this is used only by the Keyboard and
    Display Simulator Tool, where bit 8 represents a keyboard interrupt
