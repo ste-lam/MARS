@@ -1,0 +1,480 @@
+package mars;
+
+import mars.util.Cpu;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import static mars.util.Cpu.Cp0.BADVADDR;
+import static mars.util.Cpu.Cp0.CAUSE;
+import static mars.util.Cpu.Fpr.$f1;
+import static mars.util.Cpu.Fpr.$f2;
+import static mars.util.Cpu.Fpr.$f3;
+import static mars.util.Cpu.Gpr.$t1;
+import static mars.util.Cpu.Gpr.$t2;
+import static mars.util.InstructionSimulator.simulate;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+/**
+ * Loads and stores, with their address errors.
+ * The result of the simulation code in the InstructionSet, without assembler and simulator.
+ * The tables have the result first, then the address. The offset is always -100, the base register is 100 above the address.
+ * The destination of most instructions is 0xDEAD_BEEF before: this value in a failure means that the instruction did not write its result.
+ * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
+ */
+class BasicLoadStoreExecutionTest {
+
+    // Cause register: ExcCode (bits 6..2) and two bits that are always 0; all higher bits are 0 here
+    private static final int CAUSE_LOAD_ADDRESS = 0b00100_00;  // AdEL, 4
+    private static final int CAUSE_STORE_ADDRESS = 0b00101_00; // AdES, 5
+
+    private final Cpu cpu = new Cpu();
+
+    @BeforeEach
+    void reset() {
+        cpu.reset();
+        Globals.memory.clear();
+    }
+
+    // the word at 0x10010004 has the bytes 01 7f 80 ff (little endian)
+    // result | address
+    @ParameterizedTest(name = "[address={1}]  ->  result={0}")
+    @CsvSource(delimiter = '|', value = {
+            "1    | 0x10010004", // smallest byte
+            "127  | 0x10010005", // largest positive byte
+            "-128 | 0x10010006", // first byte with the sign bit
+            "-1   | 0x10010007"  // all bits set
+    })
+    void lb(int result, int address) throws Exception {
+        Globals.memory.setWord(0x10010000, 0x11111111);
+        Globals.memory.setWord(0x10010004, 0xff807f01);
+        Globals.memory.setWord(0x10010008, 0x22222222);
+        cpu.setRegister($t1, 0xDEAD_BEEF);
+        cpu.setRegister($t2, address + 100);
+        simulate("lb", $t1.number, -100, $t2.number);
+        assertEquals(result, cpu.getRegister($t1));
+    }
+
+    // the word at 0x10010004 has the bytes 01 7f 80 ff (little endian)
+    // result | address
+    @ParameterizedTest(name = "[address={1}]  ->  result={0}")
+    @CsvSource(delimiter = '|', value = {
+            "1   | 0x10010004", // smallest byte
+            "127 | 0x10010005", // largest positive byte
+            "128 | 0x10010006", // first byte with the sign bit
+            "255 | 0x10010007"  // all bits set
+    })
+    void lbu(int result, int address) throws Exception {
+        Globals.memory.setWord(0x10010000, 0x11111111);
+        Globals.memory.setWord(0x10010004, 0xff807f01);
+        Globals.memory.setWord(0x10010008, 0x22222222);
+        cpu.setRegister($t1, 0xDEAD_BEEF);
+        cpu.setRegister($t2, address + 100);
+        simulate("lbu", $t1.number, -100, $t2.number);
+        assertEquals(result, cpu.getRegister($t1));
+    }
+
+    // the word at 0x10010004 has the bytes 01 7f 80 ff (little endian)
+    // result | address
+    @ParameterizedTest(name = "[address={1}]  ->  result={0}")
+    @CsvSource(delimiter = '|', value = {
+            "32513 | 0x10010004", // lower half, without the sign bit
+            "-128  | 0x10010006"  // upper half, with the sign bit
+    })
+    void lh(int result, int address) throws Exception {
+        Globals.memory.setWord(0x10010000, 0x11111111);
+        Globals.memory.setWord(0x10010004, 0xff807f01);
+        Globals.memory.setWord(0x10010008, 0x22222222);
+        cpu.setRegister($t1, 0xDEAD_BEEF);
+        cpu.setRegister($t2, address + 100);
+        simulate("lh", $t1.number, -100, $t2.number);
+        assertEquals(result, cpu.getRegister($t1));
+    }
+
+    // address
+    // only bit 0 set
+    @Test
+    void lhFromAMisalignedAddress() throws Exception {
+        cpu.setRegister($t2, 0x10010001 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("lh", $t1.number, -100, $t2.number));
+        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
+    }
+
+    // the word at 0x10010004 has the bytes 01 7f 80 ff (little endian)
+    // result | address
+    @ParameterizedTest(name = "[address={1}]  ->  result={0}")
+    @CsvSource(delimiter = '|', value = {
+            "32513 | 0x10010004", // lower half, without the sign bit
+            "65408 | 0x10010006"  // upper half, with the sign bit
+    })
+    void lhu(int result, int address) throws Exception {
+        Globals.memory.setWord(0x10010000, 0x11111111);
+        Globals.memory.setWord(0x10010004, 0xff807f01);
+        Globals.memory.setWord(0x10010008, 0x22222222);
+        cpu.setRegister($t1, 0xDEAD_BEEF);
+        cpu.setRegister($t2, address + 100);
+        simulate("lhu", $t1.number, -100, $t2.number);
+        assertEquals(result, cpu.getRegister($t1));
+    }
+
+    // address
+    // only bit 0 set
+    @Test
+    void lhuFromAMisalignedAddress() throws Exception {
+        cpu.setRegister($t2, 0x10010001 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("lhu", $t1.number, -100, $t2.number));
+        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
+    }
+
+    // the word at 0x10010004 has the bytes 01 7f 80 ff (little endian)
+    @Test
+    void lw() throws Exception {
+        Globals.memory.setWord(0x10010000, 0x11111111);
+        Globals.memory.setWord(0x10010004, 0xff807f01);
+        Globals.memory.setWord(0x10010008, 0x22222222);
+        cpu.setRegister($t1, 0xDEAD_BEEF);
+        cpu.setRegister($t2, 0x10010004 + 100);
+        simulate("lw", $t1.number, -100, $t2.number);
+        assertEquals(-8356095, cpu.getRegister($t1));
+    }
+
+    // address
+    @ParameterizedTest(name = "[address={0}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x10010001", // only bit 0 set
+            "0x10010002"  // only bit 1 set
+    })
+    void lwFromAMisalignedAddress(int address) throws Exception {
+        cpu.setRegister($t2, address + 100);
+        assertThrows(ProcessingException.class, () -> simulate("lw", $t1.number, -100, $t2.number));
+        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
+    }
+
+    // the word at 0x10010004 has the bytes 01 7f 80 ff (little endian)
+    @Test
+    void ll() throws Exception {
+        Globals.memory.setWord(0x10010000, 0x11111111);
+        Globals.memory.setWord(0x10010004, 0xff807f01);
+        Globals.memory.setWord(0x10010008, 0x22222222);
+        cpu.setRegister($t1, 0xDEAD_BEEF);
+        cpu.setRegister($t2, 0x10010004 + 100);
+        simulate("ll", $t1.number, -100, $t2.number);
+        assertEquals(-8356095, cpu.getRegister($t1));
+    }
+
+    // address
+    @ParameterizedTest(name = "[address={0}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x10010001", // only bit 0 set
+            "0x10010002"  // only bit 1 set
+    })
+    void llFromAMisalignedAddress(int address) throws Exception {
+        cpu.setRegister($t2, address + 100);
+        assertThrows(ProcessingException.class, () -> simulate("ll", $t1.number, -100, $t2.number));
+        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
+    }
+
+    // $t1 is 0x55667788 before, each position in the word
+    // result | address
+    @ParameterizedTest(name = "[address={1}]  ->  result={0}")
+    @CsvSource(delimiter = '|', value = {
+            "0x44667788 | 0x10010004", // only the highest byte is loaded
+            "0x33447788 | 0x10010005", // two bytes
+            "0x22334488 | 0x10010006", // three bytes
+            "0x11223344 | 0x10010007"  // the whole word
+    })
+    void lwl(int result, int address) throws Exception {
+        Globals.memory.setWord(0x10010004, 0x11223344);
+        cpu.setRegister($t1, 0x55667788);
+        cpu.setRegister($t2, address + 100);
+        simulate("lwl", $t1.number, -100, $t2.number);
+        assertEquals(result, cpu.getRegister($t1));
+    }
+
+    // $t1 is 0x55667788 before, each position in the word
+    // result | address
+    @ParameterizedTest(name = "[address={1}]  ->  result={0}")
+    @CsvSource(delimiter = '|', value = {
+            "0x11223344 | 0x10010004", // the whole word
+            "0x55112233 | 0x10010005", // three bytes
+            "0x55661122 | 0x10010006", // two bytes
+            "0x55667711 | 0x10010007"  // only the lowest byte is loaded
+    })
+    void lwr(int result, int address) throws Exception {
+        Globals.memory.setWord(0x10010004, 0x11223344);
+        cpu.setRegister($t1, 0x55667788);
+        cpu.setRegister($t2, address + 100);
+        simulate("lwr", $t1.number, -100, $t2.number);
+        assertEquals(result, cpu.getRegister($t1));
+    }
+
+    // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
+    // word | address
+    @ParameterizedTest(name = "[address={1}]  ->  {0}")
+    @CsvSource(delimiter = '|', value = {
+            "0x11223378 | 0x10010004", // byte 0
+            "0x11227844 | 0x10010005", // byte 1
+            "0x11783344 | 0x10010006", // byte 2
+            "0x78223344 | 0x10010007"  // byte 3
+    })
+    void sb(int word, int address) throws Exception {
+        Globals.memory.setWord(0x10010004, 0x11223344);
+        cpu.setRegister($t1, 0x55667778);
+        cpu.setRegister($t2, address + 100);
+        simulate("sb", $t1.number, -100, $t2.number);
+        assertEquals(word, Globals.memory.getWord(0x10010004));
+    }
+
+    // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
+    // word | address
+    @ParameterizedTest(name = "[address={1}]  ->  {0}")
+    @CsvSource(delimiter = '|', value = {
+            "0x11227778 | 0x10010004", // lower half
+            "0x77783344 | 0x10010006"  // upper half
+    })
+    void sh(int word, int address) throws Exception {
+        Globals.memory.setWord(0x10010004, 0x11223344);
+        cpu.setRegister($t1, 0x55667778);
+        cpu.setRegister($t2, address + 100);
+        simulate("sh", $t1.number, -100, $t2.number);
+        assertEquals(word, Globals.memory.getWord(0x10010004));
+    }
+
+    // address
+    // only bit 0 set
+    @Test
+    void shToAMisalignedAddress() throws Exception {
+        cpu.setRegister($t2, 0x10010001 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("sh", $t1.number, -100, $t2.number));
+        assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
+    }
+
+    // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
+    @Test
+    void sw() throws Exception {
+        Globals.memory.setWord(0x10010004, 0x11223344);
+        cpu.setRegister($t1, 0x55667778);
+        cpu.setRegister($t2, 0x10010004 + 100);
+        simulate("sw", $t1.number, -100, $t2.number);
+        assertEquals(0x55667778, Globals.memory.getWord(0x10010004));
+    }
+
+    // address
+    @ParameterizedTest(name = "[address={0}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x10010001", // only bit 0 set
+            "0x10010002"  // only bit 1 set
+    })
+    void swToAMisalignedAddress(int address) throws Exception {
+        cpu.setRegister($t2, address + 100);
+        assertThrows(ProcessingException.class, () -> simulate("sw", $t1.number, -100, $t2.number));
+        assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
+    }
+
+    // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
+    @Test
+    void sc() throws Exception {
+        Globals.memory.setWord(0x10010004, 0x11223344);
+        cpu.setRegister($t1, 0x55667778);
+        cpu.setRegister($t2, 0x10010004 + 100);
+        simulate("sc", $t1.number, -100, $t2.number);
+        assertEquals(0x55667778, Globals.memory.getWord(0x10010004));
+    }
+
+    // MARS has only one processor, so nothing can come between ll and sc
+    @Test
+    void scReportsSuccess() throws Exception {
+        cpu.setRegister($t1, 0xDEAD_BEEF);
+        cpu.setRegister($t2, 0x10010004 + 100);
+        simulate("sc", $t1.number, -100, $t2.number);
+        assertEquals(1, cpu.getRegister($t1));
+    }
+
+    // address
+    @ParameterizedTest(name = "[address={0}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x10010001", // only bit 0 set
+            "0x10010002"  // only bit 1 set
+    })
+    void scToAMisalignedAddress(int address) throws Exception {
+        cpu.setRegister($t2, address + 100);
+        assertThrows(ProcessingException.class, () -> simulate("sc", $t1.number, -100, $t2.number));
+        assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
+    }
+
+    // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
+    // word | address
+    @ParameterizedTest(name = "[address={1}]  ->  {0}")
+    @CsvSource(delimiter = '|', value = {
+            "0x11223355 | 0x10010004", // only the highest byte of the register
+            "0x11225566 | 0x10010005", // two bytes
+            "0x11556677 | 0x10010006", // three bytes
+            "0x55667778 | 0x10010007"  // the whole register
+    })
+    void swl(int word, int address) throws Exception {
+        Globals.memory.setWord(0x10010004, 0x11223344);
+        cpu.setRegister($t1, 0x55667778);
+        cpu.setRegister($t2, address + 100);
+        simulate("swl", $t1.number, -100, $t2.number);
+        assertEquals(word, Globals.memory.getWord(0x10010004));
+    }
+
+    // only one byte is stored, three more would reach the word below
+    @Test
+    void swlLeavesTheWordBelowUnchanged() throws Exception {
+        Globals.memory.setWord(0x10010000, 0x11223344);
+        cpu.setRegister($t1, 0x55667778);
+        cpu.setRegister($t2, 0x10010004 + 100);
+        simulate("swl", $t1.number, -100, $t2.number);
+        assertEquals(0x11223344, Globals.memory.getWord(0x10010000));
+    }
+
+    // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
+    // word | address
+    @ParameterizedTest(name = "[address={1}]  ->  {0}")
+    @CsvSource(delimiter = '|', value = {
+            "0x55667778 | 0x10010004", // the whole register
+            "0x66777844 | 0x10010005", // three bytes
+            "0x77783344 | 0x10010006", // two bytes
+            "0x78223344 | 0x10010007"  // only the lowest byte of the register
+    })
+    void swr(int word, int address) throws Exception {
+        Globals.memory.setWord(0x10010004, 0x11223344);
+        cpu.setRegister($t1, 0x55667778);
+        cpu.setRegister($t2, address + 100);
+        simulate("swr", $t1.number, -100, $t2.number);
+        assertEquals(word, Globals.memory.getWord(0x10010004));
+    }
+
+    // only one byte is stored, three more would reach the word above
+    @Test
+    void swrLeavesTheWordAboveUnchanged() throws Exception {
+        Globals.memory.setWord(0x10010008, 0x11223344);
+        cpu.setRegister($t1, 0x55667778);
+        cpu.setRegister($t2, 0x10010007 + 100);
+        simulate("swr", $t1.number, -100, $t2.number);
+        assertEquals(0x11223344, Globals.memory.getWord(0x10010008));
+    }
+
+    // address
+    @ParameterizedTest(name = "[address={0}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x10010001", // only bit 0 set
+            "0x10010002"  // only bit 1 set
+    })
+    void lwc1FromAMisalignedAddress(int address) throws Exception {
+        cpu.setRegister($t2, address + 100);
+        assertThrows(ProcessingException.class, () -> simulate("lwc1", $f1.number, -100, $t2.number));
+        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
+    }
+
+    // the bits are not changed: as a float this value is a signaling NaN
+    @Test
+    void lwc1() throws Exception {
+        Globals.memory.setWord(0x10010000, 0x7f800001);
+        cpu.setRegister($t2, 0x10010000 + 100);
+        simulate("lwc1", $f1.number, -100, $t2.number);
+        assertEquals(0x7f800001, cpu.getRegister($f1));
+    }
+
+    // address
+    @ParameterizedTest(name = "[address={0}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x10010001", // only bit 0 set
+            "0x10010002", // only bit 1 set
+            "0x10010004"  // only bit 2 set: aligned for a word, not for a doubleword
+    })
+    void ldc1FromAMisalignedAddress(int address) throws Exception {
+        cpu.setRegister($t2, address + 100);
+        assertThrows(ProcessingException.class, () -> simulate("ldc1", $f2.number, -100, $t2.number));
+        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
+    }
+
+    // the register with the even number gets the low word (little endian)
+    @Test
+    void ldc1() throws Exception {
+        Globals.memory.setWord(0x10010000, 0x11223344);
+        Globals.memory.setWord(0x10010004, 0x55667788);
+        cpu.setRegister($t2, 0x10010000 + 100);
+        simulate("ldc1", $f2.number, -100, $t2.number);
+        assertEquals(0x11223344, cpu.getRegister($f2));
+        assertEquals(0x55667788, cpu.getRegister($f3));
+    }
+
+    // address
+    @ParameterizedTest(name = "[address={0}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x10010001", // only bit 0 set
+            "0x10010002"  // only bit 1 set
+    })
+    void swc1ToAMisalignedAddress(int address) throws Exception {
+        cpu.setRegister($t2, address + 100);
+        assertThrows(ProcessingException.class, () -> simulate("swc1", $f1.number, -100, $t2.number));
+        assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
+    }
+
+    // the bits are not changed: as a float this value is a signaling NaN
+    @Test
+    void swc1() throws Exception {
+        cpu.setRegister($f1, 0x7f800001);
+        cpu.setRegister($t2, 0x10010000 + 100);
+        simulate("swc1", $f1.number, -100, $t2.number);
+        assertEquals(0x7f800001, Globals.memory.getWord(0x10010000));
+    }
+
+    // address
+    @ParameterizedTest(name = "[address={0}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x10010001", // only bit 0 set
+            "0x10010002", // only bit 1 set
+            "0x10010004"  // only bit 2 set: aligned for a word, not for a doubleword
+    })
+    void sdc1ToAMisalignedAddress(int address) throws Exception {
+        cpu.setRegister($t2, address + 100);
+        assertThrows(ProcessingException.class, () -> simulate("sdc1", $f2.number, -100, $t2.number));
+        assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
+    }
+
+    // the low word is in the register with the even number (little endian)
+    @Test
+    void sdc1() throws Exception {
+        cpu.setRegister($f2, 0x11223344);
+        cpu.setRegister($f3, 0x55667788);
+        cpu.setRegister($t2, 0x10010000 + 100);
+        simulate("sdc1", $f2.number, -100, $t2.number);
+        assertEquals(0x11223344, Globals.memory.getWord(0x10010000));
+        assertEquals(0x55667788, Globals.memory.getWord(0x10010004));
+    }
+
+    // an address error also sets BadVAddr, shown with a misaligned address; ldc1 and sdc1 check the alignment themselves
+
+    @Test
+    void lwSetsBadVAddr() {
+        cpu.setRegister($t2, 0x10010001 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("lw", $t1.number, -100, $t2.number));
+        assertEquals(0x10010001, cpu.getRegister(BADVADDR));
+    }
+
+    @Test
+    void ldc1SetsBadVAddr() {
+        cpu.setRegister($t2, 0x10010001 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("ldc1", $f2.number, -100, $t2.number));
+        assertEquals(0x10010001, cpu.getRegister(BADVADDR));
+    }
+
+    @Test
+    void swSetsBadVAddr() {
+        cpu.setRegister($t2, 0x10010001 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("sw", $t1.number, -100, $t2.number));
+        assertEquals(0x10010001, cpu.getRegister(BADVADDR));
+    }
+
+    @Test
+    void sdc1SetsBadVAddr() {
+        cpu.setRegister($t2, 0x10010001 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("sdc1", $f2.number, -100, $t2.number));
+        assertEquals(0x10010001, cpu.getRegister(BADVADDR));
+    }
+}

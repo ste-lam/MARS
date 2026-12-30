@@ -1,0 +1,332 @@
+package mars;
+
+import mars.util.Cpu;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import static mars.util.Cpu.Cp0.CAUSE;
+import static mars.util.Cpu.Gpr.$t1;
+import static mars.util.Cpu.Gpr.$t2;
+import static mars.util.InstructionSimulator.simulate;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+/**
+ * Conditional traps: each instruction with values that trap and values that do not.
+ * The result of the simulation code in the InstructionSet, without assembler and simulator.
+ * The columns of the tables follow the operands of the instruction.
+ * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
+ */
+class BasicTrapExecutionTest {
+
+    // Cause register: ExcCode (bits 6..2) and two bits that are always 0; all higher bits are 0 here
+    private static final int CAUSE_TRAP = 0b01101_00; // Tr, 13
+
+    private final Cpu cpu = new Cpu();
+
+    @BeforeEach
+    void reset() {
+        cpu.reset();
+    }
+
+    // equal
+    @Test
+    void teqTraps() throws Exception {
+        cpu.setRegister($t1, 5);
+        cpu.setRegister($t2, 5);
+        assertThrows(ProcessingException.class, () -> simulate("teq", $t1.number, $t2.number));
+        assertEquals(CAUSE_TRAP, cpu.getRegister(CAUSE));
+    }
+
+    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "5 | 6", // smaller
+            "6 | 5"  // greater
+    })
+    void teqDoesNotTrap(int value1, int value2) throws Exception {
+        cpu.setRegister($t1, value1);
+        cpu.setRegister($t2, value2);
+        assertDoesNotThrow(() -> simulate("teq", $t1.number, $t2.number));
+    }
+
+    // value1 compared with value2
+    // value1 | value2
+    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "5 | 6", // smaller
+            "6 | 5"  // greater
+    })
+    void tneTraps(int value1, int value2) throws Exception {
+        cpu.setRegister($t1, value1);
+        cpu.setRegister($t2, value2);
+        assertThrows(ProcessingException.class, () -> simulate("tne", $t1.number, $t2.number));
+        assertEquals(CAUSE_TRAP, cpu.getRegister(CAUSE));
+    }
+
+    // equal
+    @Test
+    void tneDoesNotTrap() throws Exception {
+        cpu.setRegister($t1, 5);
+        cpu.setRegister($t2, 5);
+        assertDoesNotThrow(() -> simulate("tne", $t1.number, $t2.number));
+    }
+
+    // value1 compared with value2
+    // value1 | value2
+    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "0 | 0", // equal
+            "6 | 5", // greater
+            "0 | -1" // the same the other way round
+    })
+    void tgeTraps(int value1, int value2) throws Exception {
+        cpu.setRegister($t1, value1);
+        cpu.setRegister($t2, value2);
+        assertThrows(ProcessingException.class, () -> simulate("tge", $t1.number, $t2.number));
+        assertEquals(CAUSE_TRAP, cpu.getRegister(CAUSE));
+    }
+
+    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "5  | 6", // smaller
+            "-1 | 0", // signs differ: -1 is smaller if signed, greater if unsigned
+            "-2 | -1" // both negative
+    })
+    void tgeDoesNotTrap(int value1, int value2) throws Exception {
+        cpu.setRegister($t1, value1);
+        cpu.setRegister($t2, value2);
+        assertDoesNotThrow(() -> simulate("tge", $t1.number, $t2.number));
+    }
+
+    // value1 compared with value2
+    // value1 | value2
+    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "0  | 0", // equal
+            "6  | 5", // greater
+            "-1 | 0"  // signs differ: -1 is smaller if signed, greater if unsigned
+    })
+    void tgeuTraps(int value1, int value2) throws Exception {
+        cpu.setRegister($t1, value1);
+        cpu.setRegister($t2, value2);
+        assertThrows(ProcessingException.class, () -> simulate("tgeu", $t1.number, $t2.number));
+        assertEquals(CAUSE_TRAP, cpu.getRegister(CAUSE));
+    }
+
+    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "5  | 6",  // smaller
+            "0  | -1", // the same the other way round
+            "-2 | -1"  // both negative
+    })
+    void tgeuDoesNotTrap(int value1, int value2) throws Exception {
+        cpu.setRegister($t1, value1);
+        cpu.setRegister($t2, value2);
+        assertDoesNotThrow(() -> simulate("tgeu", $t1.number, $t2.number));
+    }
+
+    // value1 compared with value2
+    // value1 | value2
+    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "5  | 6", // smaller
+            "-1 | 0", // signs differ: -1 is smaller if signed, greater if unsigned
+            "-2 | -1" // both negative
+    })
+    void tltTraps(int value1, int value2) throws Exception {
+        cpu.setRegister($t1, value1);
+        cpu.setRegister($t2, value2);
+        assertThrows(ProcessingException.class, () -> simulate("tlt", $t1.number, $t2.number));
+        assertEquals(CAUSE_TRAP, cpu.getRegister(CAUSE));
+    }
+
+    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "0 | 0", // equal
+            "6 | 5", // greater
+            "0 | -1" // the same the other way round
+    })
+    void tltDoesNotTrap(int value1, int value2) throws Exception {
+        cpu.setRegister($t1, value1);
+        cpu.setRegister($t2, value2);
+        assertDoesNotThrow(() -> simulate("tlt", $t1.number, $t2.number));
+    }
+
+    // value1 compared with value2
+    // value1 | value2
+    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "5  | 6",  // smaller
+            "0  | -1", // the same the other way round
+            "-2 | -1"  // both negative
+    })
+    void tltuTraps(int value1, int value2) throws Exception {
+        cpu.setRegister($t1, value1);
+        cpu.setRegister($t2, value2);
+        assertThrows(ProcessingException.class, () -> simulate("tltu", $t1.number, $t2.number));
+        assertEquals(CAUSE_TRAP, cpu.getRegister(CAUSE));
+    }
+
+    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "0  | 0", // equal
+            "6  | 5", // greater
+            "-1 | 0"  // signs differ: -1 is smaller if signed, greater if unsigned
+    })
+    void tltuDoesNotTrap(int value1, int value2) throws Exception {
+        cpu.setRegister($t1, value1);
+        cpu.setRegister($t2, value2);
+        assertDoesNotThrow(() -> simulate("tltu", $t1.number, $t2.number));
+    }
+
+    // value compared with the immediate
+    // value | immediate
+    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "5  | 5", // equal
+            "-1 | -1" // extended with its sign, -1 is equal to -1
+    })
+    void teqiTraps(int value, int immediate) throws Exception {
+        cpu.setRegister($t1, value);
+        assertThrows(ProcessingException.class, () -> simulate("teqi", $t1.number, immediate));
+        assertEquals(CAUSE_TRAP, cpu.getRegister(CAUSE));
+    }
+
+    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "5 | 6", // smaller
+            "6 | 5"  // greater
+    })
+    void teqiDoesNotTrap(int value, int immediate) throws Exception {
+        cpu.setRegister($t1, value);
+        assertDoesNotThrow(() -> simulate("teqi", $t1.number, immediate));
+    }
+
+    // value compared with the immediate
+    // value | immediate
+    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "5 | 6", // smaller
+            "6 | 5"  // greater
+    })
+    void tneiTraps(int value, int immediate) throws Exception {
+        cpu.setRegister($t1, value);
+        assertThrows(ProcessingException.class, () -> simulate("tnei", $t1.number, immediate));
+        assertEquals(CAUSE_TRAP, cpu.getRegister(CAUSE));
+    }
+
+    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "5  | 5", // equal
+            "-1 | -1" // extended with its sign, -1 is equal to -1
+    })
+    void tneiDoesNotTrap(int value, int immediate) throws Exception {
+        cpu.setRegister($t1, value);
+        assertDoesNotThrow(() -> simulate("tnei", $t1.number, immediate));
+    }
+
+    // value compared with the immediate
+    // value | immediate
+    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "0 | 0", // equal
+            "6 | 5", // greater
+            "0 | -1" // the same the other way round
+    })
+    void tgeiTraps(int value, int immediate) throws Exception {
+        cpu.setRegister($t1, value);
+        assertThrows(ProcessingException.class, () -> simulate("tgei", $t1.number, immediate));
+        assertEquals(CAUSE_TRAP, cpu.getRegister(CAUSE));
+    }
+
+    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "5  | 6", // smaller
+            "-1 | 0", // signs differ: -1 is smaller if signed, greater if unsigned
+            "-2 | -1" // both negative
+    })
+    void tgeiDoesNotTrap(int value, int immediate) throws Exception {
+        cpu.setRegister($t1, value);
+        assertDoesNotThrow(() -> simulate("tgei", $t1.number, immediate));
+    }
+
+    // value compared with the immediate
+    // value | immediate
+    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "0  | 0", // equal
+            "6  | 5", // greater
+            "-1 | 0"  // signs differ: -1 is smaller if signed, greater if unsigned
+    })
+    void tgeiuTraps(int value, int immediate) throws Exception {
+        cpu.setRegister($t1, value);
+        assertThrows(ProcessingException.class, () -> simulate("tgeiu", $t1.number, immediate));
+        assertEquals(CAUSE_TRAP, cpu.getRegister(CAUSE));
+    }
+
+    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "5     | 6",  // smaller
+            "0     | -1", // the same the other way round
+            "-2    | -1", // both negative
+            "65536 | -1"  // extended with its sign, -1 is the largest value; with zeros it would be 65535
+    })
+    void tgeiuDoesNotTrap(int value, int immediate) throws Exception {
+        cpu.setRegister($t1, value);
+        assertDoesNotThrow(() -> simulate("tgeiu", $t1.number, immediate));
+    }
+
+    // value compared with the immediate
+    // value | immediate
+    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "5  | 6", // smaller
+            "-1 | 0", // signs differ: -1 is smaller if signed, greater if unsigned
+            "-2 | -1" // both negative
+    })
+    void tltiTraps(int value, int immediate) throws Exception {
+        cpu.setRegister($t1, value);
+        assertThrows(ProcessingException.class, () -> simulate("tlti", $t1.number, immediate));
+        assertEquals(CAUSE_TRAP, cpu.getRegister(CAUSE));
+    }
+
+    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "0 | 0", // equal
+            "6 | 5", // greater
+            "0 | -1" // the same the other way round
+    })
+    void tltiDoesNotTrap(int value, int immediate) throws Exception {
+        cpu.setRegister($t1, value);
+        assertDoesNotThrow(() -> simulate("tlti", $t1.number, immediate));
+    }
+
+    // value compared with the immediate
+    // value | immediate
+    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "5     | 6",  // smaller
+            "0     | -1", // the same the other way round
+            "-2    | -1", // both negative
+            "65536 | -1"  // extended with its sign, -1 is the largest value; with zeros it would be 65535
+    })
+    void tltiuTraps(int value, int immediate) throws Exception {
+        cpu.setRegister($t1, value);
+        assertThrows(ProcessingException.class, () -> simulate("tltiu", $t1.number, immediate));
+        assertEquals(CAUSE_TRAP, cpu.getRegister(CAUSE));
+    }
+
+    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "0  | 0", // equal
+            "6  | 5", // greater
+            "-1 | 0"  // signs differ: -1 is smaller if signed, greater if unsigned
+    })
+    void tltiuDoesNotTrap(int value, int immediate) throws Exception {
+        cpu.setRegister($t1, value);
+        assertDoesNotThrow(() -> simulate("tltiu", $t1.number, immediate));
+    }
+}
