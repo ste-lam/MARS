@@ -13,6 +13,7 @@ import static mars.util.Cpu.Fpr.$f2;
 import static mars.util.Cpu.Fpr.$f3;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
+import static mars.util.Cpu.Gpr.$t3;
 import static mars.util.InstructionSimulator.simulate;
 import static mars.util.StateAssertions.assertMemory;
 import static mars.util.StateAssertions.assertRegister;
@@ -270,20 +271,22 @@ class BasicLoadStoreExecutionTest {
         assertRegister(CAUSE_STORE_ADDRESS, cpu, CAUSE);
     }
 
-    // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
+    // the word at 0x10010004 is 0x11223344 before; without ll the result of sc is UNPREDICTABLE
     @Test
-    void sc() throws Exception {
+    void scAfterLl() throws Exception {
         Globals.memory.setWord(0x10010004, 0x11223344);
         cpu.setRegister($t1, 0x55667778);
         cpu.setRegister($t2, 0x10010004 + 100);
+        simulate("ll", $t3.number, -100, $t2.number);
         simulate("sc", $t1.number, -100, $t2.number);
         assertMemory(0x55667778, 0x10010004);
     }
 
     // MARS has only one processor, so nothing can come between ll and sc
     @Test
-    void scReportsSuccess() throws Exception {
+    void scAfterLlReportsSuccess() throws Exception {
         cpu.setRegister($t2, 0x10010004 + 100);
+        simulate("ll", $t3.number, -100, $t2.number);
         simulate("sc", $t1.number, -100, $t2.number);
         assertRegister(1, cpu, $t1);
     }

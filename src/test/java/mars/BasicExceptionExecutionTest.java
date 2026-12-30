@@ -67,11 +67,12 @@ class BasicExceptionExecutionTest {
         assertRegister(0x12345678, cpu, $t1);
     }
 
+    // EPC can be written, BadVAddr is read-only
     @Test
     void mtc0() throws Exception {
         cpu.setRegister($t1, 0x12345678);
-        simulate("mtc0", $t1.number, BADVADDR.number);
-        assertRegister(0x12345678, cpu, BADVADDR);
+        simulate("mtc0", $t1.number, EPC.number);
+        assertRegister(0x12345678, cpu, EPC);
     }
 
     @Test
