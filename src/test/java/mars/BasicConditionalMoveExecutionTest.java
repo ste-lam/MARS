@@ -10,13 +10,12 @@ import static mars.util.Cpu.Fcr.FCCR;
 import static mars.util.Cpu.Fpr.$f0;
 import static mars.util.Cpu.Fpr.$f1;
 import static mars.util.Cpu.Fpr.$f2;
-import static mars.util.Cpu.Fpr.$f3;
 import static mars.util.Cpu.Fpr.$f4;
-import static mars.util.Cpu.Fpr.$f5;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
 import static mars.util.Cpu.Gpr.$t3;
 import static mars.util.InstructionSimulator.simulate;
+import static mars.util.StateAssertions.assertDouble;
 import static mars.util.StateAssertions.assertRegister;
 
 /**
@@ -179,72 +178,60 @@ class BasicConditionalMoveExecutionTest {
         assertRegister(result, cpu, $f0);
     }
 
-    // resultHigh | resultLow | FCCR in binary
-    @ParameterizedTest(name = "[FCCR={2}]  ->  resultHigh={0}, resultLow={1}")
+    // result | FCCR in binary
+    @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0x8        | 0x7        | 00000010", // moved
-            "0xDEADBEEF | 0xDEADBEEF | 00000001"  // not moved
+            "0x00000008_00000007 | 00000010", // moved
+            "0xdeadbeef_deadbeef | 00000001"  // not moved
     })
-    void movf_d(@Bits int resultHigh, @Bits int resultLow, String fccr) throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
-        cpu.setRegister($f5, 8);
-        cpu.setRegister($f4, 7);
+    void movf_d(@Bits long result, String fccr) throws Exception {
+        cpu.setDouble($f2, 0xdeadbeef_deadbeefL);
+        cpu.setDouble($f4, 0x00000008_00000007L);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movf.d", $f2.number, $f4.number);
-        assertRegister(resultHigh, cpu, $f3);
-        assertRegister(resultLow, cpu, $f2);
+        assertDouble(result, cpu, $f2);
     }
 
-    // resultHigh | resultLow | FCCR in binary
-    @ParameterizedTest(name = "[FCCR={2}]  ->  resultHigh={0}, resultLow={1}")
+    // result | FCCR in binary
+    @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0x8        | 0x7        | 00000001", // moved
-            "0xDEADBEEF | 0xDEADBEEF | 00000010"  // not moved
+            "0x00000008_00000007 | 00000001", // moved
+            "0xdeadbeef_deadbeef | 00000010"  // not moved
     })
-    void movf_dNamedConditionCode(@Bits int resultHigh, @Bits int resultLow, String fccr) throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
-        cpu.setRegister($f5, 8);
-        cpu.setRegister($f4, 7);
+    void movf_dNamedConditionCode(@Bits long result, String fccr) throws Exception {
+        cpu.setDouble($f2, 0xdeadbeef_deadbeefL);
+        cpu.setDouble($f4, 0x00000008_00000007L);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movf.d", $f2.number, $f4.number, 1);
-        assertRegister(resultHigh, cpu, $f3);
-        assertRegister(resultLow, cpu, $f2);
+        assertDouble(result, cpu, $f2);
     }
 
-    // resultHigh | resultLow | FCCR in binary
-    @ParameterizedTest(name = "[FCCR={2}]  ->  resultHigh={0}, resultLow={1}")
+    // result | FCCR in binary
+    @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0xDEADBEEF | 0xDEADBEEF | 00000010", // not moved
-            "0x8        | 0x7        | 00000001"  // moved
+            "0xdeadbeef_deadbeef | 00000010", // not moved
+            "0x00000008_00000007 | 00000001"  // moved
     })
-    void movt_d(@Bits int resultHigh, @Bits int resultLow, String fccr) throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
-        cpu.setRegister($f5, 8);
-        cpu.setRegister($f4, 7);
+    void movt_d(@Bits long result, String fccr) throws Exception {
+        cpu.setDouble($f2, 0xdeadbeef_deadbeefL);
+        cpu.setDouble($f4, 0x00000008_00000007L);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movt.d", $f2.number, $f4.number);
-        assertRegister(resultHigh, cpu, $f3);
-        assertRegister(resultLow, cpu, $f2);
+        assertDouble(result, cpu, $f2);
     }
 
-    // resultHigh | resultLow | FCCR in binary
-    @ParameterizedTest(name = "[FCCR={2}]  ->  resultHigh={0}, resultLow={1}")
+    // result | FCCR in binary
+    @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0xDEADBEEF | 0xDEADBEEF | 00000001", // not moved
-            "0x8        | 0x7        | 00000010"  // moved
+            "0xdeadbeef_deadbeef | 00000001", // not moved
+            "0x00000008_00000007 | 00000010"  // moved
     })
-    void movt_dNamedConditionCode(@Bits int resultHigh, @Bits int resultLow, String fccr) throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
-        cpu.setRegister($f5, 8);
-        cpu.setRegister($f4, 7);
+    void movt_dNamedConditionCode(@Bits long result, String fccr) throws Exception {
+        cpu.setDouble($f2, 0xdeadbeef_deadbeefL);
+        cpu.setDouble($f4, 0x00000008_00000007L);
         cpu.setRegister(FCCR, Integer.parseInt(fccr, 2));
         simulate("movt.d", $f2.number, $f4.number, 1);
-        assertRegister(resultHigh, cpu, $f3);
-        assertRegister(resultLow, cpu, $f2);
+        assertDouble(result, cpu, $f2);
     }
 
     // result | condition
@@ -277,39 +264,33 @@ class BasicConditionalMoveExecutionTest {
         assertRegister(result, cpu, $f0);
     }
 
-    // resultHigh | resultLow | condition
-    @ParameterizedTest(name = "[condition={2}]  ->  resultHigh={0}, resultLow={1}")
+    // result | condition
+    @ParameterizedTest(name = "[condition={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0xDEADBEEF | 0xDEADBEEF | 0",          // 0: not moved
-            "0x8        | 0x7        | 1",          // lowest bit: moved
-            "0x8        | 0x7        | -2147483648" // only the highest bit: moved
+            "0xdeadbeef_deadbeef | 0",          // 0: not moved
+            "0x00000008_00000007 | 1",          // lowest bit: moved
+            "0x00000008_00000007 | -2147483648" // only the highest bit: moved
     })
-    void movn_d(@Bits int resultHigh, @Bits int resultLow, int condition) throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
-        cpu.setRegister($f5, 8);
-        cpu.setRegister($f4, 7);
+    void movn_d(@Bits long result, int condition) throws Exception {
+        cpu.setDouble($f2, 0xdeadbeef_deadbeefL);
+        cpu.setDouble($f4, 0x00000008_00000007L);
         cpu.setRegister($t3, condition);
         simulate("movn.d", $f2.number, $f4.number, $t3.number);
-        assertRegister(resultHigh, cpu, $f3);
-        assertRegister(resultLow, cpu, $f2);
+        assertDouble(result, cpu, $f2);
     }
 
-    // resultHigh | resultLow | condition
-    @ParameterizedTest(name = "[condition={2}]  ->  resultHigh={0}, resultLow={1}")
+    // result | condition
+    @ParameterizedTest(name = "[condition={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0x8        | 0x7        | 0",          // 0: moved
-            "0xDEADBEEF | 0xDEADBEEF | 1",          // lowest bit: not moved
-            "0xDEADBEEF | 0xDEADBEEF | -2147483648" // only the highest bit: not moved
+            "0x00000008_00000007 | 0",          // 0: moved
+            "0xdeadbeef_deadbeef | 1",          // lowest bit: not moved
+            "0xdeadbeef_deadbeef | -2147483648" // only the highest bit: not moved
     })
-    void movz_d(@Bits int resultHigh, @Bits int resultLow, int condition) throws Exception {
-        cpu.setRegister($f3, 0xDEAD_BEEF);
-        cpu.setRegister($f2, 0xDEAD_BEEF);
-        cpu.setRegister($f5, 8);
-        cpu.setRegister($f4, 7);
+    void movz_d(@Bits long result, int condition) throws Exception {
+        cpu.setDouble($f2, 0xdeadbeef_deadbeefL);
+        cpu.setDouble($f4, 0x00000008_00000007L);
         cpu.setRegister($t3, condition);
         simulate("movz.d", $f2.number, $f4.number, $t3.number);
-        assertRegister(resultHigh, cpu, $f3);
-        assertRegister(resultLow, cpu, $f2);
+        assertDouble(result, cpu, $f2);
     }
 }
