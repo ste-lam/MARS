@@ -26,6 +26,7 @@ import static mars.util.StateAssertions.assertRegister;
  * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
  * that the instruction did not write its result, or that the test forgot an operand.
  * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
+ * A NaN has the legacy encoding of MIPS: the highest bit of the fraction is 0 in a quiet NaN, in Java it is 1.
  */
 class BasicFloatingPointArithmeticExecutionTest {
 
@@ -37,7 +38,7 @@ class BasicFloatingPointArithmeticExecutionTest {
         cpu.fillRegisters(0xDEAD_BEEF);
     }
 
-    // the bits are not changed: as a float this value is a signaling NaN
+    // the bits are not changed: this value is a NaN, a conversion to float and back could replace it by 0x7fc00000
     @Test
     void mfc1() throws Exception {
         cpu.setRegister($f1, 0x7f800001);
@@ -45,7 +46,7 @@ class BasicFloatingPointArithmeticExecutionTest {
         assertRegister(0x7f800001, cpu, $t1);
     }
 
-    // the bits are not changed: as a float this value is a signaling NaN
+    // the bits are not changed: this value is a NaN, a conversion to float and back could replace it by 0x7fc00000
     @Test
     void mtc1() throws Exception {
         cpu.setRegister($t1, 0x7f800001);
@@ -69,7 +70,7 @@ class BasicFloatingPointArithmeticExecutionTest {
 
     // an invalid operation creates the quiet NaN 0x7fbfffff
     // Infinity + -Infinity
-    @Disabled("MARS creates the NaN of Java, 0x7fc00000, which is a signaling NaN on MIPS")
+    @Disabled("MARS creates the NaN of Java, 0x7fc00000, which is a signaling NaN in the legacy encoding of MIPS")
     @Test
     void add_sNewNaNKnownDefect() throws Exception {
         cpu.setRegister($f1, 0x7f800000);
@@ -94,7 +95,7 @@ class BasicFloatingPointArithmeticExecutionTest {
 
     // an invalid operation creates the quiet NaN 0x7fbfffff
     // Infinity - Infinity
-    @Disabled("MARS creates the NaN of Java, 0x7fc00000, which is a signaling NaN on MIPS")
+    @Disabled("MARS creates the NaN of Java, 0x7fc00000, which is a signaling NaN in the legacy encoding of MIPS")
     @Test
     void sub_sNewNaNKnownDefect() throws Exception {
         cpu.setRegister($f1, 0x7f800000);
@@ -119,7 +120,7 @@ class BasicFloatingPointArithmeticExecutionTest {
 
     // an invalid operation creates the quiet NaN 0x7fbfffff
     // Infinity * 0
-    @Disabled("MARS creates the NaN of Java, 0x7fc00000, which is a signaling NaN on MIPS")
+    @Disabled("MARS creates the NaN of Java, 0x7fc00000, which is a signaling NaN in the legacy encoding of MIPS")
     @Test
     void mul_sNewNaNKnownDefect() throws Exception {
         cpu.setRegister($f1, 0x7f800000);
@@ -144,7 +145,7 @@ class BasicFloatingPointArithmeticExecutionTest {
 
     // an invalid operation creates the quiet NaN 0x7fbfffff
     // 0 / 0
-    @Disabled("MARS creates the NaN of Java, 0x7fc00000, which is a signaling NaN on MIPS")
+    @Disabled("MARS creates the NaN of Java, 0x7fc00000, which is a signaling NaN in the legacy encoding of MIPS")
     @Test
     void div_sNewNaNKnownDefect() throws Exception {
         cpu.setRegister($f1, 0x00000000);
@@ -170,7 +171,7 @@ class BasicFloatingPointArithmeticExecutionTest {
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
     // Infinity + -Infinity
-    @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN on MIPS")
+    @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN in the legacy encoding of MIPS")
     @Test
     void add_dNewNaNKnownDefect() throws Exception {
         cpu.setDouble($f4, 0x7ff00000_00000000L);
@@ -196,7 +197,7 @@ class BasicFloatingPointArithmeticExecutionTest {
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
     // Infinity - Infinity
-    @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN on MIPS")
+    @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN in the legacy encoding of MIPS")
     @Test
     void sub_dNewNaNKnownDefect() throws Exception {
         cpu.setDouble($f4, 0x7ff00000_00000000L);
@@ -222,7 +223,7 @@ class BasicFloatingPointArithmeticExecutionTest {
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
     // Infinity * 0
-    @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN on MIPS")
+    @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN in the legacy encoding of MIPS")
     @Test
     void mul_dNewNaNKnownDefect() throws Exception {
         cpu.setDouble($f4, 0x7ff00000_00000000L);
@@ -248,7 +249,7 @@ class BasicFloatingPointArithmeticExecutionTest {
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
     // 0 / 0
-    @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN on MIPS")
+    @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN in the legacy encoding of MIPS")
     @Test
     void div_dNewNaNKnownDefect() throws Exception {
         cpu.setDouble($f4, 0x00000000_00000000L);
@@ -297,7 +298,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     }
 
     // an invalid operation creates the quiet NaN 0x7fbfffff
-    @Disabled("MARS creates the NaN of Java, 0x7fc00000, which is a signaling NaN on MIPS")
+    @Disabled("MARS creates the NaN of Java, 0x7fc00000, which is a signaling NaN in the legacy encoding of MIPS")
     @Test
     void sqrt_sNewNaNKnownDefect() throws Exception {
         cpu.setRegister($f1, 0xbf800000); // -1
@@ -305,7 +306,7 @@ class BasicFloatingPointArithmeticExecutionTest {
         assertRegister(0x7fbfffff, cpu, $f0);
     }
 
-    // a signaling NaN: no bit is changed
+    // a NaN: no bit is changed
     @Test
     void mov_s() throws Exception {
         cpu.setRegister($f1, 0x7f800001);
@@ -354,7 +355,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     }
 
     // an invalid operation creates the quiet NaN 0x7ff7ffffffffffff
-    @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN on MIPS")
+    @Disabled("MARS creates the NaN of Java, 0x7ff8000000000000, which is a signaling NaN in the legacy encoding of MIPS")
     @Test
     void sqrt_dNewNaNKnownDefect() throws Exception {
         cpu.setDouble($f4, 0xbff00000_00000000L); // -1
@@ -362,7 +363,7 @@ class BasicFloatingPointArithmeticExecutionTest {
         assertDouble(0x7ff7ffff_ffffffffL, cpu, $f2);
     }
 
-    // a signaling NaN: no bit is changed
+    // a NaN: no bit is changed
     @Test
     void mov_d() throws Exception {
         cpu.setDouble($f4, 0x7ff80000_00000001L);

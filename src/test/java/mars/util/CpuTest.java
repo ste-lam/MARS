@@ -134,7 +134,7 @@ class CpuTest {
         assertEquals(7, cpu.getRegister(LO));
     }
 
-    // as a float this is a signaling NaN, a conversion on the way could change it
+    // this value is a NaN, a conversion to float and back could replace it by 0x7fc00000
     @Test
     void floatingPointRegisterKeepsAllBits() {
         cpu.setRegister($f1, 0x7f800001);

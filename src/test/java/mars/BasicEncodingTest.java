@@ -139,7 +139,6 @@ class BasicEncodingTest {
         assertMachineCode(fields, machineCode(instruction));
     }
 
-    // the original MARS encodes the register-register traps wrongly (teq $t1, $t2 -> 013ffff4)
     // opcode rs rt code function
     @ParameterizedTest(name = "{0}  ->  {1}")
     @CsvSource(delimiter = '|', value = {
@@ -794,7 +793,6 @@ class BasicEncodingTest {
         assertMachineCode(fields, machineCode(instruction));
     }
 
-    // the original MARS encodes syscall as 7fffffcc
     // opcode code function
     @ParameterizedTest(name = "{0}  ->  {1}")
     @CsvSource(delimiter = '|', value = {

@@ -221,7 +221,8 @@ class BasicBranchEncodingTest {
         assertErrorInLine(4, () -> assemble(".text 0x00400000\nfar: nop\n.text 0x00420000\nmain: beq $t1, $t2, far"));
     }
 
-    // every second bit, together with the next table each of the low 21 bits is 0 once and 1 once
+    // every second bit, together with the next table each of the low 20 bits is 0 once and 1 once
+    // bit 20 is always 1 in the text segment of MARS, it is 0 in jumpToTheFirstAddressOfTheRegion
     // opcode instr_index
     @ParameterizedTest(name = "{0}  ->  {1}")
     @CsvSource(delimiter = '|', value = {

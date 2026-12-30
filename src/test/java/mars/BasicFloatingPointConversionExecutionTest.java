@@ -36,8 +36,8 @@ class BasicFloatingPointConversionExecutionTest {
     @ParameterizedTest(name = "[result={0}  <-  value={1}]")
     @CsvSource(delimiter = '|', value = {
             "3           | 0x40100000", // 2.25: below one half
-            "3           | 0x40200000", // 2.5: the even neighbour is below
-            "4           | 0x40600000", // 3.5: the even neighbour is above
+            "3           | 0x40200000", // 2.5: exactly one half
+            "4           | 0x40600000", // 3.5: exactly one half
             "3           | 0x40300000", // 2.75: above one half
             "-2          | 0xc0100000", // -2.25: negative, below one half
             "-2          | 0xc0300000", // -2.75: negative, above one half
@@ -57,8 +57,8 @@ class BasicFloatingPointConversionExecutionTest {
     @ParameterizedTest(name = "[result={0}  <-  value={1}]")
     @CsvSource(delimiter = '|', value = {
             "2           | 0x40100000", // 2.25: below one half
-            "2           | 0x40200000", // 2.5: the even neighbour is below
-            "3           | 0x40600000", // 3.5: the even neighbour is above
+            "2           | 0x40200000", // 2.5: exactly one half
+            "3           | 0x40600000", // 3.5: exactly one half
             "2           | 0x40300000", // 2.75: above one half
             "-3          | 0xc0100000", // -2.25: negative, below one half
             "-3          | 0xc0300000", // -2.75: negative, above one half
@@ -101,8 +101,8 @@ class BasicFloatingPointConversionExecutionTest {
     @ParameterizedTest(name = "[result={0}  <-  value={1}]")
     @CsvSource(delimiter = '|', value = {
             "2           | 0x40100000", // 2.25: below one half
-            "2           | 0x40200000", // 2.5: the even neighbour is below
-            "3           | 0x40600000", // 3.5: the even neighbour is above
+            "2           | 0x40200000", // 2.5: exactly one half
+            "3           | 0x40600000", // 3.5: exactly one half
             "2           | 0x40300000", // 2.75: above one half
             "-2          | 0xc0100000", // -2.25: negative, below one half
             "-2          | 0xc0300000", // -2.75: negative, above one half
@@ -143,8 +143,8 @@ class BasicFloatingPointConversionExecutionTest {
     @ParameterizedTest(name = "[result={0}  <-  value={1}]")
     @CsvSource(delimiter = '|', value = {
             "3           | 0x40020000_00000000", // 2.25: below one half
-            "3           | 0x40040000_00000000", // 2.5: the even neighbour is below
-            "4           | 0x400c0000_00000000", // 3.5: the even neighbour is above
+            "3           | 0x40040000_00000000", // 2.5: exactly one half
+            "4           | 0x400c0000_00000000", // 3.5: exactly one half
             "3           | 0x40060000_00000000", // 2.75: above one half
             "-2          | 0xc0020000_00000000", // -2.25: negative, below one half
             "-2          | 0xc0060000_00000000", // -2.75: negative, above one half
@@ -166,8 +166,8 @@ class BasicFloatingPointConversionExecutionTest {
     @ParameterizedTest(name = "[result={0}  <-  value={1}]")
     @CsvSource(delimiter = '|', value = {
             "2           | 0x40020000_00000000", // 2.25: below one half
-            "2           | 0x40040000_00000000", // 2.5: the even neighbour is below
-            "3           | 0x400c0000_00000000", // 3.5: the even neighbour is above
+            "2           | 0x40040000_00000000", // 2.5: exactly one half
+            "3           | 0x400c0000_00000000", // 3.5: exactly one half
             "2           | 0x40060000_00000000", // 2.75: above one half
             "-3          | 0xc0020000_00000000", // -2.25: negative, below one half
             "-3          | 0xc0060000_00000000", // -2.75: negative, above one half
@@ -213,8 +213,8 @@ class BasicFloatingPointConversionExecutionTest {
     @ParameterizedTest(name = "[result={0}  <-  value={1}]")
     @CsvSource(delimiter = '|', value = {
             "2           | 0x40020000_00000000", // 2.25: below one half
-            "2           | 0x40040000_00000000", // 2.5: the even neighbour is below
-            "3           | 0x400c0000_00000000", // 3.5: the even neighbour is above
+            "2           | 0x40040000_00000000", // 2.5: exactly one half
+            "3           | 0x400c0000_00000000", // 3.5: exactly one half
             "2           | 0x40060000_00000000", // 2.75: above one half
             "-2          | 0xc0020000_00000000", // -2.25: negative, below one half
             "-2          | 0xc0060000_00000000", // -2.75: negative, above one half

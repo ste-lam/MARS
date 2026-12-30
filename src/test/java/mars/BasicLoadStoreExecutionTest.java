@@ -47,7 +47,7 @@ class BasicLoadStoreExecutionTest {
     // result | address
     @ParameterizedTest(name = "[address={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0x00000001 | 0x10010004", // smallest byte
+            "0x00000001 | 0x10010004", // smallest positive byte
             "0x0000007f | 0x10010005", // largest positive byte
             "0xffffff80 | 0x10010006", // first byte with the sign bit
             "0xffffffff | 0x10010007"  // all bits set
@@ -65,7 +65,7 @@ class BasicLoadStoreExecutionTest {
     // result | address
     @ParameterizedTest(name = "[address={1}]  ->  result={0}")
     @CsvSource(delimiter = '|', value = {
-            "0x00000001 | 0x10010004", // smallest byte
+            "0x00000001 | 0x10010004", // smallest positive byte
             "0x0000007f | 0x10010005", // largest positive byte
             "0x00000080 | 0x10010006", // first byte with the sign bit
             "0x000000ff | 0x10010007"  // all bits set
@@ -95,7 +95,6 @@ class BasicLoadStoreExecutionTest {
         assertRegister(result, cpu, $t1);
     }
 
-    // address
     // only bit 0 set
     @Test
     void lhFromAMisalignedAddress() throws Exception {
@@ -120,7 +119,6 @@ class BasicLoadStoreExecutionTest {
         assertRegister(result, cpu, $t1);
     }
 
-    // address
     // only bit 0 set
     @Test
     void lhuFromAMisalignedAddress() throws Exception {
@@ -241,7 +239,6 @@ class BasicLoadStoreExecutionTest {
         assertMemory(word, 0x10010004);
     }
 
-    // address
     // only bit 0 set
     @Test
     void shToAMisalignedAddress() throws Exception {
@@ -250,7 +247,7 @@ class BasicLoadStoreExecutionTest {
         assertRegister(CAUSE_STORE_ADDRESS, cpu, CAUSE);
     }
 
-    // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
+    // the word at 0x10010004 is 0x11223344 before
     @Test
     void sw() throws Exception {
         Globals.memory.setWord(0x10010004, 0x11223344);
@@ -370,7 +367,7 @@ class BasicLoadStoreExecutionTest {
         assertRegister(CAUSE_LOAD_ADDRESS, cpu, CAUSE);
     }
 
-    // the bits are not changed: as a float this value is a signaling NaN
+    // the bits are not changed: this value is a NaN, a conversion to float and back could replace it by 0x7fc00000
     @Test
     void lwc1() throws Exception {
         Globals.memory.setWord(0x10010000, 0x7f800001);
@@ -415,7 +412,7 @@ class BasicLoadStoreExecutionTest {
         assertRegister(CAUSE_STORE_ADDRESS, cpu, CAUSE);
     }
 
-    // the bits are not changed: as a float this value is a signaling NaN
+    // the bits are not changed: this value is a NaN, a conversion to float and back could replace it by 0x7fc00000
     @Test
     void swc1() throws Exception {
         cpu.setRegister($f1, 0x7f800001);
