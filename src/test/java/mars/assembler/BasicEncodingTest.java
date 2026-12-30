@@ -1,6 +1,7 @@
 package mars.assembler;
 
 import mars.ProcessingException;
+import mars.util.MachineCode;
 import mars.util.MarsRunner;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,8 +40,8 @@ class BasicEncodingTest {
             "addu $t1, $t2, $t3 | 000000 01010 01011 01001 00000 100001",
             "subu $t1, $t2, $t3 | 000000 01010 01011 01001 00000 100011"
     })
-    void arithmetic(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void arithmetic(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode rs rt rd sa function
@@ -60,8 +61,8 @@ class BasicEncodingTest {
             "mthi $t1          | 000000 01001 00000 00000 00000 010001",
             "mtlo $t1          | 000000 01001 00000 00000 00000 010011"
     })
-    void multiplyAndDivide(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void multiplyAndDivide(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode rs rt rd sa function
@@ -72,8 +73,8 @@ class BasicEncodingTest {
             "nor $t1, $t2, $t3 | 000000 01010 01011 01001 00000 100111",
             "xor $t1, $t2, $t3 | 000000 01010 01011 01001 00000 100110"
     })
-    void logic(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void logic(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode rs rt rd sa function
@@ -87,8 +88,8 @@ class BasicEncodingTest {
             "srlv $t1, $t2, $t3 | 000000 01011 01010 01001 00000 000110",
             "nop                | 000000 00000 00000 00000 00000 000000"
     })
-    void shift(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void shift(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode base rt offset
@@ -109,8 +110,8 @@ class BasicEncodingTest {
             "sb $t1, -100($t2)  | 101000 01010 01001 1111111110011100",
             "sh $t1, -100($t2)  | 101001 01010 01001 1111111110011100"
     })
-    void loadAndStore(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void loadAndStore(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode rs rt rd sa function
@@ -124,8 +125,8 @@ class BasicEncodingTest {
             "jalr $31, $0  | 000000 00000 00000 11111 00000 001001",
             "jalr $0, $31  | 000000 11111 00000 00000 00000 001001"
     })
-    void jumpRegister(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void jumpRegister(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode rs rt rd sa function
@@ -136,8 +137,8 @@ class BasicEncodingTest {
             "movn $t1, $t2, $t3 | 000000 01010 01011 01001 00000 001011",
             "movz $t1, $t2, $t3 | 000000 01010 01011 01001 00000 001010"
     })
-    void compareAndConditionalMove(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void compareAndConditionalMove(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode rs rt code function
@@ -162,8 +163,8 @@ class BasicEncodingTest {
             "tltu $31, $0  | 000000 11111 00000 0000000000 110011",
             "tltu $0, $31  | 000000 00000 11111 0000000000 110011"
     })
-    void trap(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void trap(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode fmt ft fs fd function
@@ -204,8 +205,8 @@ class BasicEncodingTest {
             "neg.d $f2, $f4       | 010001 10001 00000 00100 00010 000111",
             "neg.s $f0, $f1       | 010001 10000 00000 00001 00000 000111"
     })
-    void floatingPoint(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void floatingPoint(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode rs rt rd sa function
@@ -260,8 +261,8 @@ class BasicEncodingTest {
             "movz $0, $31, $0 | 000000 11111 00000 00000 00000 001010",
             "movz $0, $0, $31 | 000000 00000 11111 00000 00000 001010"
     })
-    void threeRegisters(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void threeRegisters(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode rs rt rd sa function
@@ -284,8 +285,8 @@ class BasicEncodingTest {
             "divu $31, $0  | 000000 11111 00000 00000 00000 011011",
             "divu $0, $31  | 000000 00000 11111 00000 00000 011011"
     })
-    void twoSourceRegisters(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void twoSourceRegisters(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode rs rt rd sa function
@@ -300,8 +301,8 @@ class BasicEncodingTest {
             "mthi $0  | 000000 00000 00000 00000 00000 010001",
             "mtlo $0  | 000000 00000 00000 00000 00000 010011"
     })
-    void singleRegister(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void singleRegister(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode rs rt rd sa function
@@ -320,8 +321,8 @@ class BasicEncodingTest {
             "sra $0, $0, 1  | 000000 00000 00000 00000 00001 000011",
             "sra $0, $0, 31 | 000000 00000 00000 00000 11111 000011"
     })
-    void shiftAmount(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void shiftAmount(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // a sign extension that is not cut off to 16 bits would overwrite the register fields
@@ -353,8 +354,8 @@ class BasicEncodingTest {
             "sltiu $0, $0, -1     | 001011 00000 00000 1111111111111111",
             "sltiu $0, $0, -32768 | 001011 00000 00000 1000000000000000"
     })
-    void signedImmediate(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void signedImmediate(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode rs rt immediate
@@ -384,8 +385,8 @@ class BasicEncodingTest {
             "lui $0, 32768      | 001111 00000 00000 1000000000000000",
             "lui $0, 65535      | 001111 00000 00000 1111111111111111"
     })
-    void unsignedImmediate(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void unsignedImmediate(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode rs operation immediate
@@ -422,8 +423,8 @@ class BasicEncodingTest {
             "tltiu $0, -1     | 000001 00000 01011 1111111111111111",
             "tltiu $0, -32768 | 000001 00000 01011 1000000000000000"
     })
-    void trapImmediate(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void trapImmediate(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode base rt offset
@@ -470,8 +471,8 @@ class BasicEncodingTest {
             "ll $0, -1($0)      | 110000 00000 00000 1111111111111111",
             "ll $0, -32768($0)  | 110000 00000 00000 1000000000000000"
     })
-    void loadOffset(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void loadOffset(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode base rt offset
@@ -508,8 +509,8 @@ class BasicEncodingTest {
             "sc $0, -1($0)      | 111000 00000 00000 1111111111111111",
             "sc $0, -32768($0)  | 111000 00000 00000 1000000000000000"
     })
-    void storeOffset(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void storeOffset(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode base ft offset
@@ -540,8 +541,8 @@ class BasicEncodingTest {
             "sdc1 $f0, -1($0)     | 111101 00000 00000 1111111111111111",
             "sdc1 $f0, -32768($0) | 111101 00000 00000 1000000000000000"
     })
-    void floatingPointLoadStoreOffset(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void floatingPointLoadStoreOffset(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode rs/fmt cc 0 tf rd/fs 0/fd function
@@ -590,8 +591,8 @@ class BasicEncodingTest {
             "movt.d $f0, $f30, 0 | 010001 10001 000 0 1 11110 00000 010001",
             "movt.d $f0, $f0, 7  | 010001 10001 111 0 1 00000 00000 010001"
     })
-    void conditionalMoveOnConditionCode(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void conditionalMoveOnConditionCode(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode fmt ft fs fd function
@@ -610,8 +611,8 @@ class BasicEncodingTest {
             "movz.d $f0, $f30, $0 | 010001 10001 00000 11110 00000 010010",
             "movz.d $f0, $f0, $31 | 010001 10001 11111 00000 00000 010010"
     })
-    void floatingPointConditionalMoveOnRegister(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void floatingPointConditionalMoveOnRegister(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode fmt ft fs fd function
@@ -642,8 +643,8 @@ class BasicEncodingTest {
             "div.d $f0, $f30, $f0 | 010001 10001 00000 11110 00000 000011",
             "div.d $f0, $f0, $f30 | 010001 10001 11110 00000 00000 000011"
     })
-    void floatingPointThreeRegisters(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void floatingPointThreeRegisters(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode fmt ft fs fd function
@@ -666,8 +667,8 @@ class BasicEncodingTest {
             "sqrt.d $f30, $f0 | 010001 10001 00000 00000 11110 000100",
             "sqrt.d $f0, $f30 | 010001 10001 00000 11110 00000 000100"
     })
-    void floatingPointTwoRegisters(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void floatingPointTwoRegisters(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // a double register is even, a single or word register can be odd
@@ -703,8 +704,8 @@ class BasicEncodingTest {
             "cvt.d.w $f30, $f0   | 010001 10100 00000 00000 11110 100001",
             "cvt.d.w $f0, $f31   | 010001 10100 00000 11111 00000 100001"
     })
-    void floatingPointConversion(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void floatingPointConversion(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode fmt ft fs cc 0 FC cond
@@ -753,8 +754,8 @@ class BasicEncodingTest {
             "c.lt.d 0, $f0, $f30 | 010001 10001 11110 00000 000 00 11 1100",
             "c.lt.d 7, $f0, $f0  | 010001 10001 00000 00000 111 00 11 1100"
     })
-    void floatingPointCompare(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void floatingPointCompare(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode operation rt rd 0 sel
@@ -767,8 +768,8 @@ class BasicEncodingTest {
             "mtc0 $31, $0 | 010000 00100 11111 00000 00000000 000",
             "mtc0 $0, $31 | 010000 00100 00000 11111 00000000 000"
     })
-    void coprocessor0Move(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void coprocessor0Move(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode operation rt fs 0
@@ -781,8 +782,8 @@ class BasicEncodingTest {
             "mtc1 $31, $f0 | 010001 00100 11111 00000 00000000000",
             "mtc1 $0, $f31 | 010001 00100 00000 11111 00000000000"
     })
-    void coprocessor1Move(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void coprocessor1Move(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode CO 0 function
@@ -790,8 +791,8 @@ class BasicEncodingTest {
     @CsvSource(delimiter = '|', value = {
             "eret | 010000 1 0000000000000000000 011000"
     })
-    void exceptionReturn(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void exceptionReturn(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode code function
@@ -804,8 +805,8 @@ class BasicEncodingTest {
             "break 1     | 000000 00000000000000000001 001101",
             "break 65535 | 000000 00001111111111111111 001101"
     })
-    void breakAndSyscall(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void breakAndSyscall(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // opcode rs rt rd sa function
@@ -814,8 +815,8 @@ class BasicEncodingTest {
             "clo $0, $31 | 011100 11111 00000 00000 00000 100001",
             "clz $0, $31 | 011100 11111 00000 00000 00000 100000"
     })
-    void countLeadingBitsSourceRegister(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void countLeadingBitsSourceRegister(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // MIPS32 before release 6: rt and rd must both name the destination register, otherwise the result is UNPREDICTABLE
@@ -828,8 +829,8 @@ class BasicEncodingTest {
             "clz $t1, $t2 | 011100 01010 01001 01001 00000 100000",
             "clz $31, $0  | 011100 00000 11111 11111 00000 100000"
     })
-    void countLeadingBitsKnownDefect(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void countLeadingBitsKnownDefect(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 
     // the code field has 20 bits
@@ -840,7 +841,7 @@ class BasicEncodingTest {
             "break 65536   | 000000 00010000000000000000 001101",
             "break 1048575 | 000000 11111111111111111111 001101"
     })
-    void breakCodeKnownDefect(String instruction, String fields) throws Exception {
-        assertMachineCode(fields, machineCode(instruction));
+    void breakCodeKnownDefect(String instruction, MachineCode expected) throws Exception {
+        assertMachineCode(expected, machineCode(instruction));
     }
 }
