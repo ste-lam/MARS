@@ -322,7 +322,8 @@ class BasicFloatingPointArithmeticExecutionTest {
     @CsvSource(delimiter = '|', value = {
             "0x3ff80000_00000000 | 0x3ff80000_00000000", // 1.5 stays
             "0x3ff80000_00000000 | 0xbff80000_00000000", // -1.5 loses its sign
-            "0x00000000_00000000 | 0x80000000_00000000"  // -0 too
+            "0x00000000_00000000 | 0x80000000_00000000", // -0 too
+            "0x3fb99999_9999999a | 0xbfb99999_9999999a"  // -0.1: the low word stays
     })
     void abs_d(@Bits long result, @Bits long value) throws Exception {
         cpu.setRegisterPair($f4, value);
@@ -335,7 +336,8 @@ class BasicFloatingPointArithmeticExecutionTest {
     @CsvSource(delimiter = '|', value = {
             "0xbff80000_00000000 | 0x3ff80000_00000000", // 1.5 changes its sign
             "0x3ff80000_00000000 | 0xbff80000_00000000", // -1.5 too
-            "0x80000000_00000000 | 0x00000000_00000000"  // 0 too
+            "0x80000000_00000000 | 0x00000000_00000000", // 0 too
+            "0x3fb99999_9999999a | 0xbfb99999_9999999a"  // -0.1: the low word stays
     })
     void neg_d(@Bits long result, @Bits long value) throws Exception {
         cpu.setRegisterPair($f4, value);
