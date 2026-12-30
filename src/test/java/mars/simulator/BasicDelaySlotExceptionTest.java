@@ -50,24 +50,59 @@ class BasicDelaySlotExceptionTest {
     }
 
     // the branch is at 0x00400000
-    @Disabled("MARS sets EPC to the instruction in the delay slot and never sets BD")
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', value = {
             "j next;           teq $0, $0; next: nop", // jump
-            "beq $0, $0, next; teq $0, $0; next: nop", // branch that is taken
-            "bne $0, $0, next; teq $0, $0; next: nop"  // branch that is not taken has a delay slot too
+            "beq $0, $0, next; teq $0, $0; next: nop"  // branch that is taken
     })
-    void exceptionInADelaySlotKnownDefect(String program) throws Exception {
+    void exceptionInADelaySlot(String program) throws Exception {
         runner.assemble(program.replace(";", "\n"));
         assertThrows(ProcessingException.class, () -> runner.run());
         assertRegister(0x00400000, runner.cpu(), EPC);
         assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, runner.cpu(), CAUSE);
     }
 
-    // the handler removes the reason of the trap and returns: the jump is repeated and reaches its target
-    @Disabled("MARS returns to the delay slot, the jump is lost")
+    // the branch is at 0x00400000, it is not taken but has a delay slot too
+    @Disabled("MARS does not know a branch that is not taken: EPC is the instruction in the delay slot, BD is not set")
     @Test
-    void jumpIsRepeatedAfterTheExceptionHandlerKnownDefect() throws Exception {
+    void exceptionInTheDelaySlotOfABranchNotTakenKnownDefect() throws Exception {
+        runner.assemble("bne $0, $0, next\n"
+                + "teq $0, $0\n"
+                + "next: nop");
+        assertThrows(ProcessingException.class, () -> runner.run());
+        assertRegister(0x00400000, runner.cpu(), EPC);
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, runner.cpu(), CAUSE);
+    }
+
+    // BD is still set by an earlier exception
+    @Test
+    void exceptionOutsideOfADelaySlotClearsBd() throws Exception {
+        runner.assemble("teq $0, $0");
+        runner.cpu().setRegister(CAUSE, CAUSE_TRAP_IN_A_DELAY_SLOT);
+        assertThrows(ProcessingException.class, () -> runner.run());
+        assertRegister(CAUSE_TRAP, runner.cpu(), CAUSE);
+    }
+
+    // the jump before the delay slot is pending, but the program continues in the handler
+    @Test
+    void handlerIsExecutedAfterAnExceptionInADelaySlot() throws Exception {
+        runner.assemble("j target\n"
+                + "teq $0, $0\n"
+                + "target: li $t0, 1\n" // not reached
+                + "li $v0, 10\n" // exit
+                + "syscall\n"
+                + ".ktext 0x80000180\n"
+                + "nop\n"
+                + "li $t0, 2\n"
+                + "li $v0, 10\n" // exit
+                + "syscall");
+        runner.run();
+        assertRegister(2, runner.cpu(), $t0);
+    }
+
+    // the handler removes the reason of the trap and returns: the jump is repeated and reaches its target
+    @Test
+    void jumpIsRepeatedAfterTheExceptionHandler() throws Exception {
         runner.assemble("li $t1, 1\n"
                 + "j target\n"
                 + "tne $t1, $0\n"

@@ -387,13 +387,11 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                                catch (AddressErrorException aee) { } // will not occur with this well-known addres
                            if (exceptionHandler != null) {
                               RegisterFile.setProgramCounter(Memory.exceptionHandlerAddress);
-                              DelayedBranch.clear();
                            } 
                            else {
                               this.constructReturnReason = EXCEPTION;
                               this.pe = pe;
                               this.done = true;
-                              DelayedBranch.clear();
                               SystemIO.resetFiles(); // close any files opened in MIPS program
                               Simulator.getInstance().notifyObserversOfExecutionStop(maxSteps, pc);
                               return done;
