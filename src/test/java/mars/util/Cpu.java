@@ -150,7 +150,7 @@ public final class Cpu {
     public void reset() {
         RegisterFile.resetRegisters(); // also the pc
         Coprocessor0.resetRegisters();
-        Coprocessor1.resetRegisters(); // also the condition flags
+        Coprocessor1.resetRegisters(); // also the condition codes
         DelayedBranch.clear();
     }
 

@@ -118,7 +118,7 @@ class BasicIntegerRangeTest {
     }
 
     // instruction | last valid number | first invalid number
-    @Disabled("known defect: condition flags 8 to 31 are accepted and cut to 3 bits, so 8 becomes flag 0")
+    @Disabled("known defect: condition codes 8 to 31 are accepted and cut to 3 bits, so 8 becomes 0")
     @ParameterizedTest(name = "{0}  N={2}")
     @CsvSource(delimiter = '|', value = {
             "movf $t1, $t2, N   | 7 | 8",
@@ -136,7 +136,7 @@ class BasicIntegerRangeTest {
             "movf.s $f0, $f1, N | 7 | 8",
             "movt.s $f0, $f1, N | 7 | 8"
     })
-    void conditionFlagKnownDefect(String instruction, String valid, String invalid) throws Exception {
+    void conditionCodeKnownDefect(String instruction, String valid, String invalid) throws Exception {
         assemble(instruction.replace("N", valid));
         assertErrorInLine(1, () -> assemble(instruction.replace("N", invalid)));
     }

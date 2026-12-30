@@ -589,7 +589,7 @@ class BasicEncodingTest {
             "movt.d $f0, $f30, 0 | 010001 10001 000 0 1 11110 00000 010001",
             "movt.d $f0, $f0, 7  | 010001 10001 111 0 1 00000 00000 010001"
     })
-    void conditionalMoveOnFlag(String instruction, String fields) throws Exception {
+    void conditionalMoveOnConditionCode(String instruction, String fields) throws Exception {
         assertMachineCode(fields, machineCode(instruction));
     }
 

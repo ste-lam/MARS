@@ -67,7 +67,7 @@ class CpuTest {
     }
 
     @Test
-    void resetClearsTheConditionFlags() {
+    void resetClearsTheConditionCodes() {
         cpu.setRegister(FCCR, 0b1111_1111);
         cpu.reset();
         assertEquals(0, cpu.getRegister(FCCR));
