@@ -130,6 +130,14 @@ class BasicExceptionExecutionTest {
         assertRegister(CAUSE_TRAP, cpu, CAUSE);
     }
 
+    // BD is still set by an earlier exception
+    @Test
+    void exceptionOutsideOfADelaySlotClearsBd() {
+        cpu.setRegister(CAUSE, 0b1_000000000000000000000000_01101_00);
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP, cpu, CAUSE);
+    }
+
     @Test
     void epcIsTheAddressOfTheInstruction() {
         cpu.setRegister($t1, 5);

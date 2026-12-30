@@ -1,6 +1,7 @@
 package mars.mips.instructions;
 
 import mars.Globals;
+import mars.ProcessingException;
 import mars.util.Bits;
 import mars.util.Cpu;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,15 +11,20 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static mars.Settings.DELAYED_BRANCHING_ENABLED;
+import static mars.util.Cpu.Cp0.CAUSE;
+import static mars.util.Cpu.Cp0.EPC;
+import static mars.util.Cpu.Cp0.STATUS;
 import static mars.util.Cpu.Fcr.FCCR;
 import static mars.util.Cpu.Gpr.$ra;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
+import static mars.util.Cpu.Gpr.$zero;
 import static mars.util.Cpu.Special.PC;
 import static mars.util.InstructionSimulator.simulate;
 import static mars.util.StateAssertions.assertBranchTarget;
 import static mars.util.StateAssertions.assertNoBranch;
 import static mars.util.StateAssertions.assertRegister;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Branches and jumps: result of the simulation code in the InstructionSet, without assembler and simulator.
@@ -26,6 +32,7 @@ import static mars.util.StateAssertions.assertRegister;
  * a pc of 0x00400004 belongs to an instruction at 0x00400000 and is the address of its delay slot.
  * A branch that is taken registers its target, the simulator goes there after the delay slot.
  * For a branch that is not taken this is the instruction after the delay slot.
+ * The tests ...HasADelaySlot raise an exception in the delay slot: EPC is the address of the jump or branch then.
  * The last operand of a branch is the offset in instructions, the one of j and jal the instr_index.
  * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
  * that the instruction did not write its result, or that the test forgot an operand.
@@ -33,6 +40,12 @@ import static mars.util.StateAssertions.assertRegister;
  * MARS, which is described in its help: no delay slot, the instruction changes the pc itself.
  */
 class BasicBranchExecutionTest {
+
+    // Cause register: BD (bit 31), 24 bits that are 0 here, ExcCode (bits 6..2) and two bits that are always 0
+    private static final int CAUSE_TRAP_IN_A_DELAY_SLOT = 0b1_000000000000000000000000_01101_00; // Tr, 13
+
+    // Status register as after the reset, only EXL is set by the exception: IM, 0, UM, 0, ERL, EXL, IE
+    private static final int STATUS_WITH_EXL = 0b11111111_000_1_0_0_1_1;
 
     private final Cpu cpu = new Cpu();
 
@@ -55,6 +68,19 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x0040000c, cpu);
     }
 
+    @Test
+    void beqTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, 5);
+        cpu.setRegister($t2, 5);
+        simulate("beq", $t1.number, $t2.number, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
     // value1 | value2
     @ParameterizedTest(name = "[value1={0}, value2={1}]")
     @CsvSource(delimiter = '|', value = {
@@ -69,6 +95,19 @@ class BasicBranchExecutionTest {
         simulate("beq", $t1.number, $t2.number, 2);
         assertRegister(0x00400004, cpu, PC);
         assertBranchTarget(0x00400008, cpu);
+    }
+
+    @Test
+    void beqNotTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, 5);
+        cpu.setRegister($t2, 4);
+        simulate("beq", $t1.number, $t2.number, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -120,6 +159,19 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x0040000c, cpu);
     }
 
+    @Test
+    void bneTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, 5);
+        cpu.setRegister($t2, 4);
+        simulate("bne", $t1.number, $t2.number, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
     // equal
     @Test
     void bneNotTaken() throws Exception {
@@ -129,6 +181,19 @@ class BasicBranchExecutionTest {
         simulate("bne", $t1.number, $t2.number, 2);
         assertRegister(0x00400004, cpu, PC);
         assertBranchTarget(0x00400008, cpu);
+    }
+
+    @Test
+    void bneNotTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, 5);
+        cpu.setRegister($t2, 5);
+        simulate("bne", $t1.number, $t2.number, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -159,6 +224,18 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x0040000c, cpu);
     }
 
+    @Test
+    void bgezTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, 0);
+        simulate("bgez", $t1.number, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
     @ParameterizedTest(name = "[value={0}]")
     @ValueSource(ints = {
             -1,         // largest value below 0
@@ -170,6 +247,18 @@ class BasicBranchExecutionTest {
         simulate("bgez", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
         assertBranchTarget(0x00400008, cpu);
+    }
+
+    @Test
+    void bgezNotTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, -1);
+        simulate("bgez", $t1.number, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -209,6 +298,18 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x0040000c, cpu);
     }
 
+    @Test
+    void bgezalTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, 0);
+        simulate("bgezal", $t1.number, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
     @ParameterizedTest(name = "[value={0}]")
     @ValueSource(ints = {
             -1,         // largest value below 0
@@ -220,6 +321,18 @@ class BasicBranchExecutionTest {
         simulate("bgezal", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
         assertBranchTarget(0x00400008, cpu);
+    }
+
+    @Test
+    void bgezalNotTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, -1);
+        simulate("bgezal", $t1.number, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -269,6 +382,18 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x0040000c, cpu);
     }
 
+    @Test
+    void bgtzTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, 1);
+        simulate("bgtz", $t1.number, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
     @ParameterizedTest(name = "[value={0}]")
     @ValueSource(ints = {
             -1,         // largest value below 0
@@ -281,6 +406,18 @@ class BasicBranchExecutionTest {
         simulate("bgtz", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
         assertBranchTarget(0x00400008, cpu);
+    }
+
+    @Test
+    void bgtzNotTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, 0);
+        simulate("bgtz", $t1.number, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -311,6 +448,18 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x0040000c, cpu);
     }
 
+    @Test
+    void blezTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, 0);
+        simulate("blez", $t1.number, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
     // smallest value above 0
     @Test
     void blezNotTaken() throws Exception {
@@ -319,6 +468,18 @@ class BasicBranchExecutionTest {
         simulate("blez", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
         assertBranchTarget(0x00400008, cpu);
+    }
+
+    @Test
+    void blezNotTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, 1);
+        simulate("blez", $t1.number, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -348,6 +509,18 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x0040000c, cpu);
     }
 
+    @Test
+    void bltzTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, -1);
+        simulate("bltz", $t1.number, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
     @ParameterizedTest(name = "[value={0}]")
     @ValueSource(ints = {
             0, // equal
@@ -359,6 +532,18 @@ class BasicBranchExecutionTest {
         simulate("bltz", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
         assertBranchTarget(0x00400008, cpu);
+    }
+
+    @Test
+    void bltzNotTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, 0);
+        simulate("bltz", $t1.number, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -398,6 +583,18 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x0040000c, cpu);
     }
 
+    @Test
+    void bltzalTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, -1);
+        simulate("bltzal", $t1.number, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
     @ParameterizedTest(name = "[value={0}]")
     @ValueSource(ints = {
             0, // equal
@@ -409,6 +606,18 @@ class BasicBranchExecutionTest {
         simulate("bltzal", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
         assertBranchTarget(0x00400008, cpu);
+    }
+
+    @Test
+    void bltzalNotTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, 0);
+        simulate("bltzal", $t1.number, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -449,6 +658,18 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x0040000c, cpu);
     }
 
+    @Test
+    void bc1fTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister(FCCR, 0b11111110);
+        simulate("bc1f", 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
     // without a condition code FCC0 is used, the lowest bit
     // only FCC0 is 1
     @Test
@@ -458,6 +679,18 @@ class BasicBranchExecutionTest {
         simulate("bc1f", 2);
         assertRegister(0x00400004, cpu, PC);
         assertBranchTarget(0x00400008, cpu);
+    }
+
+    @Test
+    void bc1fNotTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister(FCCR, 0b00000001);
+        simulate("bc1f", 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -488,6 +721,18 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x0040000c, cpu);
     }
 
+    @Test
+    void bc1fNamedConditionCodeTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister(FCCR, 0b01111111);
+        simulate("bc1f", 7, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
     // cc | FCCR
     @ParameterizedTest(name = "[cc={0}, fccr={1}]")
     @CsvSource(delimiter = '|', value = {
@@ -500,6 +745,18 @@ class BasicBranchExecutionTest {
         simulate("bc1f", cc, 2);
         assertRegister(0x00400004, cpu, PC);
         assertBranchTarget(0x00400008, cpu);
+    }
+
+    @Test
+    void bc1fNamedConditionCodeNotTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister(FCCR, 0b10000000);
+        simulate("bc1f", 7, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -527,6 +784,18 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x0040000c, cpu);
     }
 
+    @Test
+    void bc1tTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister(FCCR, 0b00000001);
+        simulate("bc1t", 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
     // without a condition code FCC0 is used, the lowest bit
     // only FCC0 is 0
     @Test
@@ -536,6 +805,18 @@ class BasicBranchExecutionTest {
         simulate("bc1t", 2);
         assertRegister(0x00400004, cpu, PC);
         assertBranchTarget(0x00400008, cpu);
+    }
+
+    @Test
+    void bc1tNotTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister(FCCR, 0b11111110);
+        simulate("bc1t", 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -566,6 +847,18 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x0040000c, cpu);
     }
 
+    @Test
+    void bc1tNamedConditionCodeTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister(FCCR, 0b10000000);
+        simulate("bc1t", 7, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
     // cc | FCCR
     @ParameterizedTest(name = "[cc={0}, fccr={1}]")
     @CsvSource(delimiter = '|', value = {
@@ -578,6 +871,18 @@ class BasicBranchExecutionTest {
         simulate("bc1t", cc, 2);
         assertRegister(0x00400004, cpu, PC);
         assertBranchTarget(0x00400008, cpu);
+    }
+
+    @Test
+    void bc1tNamedConditionCodeNotTakenHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister(FCCR, 0b01111111);
+        simulate("bc1t", 7, 2);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     // target | offset in instructions, counted from the delay slot
@@ -607,6 +912,17 @@ class BasicBranchExecutionTest {
         simulate("j", instrIndex);
         assertRegister(pc, cpu, PC);
         assertBranchTarget(target, cpu);
+    }
+
+    @Test
+    void jHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        simulate("j", 0x00100003);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     @Test
@@ -641,6 +957,17 @@ class BasicBranchExecutionTest {
         assertBranchTarget(target, cpu);
     }
 
+    @Test
+    void jalHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        simulate("jal", 0x00100003);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
     // the return address is behind the delay slot
     @Test
     void jalLinks() throws Exception {
@@ -659,6 +986,18 @@ class BasicBranchExecutionTest {
     }
 
     @Test
+    void jrHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, 0x0040000c);
+        simulate("jr", $t1.number);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
+    @Test
     void jrDoesNotLink() throws Exception {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, 0x0040000c);
@@ -674,6 +1013,18 @@ class BasicBranchExecutionTest {
         simulate("jalr", $t1.number, $t2.number);
         assertRegister(0x00400004, cpu, PC);
         assertBranchTarget(0x0040000c, cpu);
+    }
+
+    @Test
+    void jalrHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t2, 0x0040000c);
+        simulate("jalr", $t1.number, $t2.number);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     // the return address is behind the delay slot
@@ -695,6 +1046,18 @@ class BasicBranchExecutionTest {
         simulate("jalr", $t1.number);
         assertRegister(0x00400004, cpu, PC);
         assertBranchTarget(0x0040000c, cpu);
+    }
+
+    @Test
+    void jalrWithImpliedRaHasADelaySlot() throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, 0x0040000c);
+        simulate("jalr", $t1.number);
+        cpu.enterDelaySlot(); // PC is 0x00400008
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     // the return address is behind the delay slot

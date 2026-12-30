@@ -1,40 +1,30 @@
 package mars.simulator;
 
 import mars.ProcessingException;
-import mars.util.Bits;
 import mars.util.MarsRunner;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import static mars.util.Cpu.Cp0.CAUSE;
 import static mars.util.Cpu.Cp0.EPC;
-import static mars.util.Cpu.Cp0.STATUS;
-import static mars.util.Cpu.Fcr.FCCR;
 import static mars.util.Cpu.Gpr.$t0;
-import static mars.util.Cpu.Gpr.$t1;
-import static mars.util.Cpu.Gpr.$t2;
-import static mars.util.Cpu.Gpr.$t3;
 import static mars.util.StateAssertions.assertRegister;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * Exceptions in the delay slot of a branch or jump, with assembler and simulator.
+ * What the simulator does with an exception in or behind a delay slot: whole programs, with assembler and simulator.
+ * Cause, EPC and Status after an exception in a delay slot are tested with each instruction in mars.mips.instructions.
  * Delayed branching is ON: without it MARS has no delay slot.
  * EPC is the address where the program continues after the exception. For an instruction in a delay slot this is the
- * branch before it, otherwise the branch would be lost. The bit BD of the Cause register shows this case.
+ * branch before it, otherwise the branch would be lost.
  * Expected values: MIPS32 specification, not MARS.
  */
 class BasicDelaySlotExceptionTest {
 
     // Cause register: BD (bit 31), 24 bits that are 0 here, ExcCode (bits 6..2) and two bits that are always 0
-    private static final int CAUSE_TRAP                 = 0b0_000000000000000000000000_01101_00; // Tr, 13
-    private static final int CAUSE_TRAP_IN_A_DELAY_SLOT = 0b1_000000000000000000000000_01101_00; // Tr, 13, with BD
-
-    // Status register as after the reset, only EXL is set by the exception: IM, 0, UM, 0, ERL, EXL, IE
-    private static final int STATUS_WITH_EXL = 0b11111111_000_1_0_0_1_1;
+    private static final int CAUSE_TRAP = 0b0_000000000000000000000000_01101_00; // Tr, 13
 
     private final MarsRunner runner = new MarsRunner();
 
@@ -55,75 +45,6 @@ class BasicDelaySlotExceptionTest {
         runner.assemble(program.replace(";", "\n"));
         assertThrows(ProcessingException.class, () -> runner.run());
         assertRegister(epc, runner.cpu(), EPC);
-        assertRegister(CAUSE_TRAP, runner.cpu(), CAUSE);
-    }
-
-    // a branch that is not taken has a delay slot too
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {
-            "j next", // jumps
-            "jal next",
-            "jr $t3",
-            "jalr $t3",
-            "beq $0, $0, next", // taken
-            "bne $t1, $0, next",
-            "bgez $0, next",
-            "bgezal $0, next",
-            "bgtz $t1, next",
-            "blez $0, next",
-            "bltz $t2, next",
-            "bltzal $t2, next",
-            "beq $t1, $0, next", // not taken
-            "bne $0, $0, next",
-            "bgez $t2, next",
-            "bgezal $t2, next",
-            "bgtz $0, next",
-            "blez $t1, next",
-            "bltz $0, next",
-            "bltzal $0, next"
-    })
-    void delaySlotOfAJumpOrBranch(String instruction) throws Exception {
-        runner.assemble(instruction + "\n"
-                + "teq $0, $0\n"
-                + "next: nop");
-        runner.cpu().setRegister($t1, 1);
-        runner.cpu().setRegister($t2, -1);
-        runner.cpu().setRegister($t3, 0x00400008); // next
-        assertThrows(ProcessingException.class, () -> runner.run());
-        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, runner.cpu(), CAUSE);
-        assertRegister(0x00400000, runner.cpu(), EPC);
-        assertRegister(STATUS_WITH_EXL, runner.cpu(), STATUS);
-    }
-
-    // instruction | FCCR
-    @ParameterizedTest(name = "[{0}, fccr={1}]")
-    @CsvSource(delimiter = '|', value = {
-            "bc1f next    | 0b00000000", // taken
-            "bc1f 1, next | 0b00000000",
-            "bc1t next    | 0b11111111",
-            "bc1t 1, next | 0b11111111",
-            "bc1f next    | 0b11111111", // not taken
-            "bc1f 1, next | 0b11111111",
-            "bc1t next    | 0b00000000",
-            "bc1t 1, next | 0b00000000"
-    })
-    void delaySlotOfAFloatingPointBranch(String instruction, @Bits int fccr) throws Exception {
-        runner.assemble(instruction + "\n"
-                + "teq $0, $0\n"
-                + "next: nop");
-        runner.cpu().setRegister(FCCR, fccr);
-        assertThrows(ProcessingException.class, () -> runner.run());
-        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, runner.cpu(), CAUSE);
-        assertRegister(0x00400000, runner.cpu(), EPC);
-        assertRegister(STATUS_WITH_EXL, runner.cpu(), STATUS);
-    }
-
-    // BD is still set by an earlier exception
-    @Test
-    void exceptionOutsideOfADelaySlotClearsBd() throws Exception {
-        runner.assemble("teq $0, $0");
-        runner.cpu().setRegister(CAUSE, CAUSE_TRAP_IN_A_DELAY_SLOT);
-        assertThrows(ProcessingException.class, () -> runner.run());
         assertRegister(CAUSE_TRAP, runner.cpu(), CAUSE);
     }
 
