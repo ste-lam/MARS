@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static mars.util.Cpu.Cp0.BADVADDR;
 import static mars.util.Cpu.Cp0.CAUSE;
@@ -120,9 +121,9 @@ class BasicExecutionTest {
     // value1 | value2
     @ParameterizedTest(name = "[value1={0}, value2={1}]")
     @CsvSource(delimiter = '|', value = {
-            "2147483647  | 1", // first result beyond the largest
+            "2147483647  | 1",           // first result beyond the largest
             "-2147483648 | -2147483648", // both smallest: the sum is cut to 0
-            "-2147483648 | -1" // first result below the smallest
+            "-2147483648 | -1"           // first result below the smallest
     })
     void addOverflow(int value1, int value2) throws Exception {
         cpu.setRegister($t1, 0xDEAD_BEEF);
@@ -167,7 +168,7 @@ class BasicExecutionTest {
             "-2147483647 | 0           | 2147483647", // equal signs never overflow: both positive, negative difference
             "2147483646  | 2147483647  | 1",          // both positive, positive difference
             "-2147483647 | -2147483648 | -1",         // both negative, negative difference
-            "0           | 0           | 0",           // smallest difference that is not negative
+            "0           | 0           | 0",          // smallest difference that is not negative
             "2147483647  | -1          | -2147483648" // both negative, positive difference
     })
     void sub(int result, int value1, int value2) throws Exception {
@@ -1162,16 +1163,6 @@ class BasicExecutionTest {
         assertEquals(result, cpu.getRegister($t1));
     }
 
-    // 0x80000000 is the first address of the kernel, the program runs in user mode
-    @Test
-    void lbFromAKernelAddress() {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
-        cpu.setRegister($t2, 0x80000000 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("lb", $t1.number, -100, $t2.number));
-        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
-        assertEquals(0xDEAD_BEEF, cpu.getRegister($t1));
-    }
-
     // the word at 0x10010004 has the bytes 01 7f 80 ff (little endian)
     // result | address
     @ParameterizedTest(name = "[address={1}]  ->  result={0}")
@@ -1189,16 +1180,6 @@ class BasicExecutionTest {
         cpu.setRegister($t2, address + 100);
         simulate("lbu", $t1.number, -100, $t2.number);
         assertEquals(result, cpu.getRegister($t1));
-    }
-
-    // 0x80000000 is the first address of the kernel, the program runs in user mode
-    @Test
-    void lbuFromAKernelAddress() {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
-        cpu.setRegister($t2, 0x80000000 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("lbu", $t1.number, -100, $t2.number));
-        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
-        assertEquals(0xDEAD_BEEF, cpu.getRegister($t1));
     }
 
     // the word at 0x10010004 has the bytes 01 7f 80 ff (little endian)
@@ -1318,16 +1299,6 @@ class BasicExecutionTest {
         assertEquals(result, cpu.getRegister($t1));
     }
 
-    // 0x80000000 is the first address of the kernel, the program runs in user mode
-    @Test
-    void lwlFromAKernelAddress() {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
-        cpu.setRegister($t2, 0x80000000 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("lwl", $t1.number, -100, $t2.number));
-        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
-        assertEquals(0xDEAD_BEEF, cpu.getRegister($t1));
-    }
-
     // $t1 is 0x55667788 before, each position in the word
     // result | address
     @ParameterizedTest(name = "[address={1}]  ->  result={0}")
@@ -1345,16 +1316,6 @@ class BasicExecutionTest {
         assertEquals(result, cpu.getRegister($t1));
     }
 
-    // 0x80000000 is the first address of the kernel, the program runs in user mode
-    @Test
-    void lwrFromAKernelAddress() {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
-        cpu.setRegister($t2, 0x80000000 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("lwr", $t1.number, -100, $t2.number));
-        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
-        assertEquals(0xDEAD_BEEF, cpu.getRegister($t1));
-    }
-
     // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
     // word | address
     @ParameterizedTest(name = "[address={1}]  ->  {0}")
@@ -1370,14 +1331,6 @@ class BasicExecutionTest {
         cpu.setRegister($t2, address + 100);
         simulate("sb", $t1.number, -100, $t2.number);
         assertEquals(word, Globals.memory.getWord(0x10010004));
-    }
-
-    // 0x80000000 is the first address of the kernel, the program runs in user mode
-    @Test
-    void sbToAKernelAddress() {
-        cpu.setRegister($t2, 0x80000000 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("sb", $t1.number, -100, $t2.number));
-        assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
     }
 
     // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
@@ -1484,14 +1437,6 @@ class BasicExecutionTest {
         assertEquals(0x11223344, Globals.memory.getWord(0x10010000));
     }
 
-    // 0x80000000 is the first address of the kernel, the program runs in user mode
-    @Test
-    void swlToAKernelAddress() {
-        cpu.setRegister($t2, 0x80000000 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("swl", $t1.number, -100, $t2.number));
-        assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
-    }
-
     // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
     // word | address
     @ParameterizedTest(name = "[address={1}]  ->  {0}")
@@ -1517,14 +1462,6 @@ class BasicExecutionTest {
         cpu.setRegister($t2, 0x10010007 + 100);
         simulate("swr", $t1.number, -100, $t2.number);
         assertEquals(0x11223344, Globals.memory.getWord(0x10010008));
-    }
-
-    // 0x80000000 is the first address of the kernel, the program runs in user mode
-    @Test
-    void swrToAKernelAddress() {
-        cpu.setRegister($t2, 0x80000000 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("swr", $t1.number, -100, $t2.number));
-        assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
     }
 
     // address
@@ -1572,14 +1509,6 @@ class BasicExecutionTest {
         assertEquals(0x55667788, cpu.getRegister($f3));
     }
 
-    // 0x80000000 is the first address of the kernel, the program runs in user mode
-    @Test
-    void ldc1FromAKernelAddress() {
-        cpu.setRegister($t2, 0x80000000 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("ldc1", $f2.number, -100, $t2.number));
-        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
-    }
-
     // address
     @ParameterizedTest(name = "[address={0}]")
     @CsvSource(delimiter = '|', value = {
@@ -1623,14 +1552,6 @@ class BasicExecutionTest {
         simulate("sdc1", $f2.number, -100, $t2.number);
         assertEquals(0x11223344, Globals.memory.getWord(0x10010000));
         assertEquals(0x55667788, Globals.memory.getWord(0x10010004));
-    }
-
-    // 0x80000000 is the first address of the kernel, the program runs in user mode
-    @Test
-    void sdc1ToAKernelAddress() {
-        cpu.setRegister($t2, 0x80000000 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("sdc1", $f2.number, -100, $t2.number));
-        assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
     }
 
     @Test
@@ -2548,9 +2469,9 @@ class BasicExecutionTest {
     @CsvSource(delimiter = '|', value = {
             "0x3ff00000 | 0x00000000 | 0x40000000 | 0x00000000", // 1 and 2: smaller
             "0x40000000 | 0x00000000 | 0x3ff00000 | 0x00000000", // 2 and 1: greater
-            "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000", // NaN is not comparable
             "0x3ff00000 | 0x00000001 | 0x3ff00000 | 0x00000002", // smaller, only in the low word
             "0x3ff00000 | 0x00000002 | 0x3ff00000 | 0x00000001", // greater, only in the low word
+            "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000", // NaN is not comparable
             "0x3ff00000 | 0x00000000 | 0x7ff7ffff | 0xffffffff"  // on both sides
     })
     void c_eq_dFalse(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
@@ -2629,8 +2550,8 @@ class BasicExecutionTest {
             "0x3ff00000 | 0x00000000 | 0x3ff00000 | 0x00000000", // 1 and 1: equal
             "0x40000000 | 0x00000000 | 0x3ff00000 | 0x00000000", // 2 and 1: greater
             "0x00000000 | 0x00000000 | 0x80000000 | 0x00000000", // 0 and -0 are equal
-            "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000", // NaN is not comparable
             "0x3ff00000 | 0x00000002 | 0x3ff00000 | 0x00000001", // greater, only in the low word
+            "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000", // NaN is not comparable
             "0x3ff00000 | 0x00000000 | 0x7ff7ffff | 0xffffffff"  // on both sides
     })
     void c_lt_dFalse(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
@@ -2705,8 +2626,8 @@ class BasicExecutionTest {
     @ParameterizedTest(name = "[value1={0},{1}  value2={2},{3}]")
     @CsvSource(delimiter = '|', value = {
             "0x40000000 | 0x00000000 | 0x3ff00000 | 0x00000000", // 2 and 1: greater
-            "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000", // NaN is not comparable
             "0x3ff00000 | 0x00000002 | 0x3ff00000 | 0x00000001", // greater, only in the low word
+            "0x7ff7ffff | 0xffffffff | 0x3ff00000 | 0x00000000", // NaN is not comparable
             "0x3ff00000 | 0x00000000 | 0x7ff7ffff | 0xffffffff"  // on both sides
     })
     void c_le_dFalse(long value1High, long value1Low, long value2High, long value2Low) throws Exception {
@@ -3001,97 +2922,156 @@ class BasicExecutionTest {
         assertEquals((int) resultLow, cpu.getRegister($f2));
     }
 
+    // 0x80000000 is the first address of the kernel text segment, which a program in user mode must not access.
+    // MARS does not protect the kernel data segment at 0x90000000.
+
+    @ParameterizedTest
+    @ValueSource(strings = {"lb", "lbu", "lwl", "lwr"})
+    void loadFromTheKernelTextSegment(String operator) {
+        cpu.setRegister($t1, 0xDEAD_BEEF);
+        cpu.setRegister($t2, 0x80000000 + 100);
+        assertThrows(ProcessingException.class, () -> simulate(operator, $t1.number, -100, $t2.number));
+        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
+        assertEquals(0xDEAD_BEEF, cpu.getRegister($t1));
+    }
+
+    @Test
+    void ldc1FromTheKernelTextSegment() {
+        cpu.setRegister($t2, 0x80000000 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("ldc1", $f2.number, -100, $t2.number));
+        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"sb", "swl", "swr"})
+    void storeToTheKernelTextSegment(String operator) {
+        cpu.setRegister($t2, 0x80000000 + 100);
+        assertThrows(ProcessingException.class, () -> simulate(operator, $t1.number, -100, $t2.number));
+        assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
+    }
+
+    @Test
+    void sdc1ToTheKernelTextSegment() {
+        cpu.setRegister($t2, 0x80000000 + 100);
+        assertThrows(ProcessingException.class, () -> simulate("sdc1", $f2.number, -100, $t2.number));
+        assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
+    }
+
     // A double is in a register with an even number and the next one. Odd numbers are UNPREDICTABLE in the MIPS32
     // specification (GNU as warns), MARS reports them as an error when the instruction is executed.
 
-    // operator | operands, one of them is the odd register
+    // operator | two registers, one of them is odd
     @ParameterizedTest(name = "{0}  {1}, {2}")
     @CsvSource(delimiter = '|', value = {
-            "abs.d     | 3 | 4",
-            "abs.d     | 2 | 5",
-            "neg.d     | 3 | 4",
-            "neg.d     | 2 | 5",
-            "mov.d     | 3 | 4",
-            "mov.d     | 2 | 5",
-            "movf.d    | 3 | 4",
-            "movf.d    | 2 | 5",
-            "movt.d    | 3 | 4",
-            "movt.d    | 2 | 5",
-            "c.eq.d    | 3 | 4",
-            "c.eq.d    | 2 | 5",
-            "c.lt.d    | 3 | 4",
-            "c.lt.d    | 2 | 5",
-            "c.le.d    | 3 | 4",
-            "c.le.d    | 2 | 5",
-            "cvt.d.s   | 3 | 4",
-            "cvt.d.w   | 3 | 4",
-            "cvt.s.d   | 2 | 5",
-            "cvt.w.d   | 2 | 5",
-            "ceil.w.d  | 2 | 5",
-            "floor.w.d | 2 | 5",
-            "round.w.d | 2 | 5",
-            "trunc.w.d | 2 | 5"
+            "abs.d     | $f3 | $f4",
+            "abs.d     | $f2 | $f5",
+            "neg.d     | $f3 | $f4",
+            "neg.d     | $f2 | $f5",
+            "mov.d     | $f3 | $f4",
+            "mov.d     | $f2 | $f5",
+            "movf.d    | $f3 | $f4",
+            "movf.d    | $f2 | $f5",
+            "movt.d    | $f3 | $f4",
+            "movt.d    | $f2 | $f5",
+            "c.eq.d    | $f3 | $f4",
+            "c.eq.d    | $f2 | $f5",
+            "c.lt.d    | $f3 | $f4",
+            "c.lt.d    | $f2 | $f5",
+            "c.le.d    | $f3 | $f4",
+            "c.le.d    | $f2 | $f5",
+            "cvt.d.s   | $f3 | $f4",
+            "cvt.d.w   | $f3 | $f4",
+            "cvt.s.d   | $f2 | $f5",
+            "cvt.w.d   | $f2 | $f5",
+            "ceil.w.d  | $f2 | $f5",
+            "floor.w.d | $f2 | $f5",
+            "round.w.d | $f2 | $f5",
+            "trunc.w.d | $f2 | $f5"
     })
-    void oddRegisterForADoubleWithTwoOperands(String operator, int operand1, int operand2) {
-        assertThrows(ProcessingException.class, () -> simulate(operator, operand1, operand2));
+    void oddRegisterOfTwo(String operator, Cpu.Fpr register1, Cpu.Fpr register2) {
+        assertThrows(ProcessingException.class, () -> simulate(operator, register1.number, register2.number));
     }
 
-    // operator | operands, one of the registers for a double is odd
+    // operator | three registers, one of them is odd
     @ParameterizedTest(name = "{0}  {1}, {2}, {3}")
     @CsvSource(delimiter = '|', value = {
-            "add.d     | 3 | 4 | 6",
-            "add.d     | 2 | 5 | 6",
-            "add.d     | 2 | 4 | 7",
-            "sub.d     | 3 | 4 | 6",
-            "sub.d     | 2 | 5 | 6",
-            "sub.d     | 2 | 4 | 7",
-            "mul.d     | 3 | 4 | 6",
-            "mul.d     | 2 | 5 | 6",
-            "mul.d     | 2 | 4 | 7",
-            "div.d     | 3 | 4 | 6",
-            "div.d     | 2 | 5 | 6",
-            "div.d     | 2 | 4 | 7",
-            "movf.d    | 3 | 4 | 1", // fd, fs, cc
-            "movf.d    | 2 | 5 | 1",
-            "movt.d    | 3 | 4 | 1", // fd, fs, cc
-            "movt.d    | 2 | 5 | 1",
-            "movn.d    | 3 | 4 | 8", // fd, fs, rt
-            "movn.d    | 2 | 5 | 8",
-            "movz.d    | 3 | 4 | 8", // fd, fs, rt
-            "movz.d    | 2 | 5 | 8",
-            "c.eq.d    | 1 | 3 | 4", // cc, fs, ft
-            "c.eq.d    | 1 | 2 | 5",
-            "c.lt.d    | 1 | 3 | 4", // cc, fs, ft
-            "c.lt.d    | 1 | 2 | 5",
-            "c.le.d    | 1 | 3 | 4", // cc, fs, ft
-            "c.le.d    | 1 | 2 | 5"
+            "add.d | $f3 | $f4 | $f6",
+            "add.d | $f2 | $f5 | $f6",
+            "add.d | $f2 | $f4 | $f7",
+            "sub.d | $f3 | $f4 | $f6",
+            "sub.d | $f2 | $f5 | $f6",
+            "sub.d | $f2 | $f4 | $f7",
+            "mul.d | $f3 | $f4 | $f6",
+            "mul.d | $f2 | $f5 | $f6",
+            "mul.d | $f2 | $f4 | $f7",
+            "div.d | $f3 | $f4 | $f6",
+            "div.d | $f2 | $f5 | $f6",
+            "div.d | $f2 | $f4 | $f7"
     })
-    void oddRegisterForADoubleWithThreeOperands(String operator, int operand1, int operand2, int operand3) {
-        assertThrows(ProcessingException.class, () -> simulate(operator, operand1, operand2, operand3));
+    void oddRegisterOfThree(String operator, Cpu.Fpr register1, Cpu.Fpr register2, Cpu.Fpr register3) {
+        assertThrows(ProcessingException.class, () -> simulate(operator, register1.number, register2.number, register3.number));
+    }
+
+    // operator | result | value, one of them is odd
+    @ParameterizedTest(name = "{0}  {1}, {2}, 1")
+    @CsvSource(delimiter = '|', value = {
+            "movf.d | $f3 | $f4",
+            "movf.d | $f2 | $f5",
+            "movt.d | $f3 | $f4",
+            "movt.d | $f2 | $f5"
+    })
+    void oddRegisterOfAMoveOnANamedConditionCode(String operator, Cpu.Fpr result, Cpu.Fpr value) {
+        assertThrows(ProcessingException.class, () -> simulate(operator, result.number, value.number, 1));
+    }
+
+    // operator | result | value, one of them is odd
+    @ParameterizedTest(name = "{0}  {1}, {2}, $t3")
+    @CsvSource(delimiter = '|', value = {
+            "movn.d | $f3 | $f4",
+            "movn.d | $f2 | $f5",
+            "movz.d | $f3 | $f4",
+            "movz.d | $f2 | $f5"
+    })
+    void oddRegisterOfAMoveOnARegister(String operator, Cpu.Fpr result, Cpu.Fpr value) {
+        assertThrows(ProcessingException.class, () -> simulate(operator, result.number, value.number, $t3.number));
+    }
+
+    // operator | value1 | value2, one of them is odd
+    @ParameterizedTest(name = "{0}  1, {1}, {2}")
+    @CsvSource(delimiter = '|', value = {
+            "c.eq.d | $f3 | $f4",
+            "c.eq.d | $f2 | $f5",
+            "c.lt.d | $f3 | $f4",
+            "c.lt.d | $f2 | $f5",
+            "c.le.d | $f3 | $f4",
+            "c.le.d | $f2 | $f5"
+    })
+    void oddRegisterOfAComparisonWithANamedConditionCode(String operator, Cpu.Fpr value1, Cpu.Fpr value2) {
+        assertThrows(ProcessingException.class, () -> simulate(operator, 1, value1.number, value2.number));
     }
 
     // the simulation code reads a third operand, which sqrt.d does not have
-    // result | value, one of them is the odd register
+    // result | value, one of them is odd
     @ParameterizedTest(name = "sqrt.d  {0}, {1}")
     @CsvSource(delimiter = '|', value = {
-            "3 | 4",
-            "2 | 5"
+            "$f3 | $f4",
+            "$f2 | $f5"
     })
-    void oddRegisterForSqrt_d(int result, int value) {
+    void oddRegisterOfSqrt_d(Cpu.Fpr result, Cpu.Fpr value) {
         assertThrows(ProcessingException.class, () ->
-                instruction("sqrt.d", 2).getSimulationCode().simulate(new StatementWithOperands(result, value, 0)));
+                instruction("sqrt.d", 2).getSimulationCode().simulate(new StatementWithOperands(result.number, value.number, 0)));
     }
 
     // the address is valid, so only the register can be the reason
     @Test
-    void oddRegisterForLdc1() {
+    void oddRegisterOfLdc1() {
         cpu.setRegister($t2, 0x10010000);
         assertThrows(ProcessingException.class, () -> simulate("ldc1", $f3.number, 0, $t2.number));
     }
 
     // the address is valid, so only the register can be the reason
     @Test
-    void oddRegisterForSdc1() {
+    void oddRegisterOfSdc1() {
         cpu.setRegister($t2, 0x10010000);
         assertThrows(ProcessingException.class, () -> simulate("sdc1", $f3.number, 0, $t2.number));
     }
