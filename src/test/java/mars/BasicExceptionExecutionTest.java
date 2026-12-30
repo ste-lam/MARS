@@ -46,7 +46,7 @@ class BasicExceptionExecutionTest {
     }
 
     // break has no operands: 20 bits of the instruction are free for the software, the processor ignores them
-    @ParameterizedTest
+    @ParameterizedTest(name = "[code={0}]")
     @ValueSource(ints = {
             0,      // all bits 0
             1048575 // all bits 1
