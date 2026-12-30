@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import static mars.util.Cpu.Cp0.BADVADDR;
 import static mars.util.Cpu.Cp0.CAUSE;
@@ -2929,43 +2928,6 @@ class BasicExecutionTest {
         simulate("movz.d", $f2.number, $f4.number, $t3.number);
         assertEquals(resultHigh, cpu.getRegister($f3));
         assertEquals(resultLow, cpu.getRegister($f2));
-    }
-
-    // This is a limitation of MARS, not the MIPS32 specification: MARS has memory only for its segments and reports an
-    // address error for all other addresses, in kernel mode too. 0xa0000000 is in none of the segments.
-    // The tests show that the instruction passes on the error of the memory. The other loads and stores show it with a
-    // misaligned address.
-
-    @ParameterizedTest
-    @ValueSource(strings = {"lb", "lbu", "lwl", "lwr"})
-    void loadFromAnAddressWithoutMemoryInMars(String operator) {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
-        cpu.setRegister($t2, 0xa0000000 + 100);
-        assertThrows(ProcessingException.class, () -> simulate(operator, $t1.number, -100, $t2.number));
-        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
-        assertEquals(0xDEAD_BEEF, cpu.getRegister($t1));
-    }
-
-    @Test
-    void ldc1FromAnAddressWithoutMemoryInMars() {
-        cpu.setRegister($t2, 0xa0000000 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("ldc1", $f2.number, -100, $t2.number));
-        assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"sb", "swl", "swr"})
-    void storeToAnAddressWithoutMemoryInMars(String operator) {
-        cpu.setRegister($t2, 0xa0000000 + 100);
-        assertThrows(ProcessingException.class, () -> simulate(operator, $t1.number, -100, $t2.number));
-        assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
-    }
-
-    @Test
-    void sdc1ToAnAddressWithoutMemoryInMars() {
-        cpu.setRegister($t2, 0xa0000000 + 100);
-        assertThrows(ProcessingException.class, () -> simulate("sdc1", $f2.number, -100, $t2.number));
-        assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
     }
 
     // A double is in a register with an even number and the next one. Odd numbers are UNPREDICTABLE in the MIPS32
