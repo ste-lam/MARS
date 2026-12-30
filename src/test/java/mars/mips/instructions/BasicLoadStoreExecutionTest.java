@@ -10,7 +10,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import static mars.Settings.DELAYED_BRANCHING_ENABLED;
 import static mars.util.Cpu.Cp0.BADVADDR;
 import static mars.util.Cpu.Cp0.CAUSE;
 import static mars.util.Cpu.Cp0.EPC;
@@ -21,7 +20,6 @@ import static mars.util.Cpu.Fpr.$f3;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
 import static mars.util.Cpu.Gpr.$t3;
-import static mars.util.Cpu.Gpr.$zero;
 import static mars.util.Cpu.Special.PC;
 import static mars.util.InstructionSimulator.simulate;
 import static mars.util.StateAssertions.assertMemory;
@@ -56,8 +54,6 @@ class BasicLoadStoreExecutionTest {
     void reset() {
         cpu.reset();
         cpu.fillRegisters(0xDEAD_BEEF);
-        // a MIPS processor always has a delay slot, in MARS it is a setting
-        Globals.getSettings().setBooleanSettingNonPersistent(DELAYED_BRANCHING_ENABLED, true);
         Globals.memory.clear();
     }
 
@@ -151,10 +147,9 @@ class BasicLoadStoreExecutionTest {
 
     @Test
     void lhFromAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t2, 0x10010001 + 100);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("lh", $t1.number, -100, $t2.number));
         assertRegister(CAUSE_LOAD_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -203,10 +198,9 @@ class BasicLoadStoreExecutionTest {
 
     @Test
     void lhuFromAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t2, 0x10010001 + 100);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("lhu", $t1.number, -100, $t2.number));
         assertRegister(CAUSE_LOAD_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -254,10 +248,9 @@ class BasicLoadStoreExecutionTest {
 
     @Test
     void lwFromAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t2, 0x10010001 + 100);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("lw", $t1.number, -100, $t2.number));
         assertRegister(CAUSE_LOAD_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -305,10 +298,9 @@ class BasicLoadStoreExecutionTest {
 
     @Test
     void llFromAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t2, 0x10010001 + 100);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("ll", $t1.number, -100, $t2.number));
         assertRegister(CAUSE_LOAD_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -446,10 +438,9 @@ class BasicLoadStoreExecutionTest {
 
     @Test
     void shToAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t2, 0x10010001 + 100);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("sh", $t1.number, -100, $t2.number));
         assertRegister(CAUSE_STORE_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -497,10 +488,9 @@ class BasicLoadStoreExecutionTest {
 
     @Test
     void swToAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t2, 0x10010001 + 100);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("sw", $t1.number, -100, $t2.number));
         assertRegister(CAUSE_STORE_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -558,10 +548,9 @@ class BasicLoadStoreExecutionTest {
 
     @Test
     void scToAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t2, 0x10010001 + 100);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("sc", $t1.number, -100, $t2.number));
         assertRegister(CAUSE_STORE_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -681,10 +670,9 @@ class BasicLoadStoreExecutionTest {
 
     @Test
     void lwc1FromAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t2, 0x10010001 + 100);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("lwc1", $f1.number, -100, $t2.number));
         assertRegister(CAUSE_LOAD_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -731,10 +719,9 @@ class BasicLoadStoreExecutionTest {
 
     @Test
     void ldc1FromAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t2, 0x10010001 + 100);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("ldc1", $f2.number, -100, $t2.number));
         assertRegister(CAUSE_LOAD_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -784,10 +771,9 @@ class BasicLoadStoreExecutionTest {
 
     @Test
     void swc1ToAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t2, 0x10010001 + 100);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("swc1", $f1.number, -100, $t2.number));
         assertRegister(CAUSE_STORE_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -834,10 +820,9 @@ class BasicLoadStoreExecutionTest {
 
     @Test
     void sdc1ToAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t2, 0x10010001 + 100);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("sdc1", $f2.number, -100, $t2.number));
         assertRegister(CAUSE_STORE_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);

@@ -248,12 +248,8 @@ public final class Cpu {
         return DelayedBranchState.getTarget();
     }
 
-    /**
-     * The next instruction is executed in the delay slot of the jump or branch before it.
-     * PC then points to the instruction after the delay slot, as for every instruction that is executed.
-     */
-    public void enterDelaySlot() {
-        DelayedBranchState.enterDelaySlot();
-        setRegister(Special.PC, getRegister(Special.PC) + 4);
+    /** The next instruction is in the delay slot of a jump. */
+    public void setInDelaySlot() {
+        DelayedBranchState.setInDelaySlot();
     }
 }

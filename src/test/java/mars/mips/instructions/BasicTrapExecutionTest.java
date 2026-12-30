@@ -1,6 +1,5 @@
 package mars.mips.instructions;
 
-import mars.Globals;
 import mars.ProcessingException;
 import mars.util.Cpu;
 import org.junit.jupiter.api.BeforeEach;
@@ -8,13 +7,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import static mars.Settings.DELAYED_BRANCHING_ENABLED;
 import static mars.util.Cpu.Cp0.CAUSE;
 import static mars.util.Cpu.Cp0.EPC;
 import static mars.util.Cpu.Cp0.STATUS;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
-import static mars.util.Cpu.Gpr.$zero;
 import static mars.util.Cpu.Special.PC;
 import static mars.util.InstructionSimulator.simulate;
 import static mars.util.StateAssertions.assertRegister;
@@ -46,8 +43,6 @@ class BasicTrapExecutionTest {
     void reset() {
         cpu.reset();
         cpu.fillRegisters(0xDEAD_BEEF);
-        // a MIPS processor always has a delay slot, in MARS it is a setting
-        Globals.getSettings().setBooleanSettingNonPersistent(DELAYED_BRANCHING_ENABLED, true);
     }
 
     // equal
@@ -64,11 +59,10 @@ class BasicTrapExecutionTest {
 
     @Test
     void teqTrapsInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t1, 5);
         cpu.setRegister($t2, 5);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("teq", $t1.number, $t2.number));
         assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -105,11 +99,10 @@ class BasicTrapExecutionTest {
 
     @Test
     void tneTrapsInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t1, 5);
         cpu.setRegister($t2, 6);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("tne", $t1.number, $t2.number));
         assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -144,11 +137,10 @@ class BasicTrapExecutionTest {
 
     @Test
     void tgeTrapsInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t1, 5);
         cpu.setRegister($t2, 5);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("tge", $t1.number, $t2.number));
         assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -187,11 +179,10 @@ class BasicTrapExecutionTest {
 
     @Test
     void tgeuTrapsInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t1, 5);
         cpu.setRegister($t2, 5);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("tgeu", $t1.number, $t2.number));
         assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -230,11 +221,10 @@ class BasicTrapExecutionTest {
 
     @Test
     void tltTrapsInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t1, 5);
         cpu.setRegister($t2, 6);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("tlt", $t1.number, $t2.number));
         assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -273,11 +263,10 @@ class BasicTrapExecutionTest {
 
     @Test
     void tltuTrapsInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t1, 5);
         cpu.setRegister($t2, 6);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("tltu", $t1.number, $t2.number));
         assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -316,10 +305,9 @@ class BasicTrapExecutionTest {
 
     @Test
     void teqiTrapsInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t1, 5);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("teqi", $t1.number, 5));
         assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -354,10 +342,9 @@ class BasicTrapExecutionTest {
 
     @Test
     void tneiTrapsInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t1, 5);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("tnei", $t1.number, 6));
         assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -397,10 +384,9 @@ class BasicTrapExecutionTest {
 
     @Test
     void tgeiTrapsInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t1, 5);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("tgei", $t1.number, 5));
         assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -441,10 +427,9 @@ class BasicTrapExecutionTest {
 
     @Test
     void tgeiuTrapsInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t1, 5);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("tgeiu", $t1.number, 5));
         assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -486,10 +471,9 @@ class BasicTrapExecutionTest {
 
     @Test
     void tltiTrapsInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t1, 5);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("tlti", $t1.number, 6));
         assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -531,10 +515,9 @@ class BasicTrapExecutionTest {
 
     @Test
     void tltiuTrapsInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t1, 5);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("tltiu", $t1.number, 6));
         assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);

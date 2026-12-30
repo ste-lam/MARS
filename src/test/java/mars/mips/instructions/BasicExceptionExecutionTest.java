@@ -1,6 +1,5 @@
 package mars.mips.instructions;
 
-import mars.Globals;
 import mars.ProcessingException;
 import mars.util.Cpu;
 import org.junit.jupiter.api.BeforeEach;
@@ -9,7 +8,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import static mars.Settings.DELAYED_BRANCHING_ENABLED;
 import static mars.util.Cpu.Cp0.BADVADDR;
 import static mars.util.Cpu.Cp0.CAUSE;
 import static mars.util.Cpu.Cp0.EPC;
@@ -47,8 +45,6 @@ class BasicExceptionExecutionTest {
     void reset() {
         cpu.reset();
         cpu.fillRegisters(0xDEAD_BEEF);
-        // a MIPS processor always has a delay slot, in MARS it is a setting
-        Globals.getSettings().setBooleanSettingNonPersistent(DELAYED_BRANCHING_ENABLED, true);
     }
 
     @Test
@@ -62,9 +58,8 @@ class BasicExceptionExecutionTest {
 
     @Test
     void breakRaisesAnExceptionInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("break"));
         assertRegister(CAUSE_BREAKPOINT_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);

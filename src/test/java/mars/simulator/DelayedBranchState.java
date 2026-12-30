@@ -13,10 +13,9 @@ public final class DelayedBranchState {
         return DelayedBranch.isRegistered() ? OptionalInt.of(DelayedBranch.getBranchTargetAddress()) : OptionalInt.empty();
     }
 
-    /** the registered jump or branch is executed after the next instruction, as the simulator does it */
-    public static void enterDelaySlot() {
-        if (!DelayedBranch.isRegistered())
-            throw new IllegalStateException("no jump or branch before the delay slot");
+    /** the next instruction is in the delay slot of a jump, the target of the jump is 0 */
+    public static void setInDelaySlot() {
+        DelayedBranch.register(0);
         DelayedBranch.trigger();
     }
 }

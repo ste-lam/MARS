@@ -24,6 +24,7 @@ import static mars.util.Cpu.Special.HI;
 import static mars.util.Cpu.Special.LO;
 import static mars.util.Cpu.Special.PC;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -202,20 +203,17 @@ class CpuTest {
     }
 
     @Test
-    void delaySlotIsEntered() {
+    void delaySlotIsSet() {
         cpu.reset();
-        cpu.setRegister(PC, 0x00400004);
-        DelayedBranch.register(0x0040000c);
-        cpu.enterDelaySlot();
+        cpu.setInDelaySlot();
         assertTrue(Simulator.inDelaySlot());
-        assertEquals(0x00400008, cpu.getRegister(PC));
     }
 
     @Test
-    void delaySlotWithoutAJumpIsRejected() {
+    void resetLeavesTheDelaySlot() {
+        cpu.setInDelaySlot();
         cpu.reset();
-        IllegalStateException error = assertThrows(IllegalStateException.class, () -> cpu.enterDelaySlot());
-        assertEquals("no jump or branch before the delay slot", error.getMessage());
+        assertFalse(Simulator.inDelaySlot());
     }
 
     @ParameterizedTest

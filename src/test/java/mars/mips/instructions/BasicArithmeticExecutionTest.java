@@ -1,6 +1,5 @@
 package mars.mips.instructions;
 
-import mars.Globals;
 import mars.ProcessingException;
 import mars.util.Cpu;
 import org.junit.jupiter.api.BeforeEach;
@@ -8,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import static mars.Settings.DELAYED_BRANCHING_ENABLED;
 import static mars.util.Cpu.Cp0.CAUSE;
 import static mars.util.Cpu.Cp0.EPC;
 import static mars.util.Cpu.Cp0.STATUS;
@@ -50,8 +48,6 @@ class BasicArithmeticExecutionTest {
     void reset() {
         cpu.reset();
         cpu.fillRegisters(0xDEAD_BEEF);
-        // a MIPS processor always has a delay slot, in MARS it is a setting
-        Globals.getSettings().setBooleanSettingNonPersistent(DELAYED_BRANCHING_ENABLED, true);
     }
 
     // result | value1 | value2
@@ -94,11 +90,10 @@ class BasicArithmeticExecutionTest {
 
     @Test
     void addOverflowInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t2, 2147483647);
         cpu.setRegister($t3, 1);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("add", $t1.number, $t2.number, $t3.number));
         assertRegister(CAUSE_OVERFLOW_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -169,11 +164,10 @@ class BasicArithmeticExecutionTest {
 
     @Test
     void subOverflowInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t2, -2147483648);
         cpu.setRegister($t3, 1);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("sub", $t1.number, $t2.number, $t3.number));
         assertRegister(CAUSE_OVERFLOW_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -247,10 +241,9 @@ class BasicArithmeticExecutionTest {
 
     @Test
     void addiOverflowInADelaySlot() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("beq", $zero.number, $zero.number, 2);
-        cpu.enterDelaySlot(); // PC is 0x00400008
         cpu.setRegister($t2, 2147483647);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("addi", $t1.number, $t2.number, 1));
         assertRegister(CAUSE_OVERFLOW_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
