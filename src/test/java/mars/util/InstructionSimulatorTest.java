@@ -5,6 +5,7 @@ import mars.ProcessingException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static mars.util.Cpu.Cp0.CAUSE;
 import static mars.util.Cpu.Fcr.FCCR;
 import static mars.util.Cpu.Fpr.$f2;
 import static mars.util.Cpu.Fpr.$f3;
@@ -84,5 +85,6 @@ class InstructionSimulatorTest {
     @Test
     void exceptionOfTheInstructionIsPassedOn() {
         assertThrows(ProcessingException.class, () -> simulate("break"));
+        assertEquals(0x24, cpu.getRegister(CAUSE)); // Bp, 9
     }
 }

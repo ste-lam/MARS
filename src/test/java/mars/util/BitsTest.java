@@ -55,11 +55,13 @@ class BitsTest {
     // 1000 could be decimal or hexadecimal
     @Test
     void numberWithoutPrefixIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> converter.convert("1000", int.class));
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> converter.convert("1000", int.class));
+        assertEquals("neither a hexadecimal nor a binary number: 1000", error.getMessage());
     }
 
     @Test
     void otherTypeIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> converter.convert("0x1000", short.class));
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> converter.convert("0x1000", short.class));
+        assertEquals("@Bits is for int and long, not for short", error.getMessage());
     }
 }

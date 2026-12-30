@@ -44,7 +44,8 @@ class ErrorAssertionsTest {
     void secondError() {
         errors.add(new ErrorMessage(PROGRAM, 2, 1, "error"));
         errors.add(new ErrorMessage(PROGRAM, 3, 1, "error"));
-        assertThrows(AssertionFailedError.class, () -> assertErrorInLine(2, this::throwErrors));
+        AssertionFailedError failure = assertThrows(AssertionFailedError.class, () -> assertErrorInLine(2, this::throwErrors));
+        assertEquals("lines with an error ==> expected: <[2]> but was: <[2, 3]>", failure.getMessage());
     }
 
     @Test
@@ -56,6 +57,7 @@ class ErrorAssertionsTest {
 
     @Test
     void noException() {
-        assertThrows(AssertionFailedError.class, () -> assertErrorInLine(2, () -> { }));
+        AssertionFailedError failure = assertThrows(AssertionFailedError.class, () -> assertErrorInLine(2, () -> { }));
+        assertEquals("Expected mars.ProcessingException to be thrown, but nothing was thrown.", failure.getMessage());
     }
 }

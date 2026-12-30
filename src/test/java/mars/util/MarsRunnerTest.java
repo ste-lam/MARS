@@ -4,7 +4,9 @@ import mars.Globals;
 import mars.ProcessingException;
 import mars.Settings;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
+import static mars.util.Cpu.Cp0.BADVADDR;
 import static mars.util.Cpu.Gpr.$ra;
 import static mars.util.Cpu.Gpr.$t0;
 import static mars.util.Cpu.Gpr.$t1;
@@ -21,6 +23,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MarsRunnerTest {
 
     private final MarsRunner runner = new MarsRunner();
+
+    private static void assertResetIsMissing(Executable executable) {
+        IllegalStateException error = assertThrows(IllegalStateException.class, executable);
+        assertEquals("reset() is missing: the runner is new, a setting was changed or the cpu has already run a program", error.getMessage());
+    }
+
+    private static void assertNoInstruction(Executable executable) {
+        IllegalStateException error = assertThrows(IllegalStateException.class, executable);
+        assertEquals("no instruction at 0x00400000", error.getMessage());
+    }
 
     // assemble
 
@@ -61,7 +73,7 @@ class MarsRunnerTest {
     void pseudoInstructionsCanBeSwitchedOff() {
         runner.reset();
         runner.setPseudoInstructions(false);
-        assertThrows(ProcessingException.class, () -> runner.assemble("li $t0, 1"));
+        assertErrorInLine(1, () -> runner.assemble("li $t0, 1"));
     }
 
     @Test
@@ -98,7 +110,7 @@ class MarsRunnerTest {
         runner.assemble("nop"); // stays in the memory of MARS
         MarsRunner withoutProgram = new MarsRunner();
         withoutProgram.reset();
-        assertThrows(IllegalStateException.class, () -> withoutProgram.run());
+        assertNoInstruction(() -> withoutProgram.run());
     }
 
     @Test
@@ -106,7 +118,7 @@ class MarsRunnerTest {
         runner.reset();
         runner.assemble("nop");
         assertThrows(ProcessingException.class, () -> runner.assemble("nop\nadd $t0"));
-        assertThrows(IllegalStateException.class, () -> runner.run());
+        assertNoInstruction(() -> runner.run());
     }
 
     @Test
@@ -132,7 +144,7 @@ class MarsRunnerTest {
         runner.assemble("nop\nnop");
         runner.run();
         runner.cpu().setRegister(PC, 0x00400000);
-        assertThrows(IllegalStateException.class, () -> runner.run());
+        assertResetIsMissing(() -> runner.run());
     }
 
     @Test
@@ -145,7 +157,8 @@ class MarsRunnerTest {
 
     @Test
     void noCpuBeforeTheFirstReset() {
-        assertThrows(IllegalStateException.class, () -> runner.cpu());
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> runner.cpu());
+        assertEquals("no cpu before the first reset()", error.getMessage());
     }
 
     @Test
@@ -190,6 +203,7 @@ class MarsRunnerTest {
         runner.reset();
         runner.assemble("li $t0, 0x00400000\nsw $zero, 0($t0)");
         assertThrows(ProcessingException.class, () -> runner.run());
+        assertEquals(0x00400000, runner.cpu().getRegister(BADVADDR));
     }
 
     @Test
@@ -268,14 +282,14 @@ class MarsRunnerTest {
 
     @Test
     void newRunnerNeedsAReset() {
-        assertThrows(IllegalStateException.class, () -> new MarsRunner().assemble("nop"));
+        assertResetIsMissing(() -> new MarsRunner().assemble("nop"));
     }
 
     @Test
     void assembleNeedsAResetAfterAChangedSetting() {
         runner.reset();
         runner.setDelayedBranching(true);
-        assertThrows(IllegalStateException.class, () -> runner.assemble("nop"));
+        assertResetIsMissing(() -> runner.assemble("nop"));
     }
 
     @Test
@@ -283,6 +297,6 @@ class MarsRunnerTest {
         runner.reset();
         runner.assemble("nop");
         runner.setDelayedBranching(true);
-        assertThrows(IllegalStateException.class, () -> runner.run());
+        assertResetIsMissing(() -> runner.run());
     }
 }

@@ -30,11 +30,13 @@ class MachineCodeAssertionsTest {
 
     @Test
     void oneBitTooFewIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> assertMachineCode("00010 00000000000000000000000001", 0x08000001));
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> assertMachineCode("00010 00000000000000000000000001", 0x08000001));
+        assertEquals("not 32 but 31 bits: 00010 00000000000000000000000001", error.getMessage());
     }
 
     @Test
     void oneBitTooManyIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> assertMachineCode("0000010 00000000000000000000000001", 0x08000001));
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> assertMachineCode("0000010 00000000000000000000000001", 0x08000001));
+        assertEquals("not 32 but 33 bits: 0000010 00000000000000000000000001", error.getMessage());
     }
 }
