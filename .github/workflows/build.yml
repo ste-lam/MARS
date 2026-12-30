@@ -29,6 +29,13 @@ jobs:
       - name: Build
         run: ./gradlew assemble
 
+      # starts the packed program, li needs the resource PseudoOps.txt
+      - name: Smoke test
+        run: |
+          unzip -q build/distributions/Mars-*.zip -d build/smoke
+          printf '.text\nli $v0, 1\nli $a0, 42\nsyscall\n' > build/smoke/smoke.asm
+          JAVA_OPTS=-Djava.awt.headless=true build/smoke/Mars-*/bin/Mars nc build/smoke/smoke.asm | grep -qx 42
+
       - name: Test
         id: test
         run: ./gradlew check
