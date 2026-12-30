@@ -2931,37 +2931,39 @@ class BasicExecutionTest {
         assertEquals(resultLow, cpu.getRegister($f2));
     }
 
-    // 0x80000000 is the first address of the kernel text segment, which a program in user mode must not access.
-    // MARS does not protect the kernel data segment at 0x90000000.
+    // This is a limitation of MARS, not the MIPS32 specification: MARS has memory only for its segments and reports an
+    // address error for all other addresses, in kernel mode too. 0xa0000000 is in none of the segments.
+    // The tests show that the instruction passes on the error of the memory. The other loads and stores show it with a
+    // misaligned address.
 
     @ParameterizedTest
     @ValueSource(strings = {"lb", "lbu", "lwl", "lwr"})
-    void loadFromTheKernelTextSegment(String operator) {
+    void loadFromAnAddressWithoutMemoryInMars(String operator) {
         cpu.setRegister($t1, 0xDEAD_BEEF);
-        cpu.setRegister($t2, 0x80000000 + 100);
+        cpu.setRegister($t2, 0xa0000000 + 100);
         assertThrows(ProcessingException.class, () -> simulate(operator, $t1.number, -100, $t2.number));
         assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
         assertEquals(0xDEAD_BEEF, cpu.getRegister($t1));
     }
 
     @Test
-    void ldc1FromTheKernelTextSegment() {
-        cpu.setRegister($t2, 0x80000000 + 100);
+    void ldc1FromAnAddressWithoutMemoryInMars() {
+        cpu.setRegister($t2, 0xa0000000 + 100);
         assertThrows(ProcessingException.class, () -> simulate("ldc1", $f2.number, -100, $t2.number));
         assertEquals(CAUSE_LOAD_ADDRESS, cpu.getRegister(CAUSE));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"sb", "swl", "swr"})
-    void storeToTheKernelTextSegment(String operator) {
-        cpu.setRegister($t2, 0x80000000 + 100);
+    void storeToAnAddressWithoutMemoryInMars(String operator) {
+        cpu.setRegister($t2, 0xa0000000 + 100);
         assertThrows(ProcessingException.class, () -> simulate(operator, $t1.number, -100, $t2.number));
         assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
     }
 
     @Test
-    void sdc1ToTheKernelTextSegment() {
-        cpu.setRegister($t2, 0x80000000 + 100);
+    void sdc1ToAnAddressWithoutMemoryInMars() {
+        cpu.setRegister($t2, 0xa0000000 + 100);
         assertThrows(ProcessingException.class, () -> simulate("sdc1", $f2.number, -100, $t2.number));
         assertEquals(CAUSE_STORE_ADDRESS, cpu.getRegister(CAUSE));
     }
