@@ -1,4 +1,4 @@
-package mars;
+package mars.mips.instructions;
 
 import mars.util.Bits;
 import mars.util.Cpu;

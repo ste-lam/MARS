@@ -1,5 +1,6 @@
-package mars;
+package mars.mips.instructions;
 
+import mars.Globals;
 import mars.util.Bits;
 import mars.util.Cpu;
 import org.junit.jupiter.api.BeforeEach;

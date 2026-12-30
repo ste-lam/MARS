@@ -1,5 +1,6 @@
-package mars;
+package mars.mips.instructions;
 
+import mars.ProcessingException;
 import mars.util.Cpu;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
