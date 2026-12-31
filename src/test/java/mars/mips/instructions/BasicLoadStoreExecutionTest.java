@@ -20,6 +20,7 @@ import static mars.util.Cpu.Fpr.$f3;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
 import static mars.util.Cpu.Gpr.$t3;
+import static mars.util.Cpu.Gpr.$t4;
 import static mars.util.Cpu.Special.PC;
 import static mars.util.InstructionSimulator.simulate;
 import static mars.util.StateAssertions.assertMemory;
@@ -30,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * Loads and stores, with their address errors.
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The tables have the result first, then the address. The offset is -100, the base register is
- * 100 above the address.
+ * 100 above the address. The limits of the offset are in the tests ...ExtendsTheOffsetWithItsSign.
  * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
  * that the instruction did not write its result, or that the test forgot an operand.
  * PC already points to the next instruction during the execution, EPC is the address of the instruction itself.
@@ -414,5 +415,146 @@ class BasicLoadStoreExecutionTest {
         assertRegister(CAUSE_STORE_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
+    // Limits of the offset. The simulation code gets a negative offset in two forms, both must have the same result:
+    // extended to 32 bits by the assembler (-32768) or as the 16 bits of the field (0x8000).
+
+    // only the word at 0x10010004 is not 0
+    // operator | result | base | offset
+    @ParameterizedTest(name = "{0}, offset={3}")
+    @CsvSource(delimiter = '|', value = {
+            "lb  | 0x00000044 | 0x10008005 | 0x7fff",
+            "lb  | 0x00000044 | 0x10018004 | 0x8000",
+            "lb  | 0x00000044 | 0x10018004 | -32768",
+            "lbu | 0x00000044 | 0x10008005 | 0x7fff",
+            "lbu | 0x00000044 | 0x10018004 | 0x8000",
+            "lbu | 0x00000044 | 0x10018004 | -32768",
+            "lh  | 0x00003344 | 0x10008005 | 0x7fff",
+            "lh  | 0x00003344 | 0x10018004 | 0x8000",
+            "lh  | 0x00003344 | 0x10018004 | -32768",
+            "lhu | 0x00003344 | 0x10008005 | 0x7fff",
+            "lhu | 0x00003344 | 0x10018004 | 0x8000",
+            "lhu | 0x00003344 | 0x10018004 | -32768",
+            "lw  | 0x11223344 | 0x10008005 | 0x7fff",
+            "lw  | 0x11223344 | 0x10018004 | 0x8000",
+            "lw  | 0x11223344 | 0x10018004 | -32768",
+            "ll  | 0x11223344 | 0x10008005 | 0x7fff",
+            "ll  | 0x11223344 | 0x10018004 | 0x8000",
+            "ll  | 0x11223344 | 0x10018004 | -32768",
+            "lwl | 0x44adbeef | 0x10008005 | 0x7fff",
+            "lwl | 0x44adbeef | 0x10018004 | 0x8000",
+            "lwl | 0x44adbeef | 0x10018004 | -32768",
+            "lwr | 0x11223344 | 0x10008005 | 0x7fff",
+            "lwr | 0x11223344 | 0x10018004 | 0x8000",
+            "lwr | 0x11223344 | 0x10018004 | -32768"
+    })
+    void loadExtendsTheOffsetWithItsSign(String operator, @Bits int result, int base, int offset) throws Exception {
+        Globals.memory.setWord(0x10010004, 0x11223344);
+        cpu.setRegister($t2, base);
+        simulate(operator, $t1.number, offset, $t2.number);
+        assertRegister(result, cpu, $t1);
+    }
+
+    // operator | word at 0x10010004 | base | offset
+    @ParameterizedTest(name = "{0}, offset={3}")
+    @CsvSource(delimiter = '|', value = {
+            "sb  | 0x00000044 | 0x10008005 | 0x7fff",
+            "sb  | 0x00000044 | 0x10018004 | 0x8000",
+            "sb  | 0x00000044 | 0x10018004 | -32768",
+            "sh  | 0x00003344 | 0x10008005 | 0x7fff",
+            "sh  | 0x00003344 | 0x10018004 | 0x8000",
+            "sh  | 0x00003344 | 0x10018004 | -32768",
+            "sw  | 0x11223344 | 0x10008005 | 0x7fff",
+            "sw  | 0x11223344 | 0x10018004 | 0x8000",
+            "sw  | 0x11223344 | 0x10018004 | -32768",
+            "swl | 0x00000011 | 0x10008005 | 0x7fff",
+            "swl | 0x00000011 | 0x10018004 | 0x8000",
+            "swl | 0x00000011 | 0x10018004 | -32768",
+            "swr | 0x11223344 | 0x10008005 | 0x7fff",
+            "swr | 0x11223344 | 0x10018004 | 0x8000",
+            "swr | 0x11223344 | 0x10018004 | -32768"
+    })
+    void storeExtendsTheOffsetWithItsSign(String operator, @Bits int word, int base, int offset) throws Exception {
+        cpu.setRegister($t1, 0x11223344);
+        cpu.setRegister($t2, base);
+        simulate(operator, $t1.number, offset, $t2.number);
+        assertMemory(word, 0x10010004);
+    }
+
+    // base | offset
+    @ParameterizedTest(name = "[offset={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x10008005 | 0x7fff",
+            "0x10018004 | 0x8000",
+            "0x10018004 | -32768"
+    })
+    void scExtendsTheOffsetWithItsSign(int base, int offset) throws Exception {
+        cpu.setRegister($t1, 0x11223344);
+        cpu.setRegister($t2, base);
+        cpu.setRegister($t4, 0x10010004);
+        simulate("ll", $t3.number, 0, $t4.number);
+        simulate("sc", $t1.number, offset, $t2.number);
+        assertMemory(0x11223344, 0x10010004);
+    }
+
+    // base | offset
+    @ParameterizedTest(name = "[offset={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x10008005 | 0x7fff",
+            "0x10018004 | 0x8000",
+            "0x10018004 | -32768"
+    })
+    void lwc1ExtendsTheOffsetWithItsSign(int base, int offset) throws Exception {
+        Globals.memory.setWord(0x10010004, 0x11223344);
+        cpu.setRegister($t2, base);
+        simulate("lwc1", $f1.number, offset, $t2.number);
+        assertRegister(0x11223344, cpu, $f1);
+    }
+
+    // base | offset
+    @ParameterizedTest(name = "[offset={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x10008009 | 0x7fff",
+            "0x10018008 | 0x8000",
+            "0x10018008 | -32768"
+    })
+    void ldc1ExtendsTheOffsetWithItsSign(int base, int offset) throws Exception {
+        Globals.memory.setWord(0x10010008, 0x11223344);
+        Globals.memory.setWord(0x1001000c, 0x55667788);
+        cpu.setRegister($t2, base);
+        simulate("ldc1", $f2.number, offset, $t2.number);
+        assertRegister(0x11223344, cpu, $f2);
+        assertRegister(0x55667788, cpu, $f3);
+    }
+
+    // base | offset
+    @ParameterizedTest(name = "[offset={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x10008005 | 0x7fff",
+            "0x10018004 | 0x8000",
+            "0x10018004 | -32768"
+    })
+    void swc1ExtendsTheOffsetWithItsSign(int base, int offset) throws Exception {
+        cpu.setRegister($f1, 0x11223344);
+        cpu.setRegister($t2, base);
+        simulate("swc1", $f1.number, offset, $t2.number);
+        assertMemory(0x11223344, 0x10010004);
+    }
+
+    // base | offset
+    @ParameterizedTest(name = "[offset={1}]")
+    @CsvSource(delimiter = '|', value = {
+            "0x10008009 | 0x7fff",
+            "0x10018008 | 0x8000",
+            "0x10018008 | -32768"
+    })
+    void sdc1ExtendsTheOffsetWithItsSign(int base, int offset) throws Exception {
+        cpu.setRegister($f2, 0x11223344);
+        cpu.setRegister($f3, 0x55667788);
+        cpu.setRegister($t2, base);
+        simulate("sdc1", $f2.number, offset, $t2.number);
+        assertMemory(0x11223344, 0x10010008);
+        assertMemory(0x55667788, 0x1001000c);
     }
 }
