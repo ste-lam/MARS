@@ -79,6 +79,7 @@ class BasicFloatingPointConversionExecutionTest {
     // result | bits of value
     @ParameterizedTest(name = "[result={0}  <-  value={1}]")
     @CsvSource(delimiter = '|', value = {
+            "0           | 0x3f000000", // 0.5: the even neighbour is 0
             "2           | 0x40100000", // 2.25: below one half
             "2           | 0x40200000", // 2.5: the even neighbour is below
             "4           | 0x40600000", // 3.5: the even neighbour is above
@@ -215,6 +216,7 @@ class BasicFloatingPointConversionExecutionTest {
     // result | bits of value
     @ParameterizedTest(name = "[result={0}  <-  value={1}]")
     @CsvSource(delimiter = '|', value = {
+            "0           | 0x3fe00000_00000000", // 0.5: between 0 and 1
             "2           | 0x40020000_00000000", // 2.25: below one half
             "2           | 0x40040000_00000000", // 2.5: exactly one half
             "3           | 0x400c0000_00000000", // 3.5: exactly one half
