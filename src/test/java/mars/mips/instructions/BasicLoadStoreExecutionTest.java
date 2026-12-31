@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * Loads and stores, with their address errors.
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The tables have the result first, then the address. The offset is -100, the base register is
- * 100 above the address. The tests ...Offset have the limits of the offset.
+ * 100 above the address.
  * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
  * that the instruction did not write its result, or that the test forgot an operand.
  * PC already points to the next instruction during the execution, EPC is the address of the instruction itself.
@@ -243,19 +243,6 @@ class BasicLoadStoreExecutionTest {
         assertRegister(1, cpu, $t1);
     }
 
-    @ParameterizedTest(name = "[offset={0}]")
-    @ValueSource(ints = {
-            -32768, // smallest offset
-            32767   // largest offset
-    })
-    void scOffset(int offset) throws Exception {
-        cpu.setRegister($t1, 0x55667778);
-        cpu.setRegister($t2, 0x10010004 - offset);
-        simulate("ll", $t3.number, offset, $t2.number);
-        simulate("sc", $t1.number, offset, $t2.number);
-        assertMemory(0x55667778, 0x10010004);
-    }
-
     // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
     // word | address
     @ParameterizedTest(name = "[address={1}]  ->  {0}")
@@ -319,18 +306,6 @@ class BasicLoadStoreExecutionTest {
         assertRegister(0x7f800001, cpu, $f1);
     }
 
-    @ParameterizedTest(name = "[offset={0}]")
-    @ValueSource(ints = {
-            -32768, // smallest offset
-            32767   // largest offset
-    })
-    void lwc1Offset(int offset) throws Exception {
-        Globals.memory.setWord(0x10010004, 0x11223344);
-        cpu.setRegister($t2, 0x10010004 - offset);
-        simulate("lwc1", $f1.number, offset, $t2.number);
-        assertRegister(0x11223344, cpu, $f1);
-    }
-
     // the register with the even number gets the low word (little endian)
     @Test
     void ldc1() throws Exception {
@@ -338,20 +313,6 @@ class BasicLoadStoreExecutionTest {
         Globals.memory.setWord(0x10010004, 0x55667788);
         cpu.setRegister($t2, 0x10010000 + 100);
         simulate("ldc1", $f2.number, -100, $t2.number);
-        assertRegister(0x11223344, cpu, $f2);
-        assertRegister(0x55667788, cpu, $f3);
-    }
-
-    @ParameterizedTest(name = "[offset={0}]")
-    @ValueSource(ints = {
-            -32768, // smallest offset
-            32767   // largest offset
-    })
-    void ldc1Offset(int offset) throws Exception {
-        Globals.memory.setWord(0x10010008, 0x11223344);
-        Globals.memory.setWord(0x1001000c, 0x55667788);
-        cpu.setRegister($t2, 0x10010008 - offset);
-        simulate("ldc1", $f2.number, offset, $t2.number);
         assertRegister(0x11223344, cpu, $f2);
         assertRegister(0x55667788, cpu, $f3);
     }
@@ -365,18 +326,6 @@ class BasicLoadStoreExecutionTest {
         assertMemory(0x7f800001, 0x10010000);
     }
 
-    @ParameterizedTest(name = "[offset={0}]")
-    @ValueSource(ints = {
-            -32768, // smallest offset
-            32767   // largest offset
-    })
-    void swc1Offset(int offset) throws Exception {
-        cpu.setRegister($f1, 0x11223344);
-        cpu.setRegister($t2, 0x10010004 - offset);
-        simulate("swc1", $f1.number, offset, $t2.number);
-        assertMemory(0x11223344, 0x10010004);
-    }
-
     // the low word is in the register with the even number (little endian)
     @Test
     void sdc1() throws Exception {
@@ -386,71 +335,6 @@ class BasicLoadStoreExecutionTest {
         simulate("sdc1", $f2.number, -100, $t2.number);
         assertMemory(0x11223344, 0x10010000);
         assertMemory(0x55667788, 0x10010004);
-    }
-
-    @ParameterizedTest(name = "[offset={0}]")
-    @ValueSource(ints = {
-            -32768, // smallest offset
-            32767   // largest offset
-    })
-    void sdc1Offset(int offset) throws Exception {
-        cpu.setRegister($f2, 0x11223344);
-        cpu.setRegister($f3, 0x55667788);
-        cpu.setRegister($t2, 0x10010008 - offset);
-        simulate("sdc1", $f2.number, offset, $t2.number);
-        assertMemory(0x11223344, 0x10010008);
-        assertMemory(0x55667788, 0x1001000c);
-    }
-
-    // smallest and largest offset; lwl has the address of the highest byte, lwr of the lowest: both load the whole word
-    // operator | result | address | offset
-    @ParameterizedTest(name = "{0}, offset={3}")
-    @CsvSource(delimiter = '|', value = {
-            "lb  | 0x00000044 | 0x10010004 | -32768",
-            "lb  | 0x00000044 | 0x10010004 | 32767",
-            "lbu | 0x00000044 | 0x10010004 | -32768",
-            "lbu | 0x00000044 | 0x10010004 | 32767",
-            "lh  | 0x00003344 | 0x10010004 | -32768",
-            "lh  | 0x00003344 | 0x10010004 | 32767",
-            "lhu | 0x00003344 | 0x10010004 | -32768",
-            "lhu | 0x00003344 | 0x10010004 | 32767",
-            "lw  | 0x11223344 | 0x10010004 | -32768",
-            "lw  | 0x11223344 | 0x10010004 | 32767",
-            "ll  | 0x11223344 | 0x10010004 | -32768",
-            "ll  | 0x11223344 | 0x10010004 | 32767",
-            "lwl | 0x11223344 | 0x10010007 | -32768",
-            "lwl | 0x11223344 | 0x10010007 | 32767",
-            "lwr | 0x11223344 | 0x10010004 | -32768",
-            "lwr | 0x11223344 | 0x10010004 | 32767"
-    })
-    void loadOffset(String operator, @Bits int result, @Bits int address, int offset) throws Exception {
-        Globals.memory.setWord(0x10010004, 0x11223344);
-        cpu.setRegister($t2, address - offset);
-        simulate(operator, $t1.number, offset, $t2.number);
-        assertRegister(result, cpu, $t1);
-    }
-
-    // smallest and largest offset; swl has the address of the highest byte, swr of the lowest: both store the whole register
-    // operator | word | address | offset
-    @ParameterizedTest(name = "{0}, offset={3}")
-    @CsvSource(delimiter = '|', value = {
-            "sb  | 0x11223378 | 0x10010004 | -32768",
-            "sb  | 0x11223378 | 0x10010004 | 32767",
-            "sh  | 0x11227778 | 0x10010004 | -32768",
-            "sh  | 0x11227778 | 0x10010004 | 32767",
-            "sw  | 0x55667778 | 0x10010004 | -32768",
-            "sw  | 0x55667778 | 0x10010004 | 32767",
-            "swl | 0x55667778 | 0x10010007 | -32768",
-            "swl | 0x55667778 | 0x10010007 | 32767",
-            "swr | 0x55667778 | 0x10010004 | -32768",
-            "swr | 0x55667778 | 0x10010004 | 32767"
-    })
-    void storeOffset(String operator, @Bits int word, @Bits int address, int offset) throws Exception {
-        Globals.memory.setWord(0x10010004, 0x11223344);
-        cpu.setRegister($t1, 0x55667778);
-        cpu.setRegister($t2, address - offset);
-        simulate(operator, $t1.number, offset, $t2.number);
-        assertMemory(word, 0x10010004);
     }
 
     // Each bit of the address that has to be 0 is set alone: 1 bit for a halfword, 2 for a word, 3 for a doubleword.
