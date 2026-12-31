@@ -23,8 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * The address of loads and stores is in {@link BasicLoadStoreExecutionTest}.
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction: destination first, then the sources.
- * An immediate in hexadecimal is the field of the instruction, before the extension: 0x7fff is 32767, 0x8000 is -32768
- * and 0xffff is -1. The others are extended already, as the assembler passes them to the simulation code.
+ * The simulation code gets a negative immediate in two forms, both must have the same result: extended to 32 bits by
+ * the assembler (-32768) or as the 16 bits of the field (0x8000).
  * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
  * that the instruction did not write its result, or that the test forgot an operand.
  * PC already points to the next instruction during the execution, EPC is the address of the instruction itself.
@@ -56,6 +56,7 @@ class BasicSignExtendedImmediateExecutionTest {
             "-50         | 50          | -100",   // an ordinary case
             "32767       | 0           | 0x7fff", // largest immediate
             "-32768      | 0           | 0x8000", // smallest immediate
+            "-32768      | 0           | -32768", // the same, extended by the assembler
             "2147483647  | 2147483646  | 1",      // largest result
             "-2147483648 | -2147483647 | -1",     // smallest result
             "-1          | 0           | -1",     // different signs never overflow: positive + negative, negative sum
@@ -104,6 +105,7 @@ class BasicSignExtendedImmediateExecutionTest {
             "-50         | 50          | -100",   // an ordinary case
             "32767       | 0           | 0x7fff", // largest immediate
             "-32768      | 0           | 0x8000", // smallest immediate
+            "-32768      | 0           | -32768", // the same, extended by the assembler
             "-2147483648 | 2147483647  | 1",      // no overflow where addi has one
             "2147483647  | -2147483648 | -1"      // the same at the other end
     })
@@ -125,7 +127,9 @@ class BasicSignExtendedImmediateExecutionTest {
             "1 | 32766  | 0x7fff", // largest immediate: smaller
             "0 | 32767  | 0x7fff", // largest immediate: equal
             "1 | -32769 | 0x8000", // smallest immediate: smaller
-            "0 | -32768 | 0x8000"  // smallest immediate: equal
+            "1 | -32769 | -32768", // the same, extended by the assembler
+            "0 | -32768 | 0x8000", // smallest immediate: equal
+            "0 | -32768 | -32768"  // the same, extended by the assembler
     })
     void slti(int result, int value, int immediate) throws Exception {
         cpu.setRegister($t2, value);
@@ -143,10 +147,13 @@ class BasicSignExtendedImmediateExecutionTest {
             "1 | 0      | -1",     // the same the other way round
             "1 | -2     | -1",     // both negative
             "1 | 65536  | 0xffff", // extended with its sign, -1 is the largest value; with zeros it would be 65535
+            "1 | 65536  | -1",     // the same, extended by the assembler
             "1 | 32766  | 0x7fff", // largest immediate: smaller
             "0 | 32767  | 0x7fff", // largest immediate: equal
             "1 | -32769 | 0x8000", // smallest immediate: smaller
-            "0 | -32768 | 0x8000"  // smallest immediate: equal
+            "1 | -32769 | -32768", // the same, extended by the assembler
+            "0 | -32768 | 0x8000", // smallest immediate: equal
+            "0 | -32768 | -32768"  // the same, extended by the assembler
     })
     void sltiu(int result, int value, int immediate) throws Exception {
         cpu.setRegister($t2, value);
@@ -160,8 +167,10 @@ class BasicSignExtendedImmediateExecutionTest {
     @CsvSource(delimiter = '|', value = {
             "5      | 5",      // equal
             "-1     | 0xffff", // extended with its sign, -1 is equal to -1
+            "-1     | -1",     // the same, extended by the assembler
             "32767  | 0x7fff", // largest immediate: equal
-            "-32768 | 0x8000"  // smallest immediate: equal
+            "-32768 | 0x8000", // smallest immediate: equal
+            "-32768 | -32768"  // the same, extended by the assembler
     })
     void teqiTraps(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -202,8 +211,10 @@ class BasicSignExtendedImmediateExecutionTest {
     @CsvSource(delimiter = '|', value = {
             "5      | 5",      // equal
             "-1     | 0xffff", // extended with its sign, -1 is equal to -1
+            "-1     | -1",     // the same, extended by the assembler
             "32767  | 0x7fff", // largest immediate: equal
-            "-32768 | 0x8000"  // smallest immediate: equal
+            "-32768 | 0x8000", // smallest immediate: equal
+            "-32768 | -32768"  // the same, extended by the assembler
     })
     void tneiDoesNotTrap(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -218,7 +229,8 @@ class BasicSignExtendedImmediateExecutionTest {
             "6      | 5",      // greater
             "0      | -1",     // the same the other way round
             "32767  | 0x7fff", // largest immediate: equal
-            "-32768 | 0x8000"  // smallest immediate: equal
+            "-32768 | 0x8000", // smallest immediate: equal
+            "-32768 | -32768"  // the same, extended by the assembler
     })
     void tgeiTraps(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -235,7 +247,8 @@ class BasicSignExtendedImmediateExecutionTest {
             "-1     | 0",      // signs differ: -1 is smaller if signed, greater if unsigned
             "-2     | -1",     // both negative
             "32766  | 0x7fff", // largest immediate: smaller
-            "-32769 | 0x8000"  // smallest immediate: smaller
+            "-32769 | 0x8000", // smallest immediate: smaller
+            "-32769 | -32768"  // the same, extended by the assembler
     })
     void tgeiDoesNotTrap(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -250,7 +263,8 @@ class BasicSignExtendedImmediateExecutionTest {
             "6      | 5",      // greater
             "-1     | 0",      // signs differ: -1 is smaller if signed, greater if unsigned
             "32767  | 0x7fff", // largest immediate: equal
-            "-32768 | 0x8000"  // smallest immediate: equal
+            "-32768 | 0x8000", // smallest immediate: equal
+            "-32768 | -32768"  // the same, extended by the assembler
     })
     void tgeiuTraps(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -267,8 +281,10 @@ class BasicSignExtendedImmediateExecutionTest {
             "0      | -1",     // the same the other way round
             "-2     | -1",     // both negative
             "65536  | 0xffff", // extended with its sign, -1 is the largest value; with zeros it would be 65535
+            "65536  | -1",     // the same, extended by the assembler
             "32766  | 0x7fff", // largest immediate: smaller
-            "-32769 | 0x8000"  // smallest immediate: smaller
+            "-32769 | 0x8000", // smallest immediate: smaller
+            "-32769 | -32768"  // the same, extended by the assembler
     })
     void tgeiuDoesNotTrap(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -283,7 +299,8 @@ class BasicSignExtendedImmediateExecutionTest {
             "-1     | 0",      // signs differ: -1 is smaller if signed, greater if unsigned
             "-2     | -1",     // both negative
             "32766  | 0x7fff", // largest immediate: smaller
-            "-32769 | 0x8000"  // smallest immediate: smaller
+            "-32769 | 0x8000", // smallest immediate: smaller
+            "-32769 | -32768"  // the same, extended by the assembler
     })
     void tltiTraps(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -300,7 +317,8 @@ class BasicSignExtendedImmediateExecutionTest {
             "6      | 5",      // greater
             "0      | -1",     // the same the other way round
             "32767  | 0x7fff", // largest immediate: equal
-            "-32768 | 0x8000"  // smallest immediate: equal
+            "-32768 | 0x8000", // smallest immediate: equal
+            "-32768 | -32768"  // the same, extended by the assembler
     })
     void tltiDoesNotTrap(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -315,8 +333,10 @@ class BasicSignExtendedImmediateExecutionTest {
             "0      | -1",     // the same the other way round
             "-2     | -1",     // both negative
             "65536  | 0xffff", // extended with its sign, -1 is the largest value; with zeros it would be 65535
+            "65536  | -1",     // the same, extended by the assembler
             "32766  | 0x7fff", // largest immediate: smaller
-            "-32769 | 0x8000"  // smallest immediate: smaller
+            "-32769 | 0x8000", // smallest immediate: smaller
+            "-32769 | -32768"  // the same, extended by the assembler
     })
     void tltiuTraps(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -333,7 +353,8 @@ class BasicSignExtendedImmediateExecutionTest {
             "6      | 5",      // greater
             "-1     | 0",      // signs differ: -1 is smaller if signed, greater if unsigned
             "32767  | 0x7fff", // largest immediate: equal
-            "-32768 | 0x8000"  // smallest immediate: equal
+            "-32768 | 0x8000", // smallest immediate: equal
+            "-32768 | -32768"  // the same, extended by the assembler
     })
     void tltiuDoesNotTrap(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
