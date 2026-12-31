@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static mars.util.Cpu.Cp0.BADVADDR;
 import static mars.util.Cpu.Cp0.CAUSE;
@@ -66,10 +67,14 @@ class BasicExceptionExecutionTest {
     }
 
     // break has no operands: 20 bits of the instruction are free for the software, the processor ignores them
-    @Test
-    void breakIgnoresTheFreeBits() {
+    @ParameterizedTest(name = "[code={0}]")
+    @ValueSource(ints = {
+            0,      // all bits 0
+            1048575 // all bits 1
+    })
+    void breakIgnoresTheFreeBits(int code) {
         cpu.setRegister(PC, 0x00400008);
-        assertThrows(ProcessingException.class, () -> simulate("break", 0b1111_11111111_11111111));
+        assertThrows(ProcessingException.class, () -> simulate("break", code));
         assertRegister(CAUSE_BREAKPOINT, cpu, CAUSE);
         assertRegister(0x00400004, cpu, EPC);
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
