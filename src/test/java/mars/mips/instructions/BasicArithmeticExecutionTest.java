@@ -25,13 +25,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /**
  * R format: integer arithmetic, comparisons (slt) and the registers hi and lo.
  * With an immediate: {@link BasicSignExtendedImmediateExecutionTest}.
- * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction: destination first, then the sources.
  * Values the instruction does not name, such as hi and lo of mult, come after them.
- * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
- * that the instruction did not write its result, or that the test forgot an operand.
  * PC already points to the next instruction during the execution, EPC is the address of the instruction itself.
- * Expected values: MIPS32 specification, not MARS. Checked with qemu-mips, except for the registers of coprocessor 0.
+ * Checked with qemu-mips, except for the registers of coprocessor 0.
  */
 class BasicArithmeticExecutionTest {
 

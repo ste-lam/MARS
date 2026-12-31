@@ -17,12 +17,10 @@ import static mars.util.StateAssertions.assertRegister;
 
 /**
  * Floating point comparisons: they set or clear a condition code in the FCCR.
- * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction.
- * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
- * that the instruction did not write its result, or that the test forgot an operand.
- * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
- * They are for the default modes of the FCSR, of which MARS has only the condition codes: a NaN raises no exception.
+ * Checked with qemu-mips.
+ * The expected values are for the default modes of the FCSR, of which MARS has only the condition codes: a NaN raises
+ * no exception.
  */
 class BasicFloatingPointCompareExecutionTest {
 

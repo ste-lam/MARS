@@ -15,13 +15,10 @@ import static mars.util.StateAssertions.assertRegisterPair;
 
 /**
  * Conversions between single, double and word.
- * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction: destination first, then the sources.
- * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
- * that the instruction did not write its result, or that the test forgot an operand.
- * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
- * They are for the default modes of the FCSR, which MARS does not have: cvt rounds to the nearest value, an invalid
- * operation raises no exception.
+ * Checked with qemu-mips.
+ * The expected values are for the default modes of the FCSR, which MARS does not have: cvt rounds to the nearest value,
+ * an invalid operation raises no exception.
  */
 class BasicFloatingPointConversionExecutionTest {
 

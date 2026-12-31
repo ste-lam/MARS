@@ -21,12 +21,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /**
  * R format: conditional traps, each instruction with values that trap and values that do not.
  * With an immediate: {@link BasicSignExtendedImmediateExecutionTest}.
- * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction.
- * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
- * that the instruction did not write its result, or that the test forgot an operand.
  * PC already points to the next instruction during the execution, EPC is the address of the instruction itself.
- * Expected values: MIPS32 specification, not MARS. Checked with qemu-mips, except for the registers of coprocessor 0.
+ * Checked with qemu-mips, except for the registers of coprocessor 0.
  */
 class BasicTrapExecutionTest {
 

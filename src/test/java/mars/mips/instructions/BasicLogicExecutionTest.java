@@ -16,11 +16,8 @@ import static mars.util.StateAssertions.assertRegister;
 /**
  * R format: bitwise logic, shifts and counting of leading bits.
  * With an immediate: {@link BasicZeroExtendedImmediateExecutionTest}.
- * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction: destination first, then the sources.
- * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
- * that the instruction did not write its result, or that the test forgot an operand.
- * Expected values: MIPS32 specification, checked with qemu-mips, not MARS.
+ * Checked with qemu-mips.
  */
 class BasicLogicExecutionTest {
 

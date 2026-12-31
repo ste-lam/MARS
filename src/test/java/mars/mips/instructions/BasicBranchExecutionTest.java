@@ -21,16 +21,14 @@ import static mars.util.StateAssertions.assertNoBranch;
 import static mars.util.StateAssertions.assertRegister;
 
 /**
- * Branches and jumps: result of the simulation code in the InstructionSet, without assembler and simulator.
+ * Branches and jumps.
  * The simulator has already moved the pc to the next instruction when it calls the simulation code:
  * a pc of 0x00400004 belongs to an instruction at 0x00400000 and is the address of its delay slot.
  * A branch that is taken registers its target, the simulator goes there after the delay slot.
  * For a branch that is not taken this is the instruction after the delay slot.
  * The last operand of a branch is the offset in instructions, the one of j and jal the instr_index.
- * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
- * that the instruction did not write its result, or that the test forgot an operand.
- * Expected values: MIPS32 specification, not MARS. Only the tests with the name ...WithoutDelayedBranching show a setting of
- * MARS, which is described in its help: no delay slot, the instruction changes the pc itself.
+ * Only the tests with the name ...WithoutDelayedBranching show a setting of MARS, which is described in its help:
+ * no delay slot, the instruction changes the pc itself.
  */
 class BasicBranchExecutionTest {
 

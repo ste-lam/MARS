@@ -21,14 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /**
  * I format, the immediate is extended with its sign: arithmetic, comparisons and conditional traps.
  * The address of loads and stores is in {@link BasicLoadStoreExecutionTest}.
- * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction: destination first, then the sources.
  * The simulation code gets a negative immediate in two forms, both must have the same result: extended to 32 bits by
  * the assembler (-32768) or as the 16 bits of the field (0x8000).
- * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
- * that the instruction did not write its result, or that the test forgot an operand.
  * PC already points to the next instruction during the execution, EPC is the address of the instruction itself.
- * Expected values: MIPS32 specification, not MARS. Checked with qemu-mips, except for the registers of coprocessor 0.
+ * Checked with qemu-mips, except for the registers of coprocessor 0.
  */
 class BasicSignExtendedImmediateExecutionTest {
 

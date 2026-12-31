@@ -22,11 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Instructions that raise or return from an exception, and the registers of coprocessor 0.
- * The result of the simulation code in the InstructionSet, without assembler and simulator.
- * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
- * that the instruction did not write its result, or that the test forgot an operand.
  * PC already points to the next instruction during the execution, EPC is the address of the instruction itself.
- * Expected values: MIPS32 specification, not MARS.
  */
 class BasicExceptionExecutionTest {
 
