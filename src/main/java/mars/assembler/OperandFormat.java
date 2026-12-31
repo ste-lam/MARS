@@ -55,31 +55,30 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     * @return Returns <code>true</code> if the programmer's statement matches the MIPS
     * specification, else returns <code>false</code>.
     */
-   
-       static boolean tokenOperandMatch(TokenList candidateList, Instruction inst, ErrorList errors) {
-         if (!numOperandsCheck(candidateList, inst, errors))
+    static boolean tokenOperandMatch(TokenList candidateList, Instruction inst, boolean allowRawAddressing, ErrorList errors) {
+        if (!numOperandsCheck(candidateList, inst, errors))
             return false;
-         if (!operandTypeCheck(candidateList, inst, errors)) 
+        if (!operandTypeCheck(candidateList, inst, allowRawAddressing, errors))
             return false;
          return true;
       }
-   	
-   /*
-    * If candidate operator token matches more than one instruction mnemonic, then select 
-    * first such Instruction that has an exact operand match.  If none match, 
-    * return the first Instruction and let client deal with operand mismatches.  
-    */
-       static Instruction bestOperandMatch(TokenList tokenList, List<Instruction> instrMatches) {
-         if (instrMatches == null)
+
+    /*
+     * If candidate operator token matches more than one instruction mnemonic, then select
+     * first such Instruction that has an exact operand match.  If none match,
+     * return null and let client deal with operand mismatches.
+     */
+    static Instruction bestOperandMatch(TokenList tokenList, List<Instruction> instrMatches, boolean allowRawAddressing) {
+        if (instrMatches == null)
             return null;
-         if (instrMatches.size() == 1)
-            return instrMatches.get(0);
-         for (Instruction potentialMatch: instrMatches) {
-            if (tokenOperandMatch(tokenList, potentialMatch, null)) 
-               return potentialMatch;
-         }
-         return instrMatches.get(0);
-      }
+
+        for (Instruction potentialMatch : instrMatches) {
+            if (tokenOperandMatch(tokenList, potentialMatch, allowRawAddressing, null))
+                return potentialMatch;
+        }
+        
+        return null;
+    }
    
    // Simply check to see if numbers of operands are correct and generate error message if not.
        private static boolean numOperandsCheck(TokenList cand, Instruction spec, ErrorList errors) {
@@ -103,7 +102,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       }
    
    // Generate error message if operand is not of correct type for this operation & operand position
-       private static boolean operandTypeCheck(TokenList cand, Instruction spec, ErrorList errors) {
+       private static boolean operandTypeCheck(TokenList cand, Instruction spec, boolean allowRawAddressing, ErrorList errors) {
          Token candToken, specToken;
          TokenTypes candType, specType;
          for (int i=1; i<spec.getTokenList().size(); i++) {
@@ -126,7 +125,15 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                continue;
             }
            // end 2-July-2010 addition
-			  
+           
+           // allow raw addressing as it's used in pseudo-ops
+           if (allowRawAddressing && specType == TokenTypes.IDENTIFIER) {
+               if (candType == TokenTypes.INTEGER_5) continue;
+               if (candType == TokenTypes.INTEGER_16) continue;
+               if (candType == TokenTypes.INTEGER_16U) continue;
+               if (candType == TokenTypes.INTEGER_32) continue;
+            }
+            
             if ((specType == TokenTypes.REGISTER_NAME || specType == TokenTypes.REGISTER_NUMBER) && 
                candType == TokenTypes.REGISTER_NAME) {
                if (Globals.getSettings().getBareMachineEnabled()) {
