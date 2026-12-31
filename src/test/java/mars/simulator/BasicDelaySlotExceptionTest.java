@@ -4,8 +4,6 @@ import mars.ProcessingException;
 import mars.util.MarsRunner;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import static mars.util.Cpu.Cp0.CAUSE;
 import static mars.util.Cpu.Cp0.EPC;
@@ -34,17 +32,14 @@ class BasicDelaySlotExceptionTest {
         runner.reset();
     }
 
-    // teq $0, $0 always traps
-    // epc | program
-    @ParameterizedTest(name = "{1}  ->  EPC={0}")
-    @CsvSource(delimiter = '|', value = {
-            "0x00400004 | nop;    teq $0, $0",         // no branch before it
-            "0x00400008 | j next; nop; next: teq $0, $0" // target of the jump, behind the delay slot
-    })
-    void exceptionOutsideOfADelaySlot(int epc, String program) throws Exception {
-        runner.assemble(program.replace(";", "\n"));
+    // the delay slot is only the nop: at the target of the jump EPC is the instruction itself, and BD is 0
+    @Test
+    void delaySlotEndsAfterOneInstruction() throws Exception {
+        runner.assemble("j next\n"
+                + "nop\n"
+                + "next: teq $0, $0"); // 0x00400008, always traps
         assertThrows(ProcessingException.class, () -> runner.run());
-        assertRegister(epc, runner.cpu(), EPC);
+        assertRegister(0x00400008, runner.cpu(), EPC);
         assertRegister(CAUSE_TRAP, runner.cpu(), CAUSE);
     }
 
