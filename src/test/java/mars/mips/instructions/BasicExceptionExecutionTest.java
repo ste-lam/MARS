@@ -133,6 +133,36 @@ class BasicExceptionExecutionTest {
         assertRegister(CAUSE_TRAP, cpu, CAUSE);
     }
 
+    // an exception in the handler: EPC still belongs to the program that the handler returns to
+    @Test
+    void exceptionInTheHandlerKeepsEpc() {
+        cpu.setRegister(STATUS, STATUS_WITH_EXL);
+        cpu.setRegister(EPC, 0x00400010);
+        cpu.setRegister(PC, 0x80000188);
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(0x00400010, cpu, EPC);
+        assertRegister(CAUSE_TRAP, cpu, CAUSE);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
+    // BD belongs to EPC
+    @Test
+    void exceptionInTheHandlerDoesNotClearBd() {
+        cpu.setRegister(STATUS, STATUS_WITH_EXL);
+        cpu.setRegister(CAUSE, CAUSE_BREAKPOINT_IN_A_DELAY_SLOT);
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(0b1_000000000000000000000000_01101_00, cpu, CAUSE);
+    }
+
+    // BD belongs to EPC
+    @Test
+    void exceptionInADelaySlotOfTheHandlerDoesNotSetBd() {
+        cpu.setRegister(STATUS, STATUS_WITH_EXL);
+        cpu.setInDelaySlot();
+        assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
+        assertRegister(CAUSE_TRAP, cpu, CAUSE);
+    }
+
     @Test
     void epcIsTheAddressOfTheInstruction() {
         cpu.setRegister($t1, 5);
