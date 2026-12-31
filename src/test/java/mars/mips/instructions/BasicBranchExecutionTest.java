@@ -55,16 +55,6 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x0040000c, cpu);
     }
 
-    // the branch itself is the target
-    @Test
-    void beqBackward() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, 5);
-        cpu.setRegister($t2, 5);
-        simulate("beq", $t1.number, $t2.number, -1);
-        assertBranchTarget(0x00400000, cpu);
-    }
-
     // value1 | value2
     @ParameterizedTest(name = "[value1={0}, value2={1}]")
     @CsvSource(delimiter = '|', value = {
@@ -554,5 +544,63 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, 0x0040000c);
         simulate("jalr", $t1.number);
         assertRegister(0x00400008, cpu, $ra);
+    }
+
+    // the branch itself is the target, the offset -1 is counted from the next instruction
+    // operator | value1 | value2
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "beq | 5 | 5",
+            "bne | 5 | 4"
+    })
+    void branchOnTwoRegistersBackward(String operator, int value1, int value2) throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, value1);
+        cpu.setRegister($t2, value2);
+        simulate(operator, $t1.number, $t2.number, -1);
+        assertBranchTarget(0x00400000, cpu);
+    }
+
+    // operator | value that takes the branch
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "bgez   | 0",
+            "bgezal | 0",
+            "bgtz   | 1",
+            "blez   | 0",
+            "bltz   | -1",
+            "bltzal | -1"
+    })
+    void branchOnOneRegisterBackward(String operator, int value) throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, value);
+        simulate(operator, $t1.number, -1);
+        assertBranchTarget(0x00400000, cpu);
+    }
+
+    // operator | FCCR
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "bc1f | 0b00000000",
+            "bc1t | 0b00000001"
+    })
+    void floatingPointBranchBackward(String operator, @Bits int fccr) throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister(FCCR, fccr);
+        simulate(operator, -1);
+        assertBranchTarget(0x00400000, cpu);
+    }
+
+    // operator | FCCR
+    @ParameterizedTest(name = "{0} 1")
+    @CsvSource(delimiter = '|', value = {
+            "bc1f | 0b00000000",
+            "bc1t | 0b00000010"
+    })
+    void floatingPointBranchNamedConditionCodeBackward(String operator, @Bits int fccr) throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister(FCCR, fccr);
+        simulate(operator, 1, -1);
+        assertBranchTarget(0x00400000, cpu);
     }
 }
