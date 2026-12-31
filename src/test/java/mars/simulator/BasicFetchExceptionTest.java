@@ -10,6 +10,7 @@ import static mars.util.Cpu.Cp0.BADVADDR;
 import static mars.util.Cpu.Cp0.CAUSE;
 import static mars.util.Cpu.Cp0.EPC;
 import static mars.util.Cpu.Cp0.STATUS;
+import static mars.util.Cpu.Gpr.$s0;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.StateAssertions.assertRegister;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -44,6 +45,20 @@ class BasicFetchExceptionTest {
         assertRegister(0x00400002, cpu, BADVADDR);
         assertRegister(0x00400002, cpu, EPC);
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
+    // the handler copies EPC and ends the program
+    @Test
+    void handlerIsExecutedAfterAFetchError() throws Exception {
+        runner.assemble("jr $t1\n"
+                + ".ktext 0x80000180\n"
+                + "mfc0 $s0, $14\n"
+                + "ori $v0, $zero, 10\n"
+                + "syscall");
+        Cpu cpu = runner.cpu();
+        cpu.setRegister($t1, 0x00400002);
+        runner.run();
+        assertRegister(0x00400002, cpu, $s0);
     }
 
     // EXL is 1 in the handler: EPC still belongs to the program that the handler returns to
