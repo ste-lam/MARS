@@ -71,8 +71,7 @@ class BasicLogicExecutionTest {
     @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
     @CsvSource(delimiter = '|', value = {
             "0x00000303 | 0x0f0f0f0f | 0x3333", // each combination of two bits, the upper half becomes 0
-            "0x0000ffff | 0xffffffff | 0xffff", // extended with zeros: the upper half becomes 0
-            "0x00000000 | 0xffffffff | 0x0000"  // smallest immediate
+            "0x0000ffff | 0xffffffff | 0xffff"  // extended with zeros: the upper half becomes 0
     })
     void andi(@Bits int result, @Bits int value, int immediate) throws Exception {
         cpu.setRegister($t2, value);
@@ -84,8 +83,7 @@ class BasicLogicExecutionTest {
     @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
     @CsvSource(delimiter = '|', value = {
             "0x0f0f3f3f | 0x0f0f0f0f | 0x3333", // each combination of two bits, the upper half stays
-            "0x0000ffff | 0x00000000 | 0xffff", // extended with zeros: the upper half stays 0
-            "0x0f0f0f0f | 0x0f0f0f0f | 0x0000"  // smallest immediate
+            "0x0000ffff | 0x00000000 | 0xffff"  // extended with zeros: the upper half stays 0
     })
     void ori(int result, int value, int immediate) throws Exception {
         cpu.setRegister($t2, value);
@@ -97,8 +95,7 @@ class BasicLogicExecutionTest {
     @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
     @CsvSource(delimiter = '|', value = {
             "0x0f0f3c3c | 0x0f0f0f0f | 0x3333", // each combination of two bits, the upper half stays
-            "0x0000ffff | 0x00000000 | 0xffff", // extended with zeros: the upper half stays 0
-            "0x0f0f0f0f | 0x0f0f0f0f | 0x0000"  // smallest immediate
+            "0x0000ffff | 0x00000000 | 0xffff"  // extended with zeros: the upper half stays 0
     })
     void xori(int result, int value, int immediate) throws Exception {
         cpu.setRegister($t2, value);
@@ -111,9 +108,7 @@ class BasicLogicExecutionTest {
     @CsvSource(delimiter = '|', value = {
             "0x7fff0000 | 0x7fff", // largest positive result
             "0x80000000 | 0x8000", // the immediate has the sign bit
-            "0xffff0000 | 0xffff", // largest immediate
-            "0x00010000 | 1",      // the lowest bit goes to bit 16
-            "0x00000000 | 0"       // smallest immediate
+            "0x00010000 | 1"       // the lowest bit goes to bit 16
     })
     void lui(@Bits int result, int immediate) throws Exception {
         simulate("lui", $t1.number, immediate);

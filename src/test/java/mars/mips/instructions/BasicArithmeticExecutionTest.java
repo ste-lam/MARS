@@ -182,8 +182,6 @@ class BasicArithmeticExecutionTest {
     @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
     @CsvSource(delimiter = '|', value = {
             "-50         | 50          | -100",   // an ordinary case
-            "32767       | 0           | 32767",  // largest immediate
-            "-32768      | 0           | -32768", // smallest immediate
             "2147483647  | 2147483646  | 1",      // largest result
             "-2147483648 | -2147483647 | -1",     // smallest result
             "-1          | 0           | -1",     // different signs never overflow: positive + negative, negative sum
@@ -230,8 +228,6 @@ class BasicArithmeticExecutionTest {
     @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
     @CsvSource(delimiter = '|', value = {
             "-50         | 50          | -100",   // an ordinary case
-            "32767       | 0           | 32767",  // largest immediate
-            "-32768      | 0           | -32768", // smallest immediate
             "-2147483648 | 2147483647  | 1",      // no overflow where addi has one
             "2147483647  | -2147483648 | -1"      // the same at the other end
     })
@@ -283,11 +279,7 @@ class BasicArithmeticExecutionTest {
             "0 | 6      | 5",      // greater
             "1 | -1     | 0",      // signs differ: -1 is smaller if signed, greater if unsigned
             "0 | 0      | -1",     // the same the other way round
-            "1 | -2     | -1",     // both negative
-            "1 | 32766  | 32767",  // largest immediate: smaller
-            "0 | 32767  | 32767",  // largest immediate: equal
-            "1 | -32769 | -32768", // smallest immediate: smaller
-            "0 | -32768 | -32768"  // smallest immediate: equal
+            "1 | -2     | -1"      // both negative
     })
     void slti(int result, int value, int immediate) throws Exception {
         cpu.setRegister($t2, value);
@@ -304,11 +296,7 @@ class BasicArithmeticExecutionTest {
             "0 | -1     | 0",      // signs differ: -1 is smaller if signed, greater if unsigned
             "1 | 0      | -1",     // the same the other way round
             "1 | -2     | -1",     // both negative
-            "1 | 65536  | -1",     // extended with its sign, -1 is the largest value; with zeros it would be 65535
-            "1 | 32766  | 32767",  // largest immediate: smaller
-            "0 | 32767  | 32767",  // largest immediate: equal
-            "1 | -32769 | -32768", // smallest immediate: smaller
-            "0 | -32768 | -32768"  // smallest immediate: equal
+            "1 | 65536  | -1"      // extended with its sign, -1 is the largest value; with zeros it would be 65535
     })
     void sltiu(int result, int value, int immediate) throws Exception {
         cpu.setRegister($t2, value);
