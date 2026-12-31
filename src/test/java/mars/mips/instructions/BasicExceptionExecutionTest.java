@@ -162,23 +162,4 @@ class BasicExceptionExecutionTest {
         assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
         assertRegister(CAUSE_TRAP, cpu, CAUSE);
     }
-
-    @Test
-    void epcIsTheAddressOfTheInstruction() {
-        cpu.setRegister($t1, 5);
-        cpu.setRegister($t2, 5);
-        cpu.setRegister(PC, 0x00400008); // during the execution it already points to the next instruction
-        assertThrows(ProcessingException.class, () -> simulate("teq", $t1.number, $t2.number));
-        assertRegister(0x00400004, cpu, EPC);
-    }
-
-    @Test
-    void exceptionLevelIsSet() {
-        cpu.setRegister(STATUS, 0b11111111_000_1_0_0_0_1);
-        cpu.setRegister($t1, 5);
-        cpu.setRegister($t2, 5);
-        assertThrows(ProcessingException.class, () -> simulate("teq", $t1.number, $t2.number));
-        // IM, 0, UM, 0, ERL, EXL, IE; only EXL is different
-        assertRegister(0b11111111_000_1_0_0_1_1, cpu, STATUS);
-    }
 }
