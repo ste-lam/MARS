@@ -286,8 +286,9 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           private ProgramStatement handleFetchAddressError(AddressErrorException e, int badPC) {
             ErrorList el = new ErrorList();
             el.add(new ErrorMessage((MIPSprogram)null,0,0,"invalid program counter value: "+Binary.intToHexString(badPC)));
+            // Exceptions sets EPC and expects that PC is already incremented, as it is during the execution of an instruction.
+            RegisterFile.incrementPC();
             ProcessingException fetchException = new ProcessingException(el, e);
-            Coprocessor0.updateRegister(Coprocessor0.EPC, badPC);
             ProgramStatement exceptionHandler = null;
             try {
                exceptionHandler = Globals.memory.getStatement(Memory.exceptionHandlerAddress);
@@ -295,13 +296,12 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
             catch (AddressErrorException aee) { }
             if (exceptionHandler != null) {
                RegisterFile.setProgramCounter(Memory.exceptionHandlerAddress);
-               DelayedBranch.clear();
                return exceptionHandler;
             }
+            RegisterFile.setProgramCounter(badPC);
             this.pe = fetchException;
             this.constructReturnReason = EXCEPTION;
             this.done = true;
-            DelayedBranch.clear();
             clearExternalInterrupt();
             SystemIO.resetFiles();
             return null;
