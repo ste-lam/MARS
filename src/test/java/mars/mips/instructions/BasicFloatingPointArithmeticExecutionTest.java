@@ -55,7 +55,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     }
 
     // result | value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[result={0}  <-  value1={1}, value2={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3fe00000 | 0x3fc00000 | 0x3e800000", // 1.5 + 0.25: exact
             "0x4b800000 | 0x4b800000 | 0x3f800000", // 16777216 + 1: halfway: rounded to the even neighbour
@@ -80,7 +80,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     }
 
     // result | value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[result={0}  <-  value1={1}, value2={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3fa00000 | 0x3fc00000 | 0x3e800000", // 1.5 - 0.25: exact, the order matters
             "0xcb800000 | 0xcb800000 | 0x3f800000", // -16777216 - 1: halfway: rounded to the even neighbour
@@ -105,7 +105,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     }
 
     // result | value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[result={0}  <-  value1={1}, value2={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0xc0700000 | 0x3fc00000 | 0xc0200000", // 1.5 * -2.5: exact, with a sign
             "0x3e99999a | 0x3dcccccd | 0x40400000", // 0.1 * 3: rounded
@@ -130,7 +130,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     }
 
     // result | value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[result={0}  <-  value1={1}, value2={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3e800000 | 0x3f800000 | 0x40800000", // 1 / 4: exact, the order matters
             "0x3eaaaaab | 0x3f800000 | 0x40400000", // 1 / 3: rounded
@@ -155,7 +155,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     }
 
     // result | value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[result={0}  <-  value1={1}, value2={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3ffc0000_00000000 | 0x3ff80000_00000000 | 0x3fd00000_00000000", // 1.5 + 0.25: exact
             "0x43400000_00000000 | 0x43400000_00000000 | 0x3ff00000_00000000", // 9007199254740992 + 1: halfway: rounded to the even neighbour
@@ -181,7 +181,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     }
 
     // result | value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[result={0}  <-  value1={1}, value2={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3ff40000_00000000 | 0x3ff80000_00000000 | 0x3fd00000_00000000", // 1.5 - 0.25: exact, the order matters
             "0xc3400000_00000000 | 0xc3400000_00000000 | 0x3ff00000_00000000", // -9007199254740992 - 1: halfway: rounded to the even neighbour
@@ -207,7 +207,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     }
 
     // result | value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[result={0}  <-  value1={1}, value2={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0xc00e0000_00000000 | 0x3ff80000_00000000 | 0xc0040000_00000000", // 1.5 * -2.5: exact, with a sign
             "0x3fd33333_33333334 | 0x3fb99999_9999999a | 0x40080000_00000000", // 0.1 * 3: rounded
@@ -233,7 +233,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     }
 
     // result | value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[result={0}  <-  value1={1}, value2={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3fd00000_00000000 | 0x3ff00000_00000000 | 0x40100000_00000000", // 1 / 4: exact, the order matters
             "0x3fd55555_55555555 | 0x3ff00000_00000000 | 0x40080000_00000000", // 1 / 3: rounded
@@ -259,7 +259,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     }
 
     // result | value, the bits of the registers
-    @ParameterizedTest(name = "[result={0}  <-  value={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3fc00000 | 0x3fc00000", // 1.5 stays
             "0x3fc00000 | 0xbfc00000", // -1.5 loses its sign
@@ -272,7 +272,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     }
 
     // result | value, the bits of the registers
-    @ParameterizedTest(name = "[result={0}  <-  value={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0xbfc00000 | 0x3fc00000", // 1.5 changes its sign
             "0x3fc00000 | 0xbfc00000", // -1.5 too
@@ -285,7 +285,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     }
 
     // result | value, the bits of the registers
-    @ParameterizedTest(name = "[result={0}  <-  value={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3fc00000 | 0x40100000", // 2.25: exact
             "0x3fb504f3 | 0x40000000", // 2: rounded
@@ -315,7 +315,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     }
 
     // result | value, the bits of the registers
-    @ParameterizedTest(name = "[result={0}  <-  value={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3ff80000_00000000 | 0x3ff80000_00000000", // 1.5 stays
             "0x3ff80000_00000000 | 0xbff80000_00000000", // -1.5 loses its sign
@@ -329,7 +329,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     }
 
     // result | value, the bits of the registers
-    @ParameterizedTest(name = "[result={0}  <-  value={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0xbff80000_00000000 | 0x3ff80000_00000000", // 1.5 changes its sign
             "0x3ff80000_00000000 | 0xbff80000_00000000", // -1.5 too
@@ -343,7 +343,7 @@ class BasicFloatingPointArithmeticExecutionTest {
     }
 
     // result | value, the bits of the registers
-    @ParameterizedTest(name = "[result={0}  <-  value={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3ff80000_00000000 | 0x40020000_00000000", // 2.25: exact
             "0x3ff6a09e_667f3bcd | 0x40000000_00000000", // 2: rounded

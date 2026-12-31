@@ -25,7 +25,7 @@ class BasicIntegerRangeTest {
 
     // I format, 16 bits that are extended with their sign: immediates, then the offsets of loads and stores
     // instruction | last valid number | first invalid number
-    @ParameterizedTest(name = "{0}  N={2}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "addi $t1, $t2, N  | -32768 | -32769",
             "addi $t1, $t2, N  | 32767  | 32768",
@@ -91,7 +91,7 @@ class BasicIntegerRangeTest {
 
     // I format, 16 bits that are extended with zeros; lui extends nothing, its immediate is the upper half of the register
     // instruction | last valid number | first invalid number
-    @ParameterizedTest(name = "{0}  N={2}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "andi $t1, $t2, N | 0     | -1",
             "andi $t1, $t2, N | 65535 | 65536",
@@ -109,7 +109,7 @@ class BasicIntegerRangeTest {
 
     // R format, 5 bits
     // instruction | last valid number | first invalid number
-    @ParameterizedTest(name = "{0}  N={2}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "sll $t1, $t2, N | 0  | -1",
             "sll $t1, $t2, N | 31 | 32",
@@ -125,7 +125,7 @@ class BasicIntegerRangeTest {
 
     // 3 bits, only the lower limit; the upper one is in conditionCodeKnownDefect
     // instruction | last valid number | first invalid number
-    @ParameterizedTest(name = "{0}  N={2}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "movf $t1, $t2, N   | 0 | -1",
             "movt $t1, $t2, N   | 0 | -1",
@@ -156,7 +156,7 @@ class BasicIntegerRangeTest {
 
     // instruction | last valid number | first invalid number
     @Disabled("known defect: condition codes 8 to 31 are accepted and cut to 3 bits, so 8 becomes 0")
-    @ParameterizedTest(name = "{0}  N={2}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "movf $t1, $t2, N   | 7 | 8",
             "movt $t1, $t2, N   | 7 | 8",

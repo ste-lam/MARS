@@ -32,7 +32,7 @@ class BasicFloatingPointConversionExecutionTest {
 
     // the result of an invalid operation is 2147483647
     // result | bits of value
-    @ParameterizedTest(name = "[result={0}  <-  value={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "3           | 0x40100000", // 2.25: below one half
             "3           | 0x40200000", // 2.5: exactly one half
@@ -53,7 +53,7 @@ class BasicFloatingPointConversionExecutionTest {
 
     // the result of an invalid operation is 2147483647
     // result | bits of value
-    @ParameterizedTest(name = "[result={0}  <-  value={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "2           | 0x40100000", // 2.25: below one half
             "2           | 0x40200000", // 2.5: exactly one half
@@ -74,7 +74,7 @@ class BasicFloatingPointConversionExecutionTest {
 
     // the result of an invalid operation is 2147483647
     // result | bits of value
-    @ParameterizedTest(name = "[result={0}  <-  value={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0           | 0x3f000000", // 0.5: the even neighbour is 0
             "2           | 0x40100000", // 2.25: below one half
@@ -98,7 +98,7 @@ class BasicFloatingPointConversionExecutionTest {
 
     // the result of an invalid operation is 2147483647
     // result | bits of value
-    @ParameterizedTest(name = "[result={0}  <-  value={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "2           | 0x40100000", // 2.25: below one half
             "2           | 0x40200000", // 2.5: exactly one half
@@ -120,7 +120,7 @@ class BasicFloatingPointConversionExecutionTest {
     // cvt.w has the rounding mode of the FCSR, the default mode rounds like round.w
     // the result of an invalid operation is 2147483647
     // result | bits of value
-    @ParameterizedTest(name = "[result={0}  <-  value={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "2           | 0x40100000", // 2.25: below one half
             "2           | 0x40200000", // 2.5: the even neighbour is below
@@ -141,7 +141,7 @@ class BasicFloatingPointConversionExecutionTest {
 
     // the result of an invalid operation is 2147483647
     // result | bits of value
-    @ParameterizedTest(name = "[result={0}  <-  value={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "3           | 0x40020000_00000000", // 2.25: below one half
             "3           | 0x40040000_00000000", // 2.5: exactly one half
@@ -164,7 +164,7 @@ class BasicFloatingPointConversionExecutionTest {
 
     // the result of an invalid operation is 2147483647
     // result | bits of value
-    @ParameterizedTest(name = "[result={0}  <-  value={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "2           | 0x40020000_00000000", // 2.25: below one half
             "2           | 0x40040000_00000000", // 2.5: exactly one half
@@ -187,7 +187,7 @@ class BasicFloatingPointConversionExecutionTest {
 
     // the result of an invalid operation is 2147483647
     // result | bits of value
-    @ParameterizedTest(name = "[result={0}  <-  value={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "2           | 0x40020000_00000000", // 2.25: below one half
             "2           | 0x40040000_00000000", // 2.5: the even neighbour is below
@@ -211,7 +211,7 @@ class BasicFloatingPointConversionExecutionTest {
 
     // the result of an invalid operation is 2147483647
     // result | bits of value
-    @ParameterizedTest(name = "[result={0}  <-  value={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0           | 0x3fe00000_00000000", // 0.5: between 0 and 1
             "2           | 0x40020000_00000000", // 2.25: below one half
@@ -236,7 +236,7 @@ class BasicFloatingPointConversionExecutionTest {
     // cvt.w has the rounding mode of the FCSR, the default mode rounds like round.w
     // the result of an invalid operation is 2147483647
     // result | bits of value
-    @ParameterizedTest(name = "[result={0}  <-  value={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "2           | 0x40020000_00000000", // 2.25: below one half
             "2           | 0x40040000_00000000", // 2.5: the even neighbour is below
@@ -259,7 +259,7 @@ class BasicFloatingPointConversionExecutionTest {
     }
 
     // bits of result | value
-    @ParameterizedTest(name = "result={0}  <-  value={1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0xc0a00000 | -5",      // exact, with a sign
             "0x4b800000 | 16777217" // first word a single cannot represent
@@ -271,7 +271,7 @@ class BasicFloatingPointConversionExecutionTest {
     }
 
     // bits of result | value
-    @ParameterizedTest(name = "result={0}  <-  value={1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x41dfffff_ffc00000 | 2147483647", // largest word
             "0xc1e00000_00000000 | -2147483648" // smallest word
@@ -283,7 +283,7 @@ class BasicFloatingPointConversionExecutionTest {
     }
 
     // bits of result | bits of value
-    @ParameterizedTest(name = "result={0}  <-  value={1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0xbff80000_00000000 | 0xbfc00000", // -1.5: exact, with a sign
             "0x3fb99999_a0000000 | 0x3dcccccd", // 0.1: keeps the error of the single
@@ -296,7 +296,7 @@ class BasicFloatingPointConversionExecutionTest {
     }
 
     // bits of result | bits of value
-    @ParameterizedTest(name = "result={0}  <-  value={1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0xbfc00000 | 0xbff80000_00000000", // -1.5: exact, with a sign
             "0x3dcccccd | 0x3fb99999_9999999a", // 0.1: rounded

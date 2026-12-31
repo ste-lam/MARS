@@ -49,7 +49,7 @@ class BasicArithmeticExecutionTest {
     }
 
     // result | value1 | value2
-    @ParameterizedTest(name = "[result={0}  <-  value1={1}, value2={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "12          | 5           | 7",           // an ordinary case
             "2147483647  | 2147483646  | 1",           // largest result
@@ -68,7 +68,7 @@ class BasicArithmeticExecutionTest {
     }
 
     // value1 | value2
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "2147483647  | 1",           // first result beyond the largest
             "-2147483648 | -2147483648", // both smallest: the sum is cut to 0
@@ -87,7 +87,7 @@ class BasicArithmeticExecutionTest {
     }
 
     // result | value1 | value2
-    @ParameterizedTest(name = "[result={0}  <-  value1={1}, value2={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "12          | 5           | 7",  // an ordinary case
             "-2147483648 | 2147483647  | 1",  // no overflow where add has one
@@ -111,7 +111,7 @@ class BasicArithmeticExecutionTest {
     }
 
     // result | value1 | value2
-    @ParameterizedTest(name = "[result={0}  <-  value1={1}, value2={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "-2          | 5           | 7",          // an ordinary case
             "-2147483648 | -2147483647 | 1",          // smallest result
@@ -130,7 +130,7 @@ class BasicArithmeticExecutionTest {
     }
 
     // value1 | value2
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "2147483647  | -1",         // first result beyond the largest
             "-2147483648 | 1",          // first result below the smallest
@@ -149,7 +149,7 @@ class BasicArithmeticExecutionTest {
     }
 
     // result | value1 | value2
-    @ParameterizedTest(name = "[result={0}  <-  value1={1}, value2={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "-2          | 5           | 7", // an ordinary case
             "2147483647  | -2147483648 | 1", // no overflow where sub has one
@@ -163,7 +163,7 @@ class BasicArithmeticExecutionTest {
     }
 
     // result | value1 | value2
-    @ParameterizedTest(name = "[result={0}  <-  value1={1}, value2={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "-42 | 6          | -7",   // an ordinary case with a sign
             "-2  | 2147483647 | 2",    // the sign of the low 32 bits is not the sign of the product
@@ -177,7 +177,7 @@ class BasicArithmeticExecutionTest {
     }
 
     // result | value1 | value2
-    @ParameterizedTest(name = "[result={0}  <-  value1={1}, value2={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "1 | 5  | 6",  // smaller
             "0 | 0  | 0",  // equal
@@ -194,7 +194,7 @@ class BasicArithmeticExecutionTest {
     }
 
     // result | value1 | value2
-    @ParameterizedTest(name = "[result={0}  <-  value1={1}, value2={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "1 | 5  | 6",  // smaller
             "0 | 0  | 0",  // equal
@@ -211,7 +211,7 @@ class BasicArithmeticExecutionTest {
     }
 
     // value1 | value2 | hi | lo
-    @ParameterizedTest(name = "[value1={0}, value2={1}]  ->  hi={2}, lo={3}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "6           | 7           | 0           | 42",         // an ordinary case
             "-1          | 1           | -1          | -1",         // negative product: hi is filled with the sign
@@ -230,7 +230,7 @@ class BasicArithmeticExecutionTest {
     }
 
     // value1 | value2 | hi | lo
-    @ParameterizedTest(name = "[value1={0}, value2={1}]  ->  hi={2}, lo={3}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "6     | 7     | 0  | 42",     // an ordinary case
             "-1    | 1     | 0  | -1",     // the same bits without sign: hi stays 0
@@ -247,7 +247,7 @@ class BasicArithmeticExecutionTest {
     }
 
     // value1 | value2 | hi | lo
-    @ParameterizedTest(name = "[value1={0}, value2={1}]  ->  hi={2}, lo={3}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "7           | 2  | 1  | 3",          // rounded towards 0, the remainder has the sign of the dividend
             "-7          | 2  | -1 | -3",
@@ -274,7 +274,7 @@ class BasicArithmeticExecutionTest {
     }
 
     // value1 | value2 | hi | lo
-    @ParameterizedTest(name = "[value1={0}, value2={1}]  ->  hi={2}, lo={3}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "7  | 2  | 1 | 3",          // an ordinary case
             "-1 | 2  | 1 | 2147483647", // the dividend has no sign
@@ -299,7 +299,7 @@ class BasicArithmeticExecutionTest {
 
     // -1 is 0xffffffff, the largest value of lo
     // value1 | value2 | hi and lo before | hi and lo after
-    @ParameterizedTest(name = "[value1={0}, value2={1}, hi={2}, lo={3}]  ->  hi={4}, lo={5}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "2           | 3           | 0  | 5  | 0          | 11", // an ordinary case
             "1           | 1           | 0  | -2 | 0          | -1", // largest lo without a carry
@@ -321,7 +321,7 @@ class BasicArithmeticExecutionTest {
 
     // -1 is 0xffffffff, the largest value of lo
     // value1 | value2 | hi and lo before | hi and lo after
-    @ParameterizedTest(name = "[value1={0}, value2={1}, hi={2}, lo={3}]  ->  hi={4}, lo={5}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "2  | 3  | 0  | 5  | 0  | 11", // an ordinary case
             "1  | 1  | 0  | -2 | 0  | -1", // largest lo without a carry
@@ -342,7 +342,7 @@ class BasicArithmeticExecutionTest {
 
     // -1 is 0xffffffff, the largest value of lo
     // value1 | value2 | hi and lo before | hi and lo after
-    @ParameterizedTest(name = "[value1={0}, value2={1}, hi={2}, lo={3}]  ->  hi={4}, lo={5}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "2           | 3           | 0          | 11 | 0          | 5",  // an ordinary case
             "1           | 1           | 1          | 1  | 1          | 0",  // lo reaches 0 without a borrow
@@ -364,7 +364,7 @@ class BasicArithmeticExecutionTest {
 
     // -1 is 0xffffffff, the largest value of lo
     // value1 | value2 | hi and lo before | hi and lo after
-    @ParameterizedTest(name = "[value1={0}, value2={1}, hi={2}, lo={3}]  ->  hi={4}, lo={5}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "2  | 3  | 0  | 11 | 0  | 5",  // an ordinary case
             "1  | 1  | 1  | 1  | 1  | 0",  // lo reaches 0 without a borrow
@@ -420,7 +420,7 @@ class BasicArithmeticExecutionTest {
     }
 
     // operator | value1 | value2
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "add | 2147483647  | 1",
             "sub | -2147483648 | 1"

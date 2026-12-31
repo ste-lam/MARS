@@ -28,7 +28,7 @@ class BasicZeroExtendedImmediateExecutionTest {
     }
 
     // result | value | immediate
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x00000303 | 0x0f0f0f0f | 0x3333", // each combination of two bits, the upper half becomes 0
             "0x00007fff | 0xffffffff | 0x7fff", // largest immediate without the upper bit
@@ -43,7 +43,7 @@ class BasicZeroExtendedImmediateExecutionTest {
     }
 
     // result | value | immediate
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x0f0f3f3f | 0x0f0f0f0f | 0x3333", // each combination of two bits, the upper half stays
             "0x00007fff | 0x00000000 | 0x7fff", // largest immediate without the upper bit
@@ -58,7 +58,7 @@ class BasicZeroExtendedImmediateExecutionTest {
     }
 
     // result | value | immediate
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x0f0f3c3c | 0x0f0f0f0f | 0x3333", // each combination of two bits, the upper half stays
             "0x00007fff | 0x00000000 | 0x7fff", // largest immediate without the upper bit
@@ -73,7 +73,7 @@ class BasicZeroExtendedImmediateExecutionTest {
     }
 
     // result | immediate
-    @ParameterizedTest(name = "[result={0}  <-  immediate={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x7fff0000 | 0x7fff", // largest positive result
             "0x80000000 | 0x8000", // the immediate has the sign bit

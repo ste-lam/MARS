@@ -67,7 +67,7 @@ class BasicLogicExecutionTest {
 
     // 0x80000001 has a bit at each end, so a lost and a kept bit can be seen at both sides
     // result | value | shiftAmount
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, shiftAmount={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x80000001 | 0x80000001 | 0",  // the value stays
             "0x00000002 | 0x80000001 | 1",  // smallest shift
@@ -84,7 +84,7 @@ class BasicLogicExecutionTest {
 
     // 0x80000001 has a bit at each end, so a lost and a kept bit can be seen at both sides
     // result | value | shiftAmount
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, shiftAmount={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x80000001 | 0x80000001 | 0",  // the value stays
             "0x40000000 | 0x80000001 | 1",  // smallest shift
@@ -101,7 +101,7 @@ class BasicLogicExecutionTest {
 
     // 0x80000001 has a bit at each end, so a lost and a kept bit can be seen at both sides
     // result | value | shiftAmount
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, shiftAmount={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x80000001 | 0x80000001 | 0",  // the value stays
             "0xc0000000 | 0x80000001 | 1",  // smallest shift
@@ -119,7 +119,7 @@ class BasicLogicExecutionTest {
 
     // 0x80000001 has a bit at each end, so a lost and a kept bit can be seen at both sides
     // result | value | shiftAmount
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, shiftAmount={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x80000001 | 0x80000001 | 0", // the value stays
             "0x00000002 | 0x80000001 | 1", // smallest shift
@@ -133,7 +133,7 @@ class BasicLogicExecutionTest {
 
     // 0x80000001 has a bit at each end, so a lost and a kept bit can be seen at both sides
     // result | value | shiftAmount
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, shiftAmount={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x80000001 | 0x80000001 | 0", // the value stays
             "0x40000000 | 0x80000001 | 1", // smallest shift
@@ -147,7 +147,7 @@ class BasicLogicExecutionTest {
 
     // 0x80000001 has a bit at each end, so a lost and a kept bit can be seen at both sides
     // result | value | shiftAmount
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, shiftAmount={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x80000001 | 0x80000001 | 0",  // the value stays
             "0xc0000000 | 0x80000001 | 1",  // smallest shift
@@ -161,7 +161,7 @@ class BasicLogicExecutionTest {
     }
 
     // result | value
-    @ParameterizedTest(name = "[result={0}  <-  value={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0  | 0x00000000", // none
             "1  | 0x80000000", // one
@@ -176,7 +176,7 @@ class BasicLogicExecutionTest {
     }
 
     // result | value
-    @ParameterizedTest(name = "[result={0}  <-  value={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0  | 0xffffffff", // none
             "1  | 0x7fffffff", // one

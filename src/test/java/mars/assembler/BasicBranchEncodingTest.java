@@ -43,7 +43,7 @@ class BasicBranchEncodingTest {
     }
 
     // opcode rs rt/operation offset
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "beq $t1, $t2, next | 000100 01001 01010 0000000000000000",
             "bne $t1, $t2, next | 000101 01001 01010 0000000000000000",
@@ -59,7 +59,7 @@ class BasicBranchEncodingTest {
     }
 
     // opcode BC cc nd tf offset
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "bc1t next    | 010001 01000 000 0 1 0000000000000000",
             "bc1t 1, next | 010001 01000 001 0 1 0000000000000000",
@@ -71,7 +71,7 @@ class BasicBranchEncodingTest {
     }
 
     // opcode rs rt/operation offset
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "beq $t1, $t2, main | 000100 01001 01010 1111111111111111",
             "bne $t1, $t2, main | 000101 01001 01010 1111111111111111",
@@ -87,7 +87,7 @@ class BasicBranchEncodingTest {
     }
 
     // opcode BC cc nd tf offset
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "bc1t main    | 010001 01000 000 0 1 1111111111111111",
             "bc1t 1, main | 010001 01000 001 0 1 1111111111111111",
@@ -112,7 +112,7 @@ class BasicBranchEncodingTest {
 
     /** main = 0x00400000, next = 0x00400004; the jump target is the word address (byte address / 4) */
     // opcode instr_index
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "j next   | 000010 00000100000000000000000001",
             "j main   | 000010 00000100000000000000000000",
@@ -125,7 +125,7 @@ class BasicBranchEncodingTest {
 
     // one register at its limit, the other fields 0; bgezal and bltzal must not use $31, they write it
     // opcode rs rt/operation offset
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "beq $31, $0, next | 000100 11111 00000 0000000000000000",
             "beq $0, $31, next | 000100 00000 11111 0000000000000000",
@@ -152,7 +152,7 @@ class BasicBranchEncodingTest {
 
     // condition code at its limit
     // opcode BC cc nd tf offset
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "bc1t 7, next | 010001 01000 111 0 1 0000000000000000",
             "bc1f 7, next | 010001 01000 111 0 0 0000000000000000"
@@ -163,7 +163,7 @@ class BasicBranchEncodingTest {
 
     // offset 32767
     // opcode rs rt/operation offset
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "beq $0, $0, far | 000100 00000 00000 0111111111111111",
             "bne $0, $0, far | 000101 00000 00000 0111111111111111",
@@ -180,7 +180,7 @@ class BasicBranchEncodingTest {
 
     // offset 32767
     // opcode BC cc nd tf offset
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "bc1t 0, far | 010001 01000 000 0 1 0111111111111111",
             "bc1f 0, far | 010001 01000 000 0 0 0111111111111111"
@@ -191,7 +191,7 @@ class BasicBranchEncodingTest {
 
     // offset -32768
     // opcode rs rt/operation offset
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "beq $0, $0, far | 000100 00000 00000 1000000000000000",
             "bne $0, $0, far | 000101 00000 00000 1000000000000000",
@@ -208,7 +208,7 @@ class BasicBranchEncodingTest {
 
     // offset -32768
     // opcode BC cc nd tf offset
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "bc1t 0, far | 010001 01000 000 0 1 1000000000000000",
             "bc1f 0, far | 010001 01000 000 0 0 1000000000000000"
@@ -231,7 +231,7 @@ class BasicBranchEncodingTest {
     // every second bit, together with the next table each of the low 20 bits is 0 once and 1 once
     // bit 20 is always 1 in the text segment of MARS, it is 0 in jumpToTheFirstAddressOfTheRegion
     // opcode instr_index
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "j far   | 000010 00000101010101010101010101",
             "jal far | 000011 00000101010101010101010101"
@@ -242,7 +242,7 @@ class BasicBranchEncodingTest {
 
     // the other bits
     // opcode instr_index
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "j far   | 000010 00000110101010101010101010",
             "jal far | 000011 00000110101010101010101010"
@@ -253,7 +253,7 @@ class BasicBranchEncodingTest {
 
     // last address of the text segment of MARS: the upper 5 bits of the index stay 0
     // opcode instr_index
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "j far   | 000010 00000111111111111111111111",
             "jal far | 000011 00000111111111111111111111"
@@ -265,7 +265,7 @@ class BasicBranchEncodingTest {
     // last address of the 256 MB region
     // opcode instr_index
     @Disabled("MARS limits the text segment to 4 MB (Invalid address for text segment)")
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "j far   | 000010 11111111111111111111111111",
             "jal far | 000011 11111111111111111111111111"
@@ -276,7 +276,7 @@ class BasicBranchEncodingTest {
 
     // first address of the 256 MB region, the upper 4 bits of the address are not encoded
     // opcode instr_index
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "j far   | 000010 00000000000000000000000000",
             "jal far | 000011 00000000000000000000000000"

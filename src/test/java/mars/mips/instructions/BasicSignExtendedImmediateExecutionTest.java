@@ -48,7 +48,7 @@ class BasicSignExtendedImmediateExecutionTest {
     }
 
     // result | value | immediate
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "-50         | 50          | -100",   // an ordinary case
             "32767       | 0           | 0x7fff", // largest immediate
@@ -69,7 +69,7 @@ class BasicSignExtendedImmediateExecutionTest {
     }
 
     // value | immediate
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "2147483647  | 1", // first result beyond the largest
             "-2147483648 | -1" // first result below the smallest
@@ -97,7 +97,7 @@ class BasicSignExtendedImmediateExecutionTest {
     }
 
     // result | value | immediate
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "-50         | 50          | -100",   // an ordinary case
             "32767       | 0           | 0x7fff", // largest immediate
@@ -113,7 +113,7 @@ class BasicSignExtendedImmediateExecutionTest {
     }
 
     // result | value | immediate
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "1 | 5      | 6",      // smaller
             "0 | 0      | 0",      // equal
@@ -135,7 +135,7 @@ class BasicSignExtendedImmediateExecutionTest {
     }
 
     // result | value | immediate
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "1 | 5      | 6",      // smaller
             "0 | 0      | 0",      // equal
@@ -160,7 +160,7 @@ class BasicSignExtendedImmediateExecutionTest {
 
     // value compared with the immediate
     // value | immediate
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "5      | 5",      // equal
             "-1     | 0xffff", // extended with its sign, -1 is equal to -1
@@ -178,7 +178,7 @@ class BasicSignExtendedImmediateExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "5 | 6", // smaller
             "6 | 5"  // greater
@@ -190,7 +190,7 @@ class BasicSignExtendedImmediateExecutionTest {
 
     // value compared with the immediate
     // value | immediate
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "5 | 6", // smaller
             "6 | 5"  // greater
@@ -204,7 +204,7 @@ class BasicSignExtendedImmediateExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "5      | 5",      // equal
             "-1     | 0xffff", // extended with its sign, -1 is equal to -1
@@ -220,7 +220,7 @@ class BasicSignExtendedImmediateExecutionTest {
 
     // value compared with the immediate
     // value | immediate
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0      | 0",      // equal
             "6      | 5",      // greater
@@ -238,7 +238,7 @@ class BasicSignExtendedImmediateExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "5      | 6",      // smaller
             "-1     | 0",      // signs differ: -1 is smaller if signed, greater if unsigned
@@ -254,7 +254,7 @@ class BasicSignExtendedImmediateExecutionTest {
 
     // value compared with the immediate
     // value | immediate
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0      | 0",      // equal
             "6      | 5",      // greater
@@ -272,7 +272,7 @@ class BasicSignExtendedImmediateExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "5      | 6",      // smaller
             "0      | -1",     // the same the other way round
@@ -290,7 +290,7 @@ class BasicSignExtendedImmediateExecutionTest {
 
     // value compared with the immediate
     // value | immediate
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "5      | 6",      // smaller
             "-1     | 0",      // signs differ: -1 is smaller if signed, greater if unsigned
@@ -308,7 +308,7 @@ class BasicSignExtendedImmediateExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0      | 0",      // equal
             "6      | 5",      // greater
@@ -324,7 +324,7 @@ class BasicSignExtendedImmediateExecutionTest {
 
     // value compared with the immediate
     // value | immediate
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "5      | 6",      // smaller
             "0      | -1",     // the same the other way round
@@ -344,7 +344,7 @@ class BasicSignExtendedImmediateExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0      | 0",      // equal
             "6      | 5",      // greater
@@ -359,7 +359,7 @@ class BasicSignExtendedImmediateExecutionTest {
     }
 
     // operator | value | immediate
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "teqi  | 5 | 5",
             "tnei  | 5 | 6",

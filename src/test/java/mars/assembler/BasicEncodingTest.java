@@ -47,7 +47,7 @@ class BasicEncodingTest {
     }
 
     // opcode rs rt rd sa function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "add $t1, $t2, $t3  | 000000 01010 01011 01001 00000 100000",
             "sub $t1, $t2, $t3  | 000000 01010 01011 01001 00000 100010",
@@ -59,7 +59,7 @@ class BasicEncodingTest {
     }
 
     // opcode rs rt rd sa function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "mult $t1, $t2     | 000000 01001 01010 00000 00000 011000",
             "multu $t1, $t2    | 000000 01001 01010 00000 00000 011001",
@@ -80,7 +80,7 @@ class BasicEncodingTest {
     }
 
     // opcode rs rt rd sa function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "and $t1, $t2, $t3 | 000000 01010 01011 01001 00000 100100",
             "or $t1, $t2, $t3  | 000000 01010 01011 01001 00000 100101",
@@ -92,7 +92,7 @@ class BasicEncodingTest {
     }
 
     // opcode rs rt rd sa function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "sll $t1, $t2, 10   | 000000 00000 01010 01001 01010 000000",
             "sllv $t1, $t2, $t3 | 000000 01011 01010 01001 00000 000100",
@@ -107,7 +107,7 @@ class BasicEncodingTest {
     }
 
     // opcode base rt offset
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "lw $t1, -100($t2)  | 100011 01010 01001 1111111110011100",
             "ll $t1, -100($t2)  | 110000 01010 01001 1111111110011100",
@@ -129,7 +129,7 @@ class BasicEncodingTest {
     }
 
     // opcode rs rt rd sa function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "jr $t1        | 000000 01001 00000 00000 00000 001000",
             "jr $31        | 000000 11111 00000 00000 00000 001000",
@@ -144,7 +144,7 @@ class BasicEncodingTest {
     }
 
     // opcode rs rt rd sa function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "slt $t1, $t2, $t3  | 000000 01010 01011 01001 00000 101010",
             "sltu $t1, $t2, $t3 | 000000 01010 01011 01001 00000 101011",
@@ -156,7 +156,7 @@ class BasicEncodingTest {
     }
 
     // opcode rs rt code function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "teq $t1, $t2  | 000000 01001 01010 0000000000 110100",
             "tne $t1, $t2  | 000000 01001 01010 0000000000 110110",
@@ -182,7 +182,7 @@ class BasicEncodingTest {
     }
 
     // opcode fmt ft fs fd function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "add.s $f0, $f1, $f3  | 010001 10000 00011 00001 00000 000000",
             "sub.s $f0, $f1, $f3  | 010001 10000 00011 00001 00000 000001",
@@ -224,7 +224,7 @@ class BasicEncodingTest {
     }
 
     // opcode rs rt rd sa function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "add $31, $0, $0  | 000000 00000 00000 11111 00000 100000",
             "add $0, $31, $0  | 000000 11111 00000 00000 00000 100000",
@@ -280,7 +280,7 @@ class BasicEncodingTest {
     }
 
     // opcode rs rt rd sa function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "mult $31, $0  | 000000 11111 00000 00000 00000 011000",
             "mult $0, $31  | 000000 00000 11111 00000 00000 011000",
@@ -304,7 +304,7 @@ class BasicEncodingTest {
     }
 
     // opcode rs rt rd sa function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "mfhi $31 | 000000 00000 00000 11111 00000 010000",
             "mflo $31 | 000000 00000 00000 11111 00000 010010",
@@ -320,7 +320,7 @@ class BasicEncodingTest {
     }
 
     // opcode rs rt rd sa function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "sll $31, $0, 0 | 000000 00000 00000 11111 00000 000000",
             "sll $0, $31, 0 | 000000 00000 11111 00000 00000 000000",
@@ -341,7 +341,7 @@ class BasicEncodingTest {
 
     // a sign extension that is not cut off to 16 bits would overwrite the register fields
     // opcode rs rt immediate
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "addi $t1, $t2, -100  | 001000 01010 01001 1111111110011100",
             "addiu $t1, $t2, -100 | 001001 01010 01001 1111111110011100",
@@ -373,7 +373,7 @@ class BasicEncodingTest {
     }
 
     // opcode rs rt immediate
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "andi $t1, $t2, 100 | 001100 01010 01001 0000000001100100",
             "ori $t1, $t2, 100  | 001101 01010 01001 0000000001100100",
@@ -404,7 +404,7 @@ class BasicEncodingTest {
     }
 
     // opcode rs operation immediate
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "teqi $t1, -100   | 000001 01001 01100 1111111110011100",
             "tnei $t1, -100   | 000001 01001 01110 1111111110011100",
@@ -442,7 +442,7 @@ class BasicEncodingTest {
     }
 
     // opcode base rt offset
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "lb $31, 0($0)      | 100000 00000 11111 0000000000000000",
             "lb $0, 0($31)      | 100000 11111 00000 0000000000000000",
@@ -490,7 +490,7 @@ class BasicEncodingTest {
     }
 
     // opcode base rt offset
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "sb $31, 0($0)      | 101000 00000 11111 0000000000000000",
             "sb $0, 0($31)      | 101000 11111 00000 0000000000000000",
@@ -528,7 +528,7 @@ class BasicEncodingTest {
     }
 
     // opcode base ft offset
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "lwc1 $f1, -100($t2)  | 110001 01010 00001 1111111110011100",
             "ldc1 $f2, -100($t2)  | 110101 01010 00010 1111111110011100",
@@ -560,7 +560,7 @@ class BasicEncodingTest {
     }
 
     // opcode rs/fmt cc 0 tf rd/fs 0/fd function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "movf $t1, $t2       | 000000 01010 000 0 0 01001 00000 000001",
             "movf $t1, $t2, 1    | 000000 01010 001 0 0 01001 00000 000001",
@@ -610,7 +610,7 @@ class BasicEncodingTest {
     }
 
     // opcode fmt ft fs fd function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "movn.s $f31, $f0, $0 | 010001 10000 00000 00000 11111 010011",
             "movn.s $f0, $f31, $0 | 010001 10000 00000 11111 00000 010011",
@@ -630,7 +630,7 @@ class BasicEncodingTest {
     }
 
     // opcode fmt ft fs fd function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "add.s $f31, $f0, $f0 | 010001 10000 00000 00000 11111 000000",
             "add.s $f0, $f31, $f0 | 010001 10000 00000 11111 00000 000000",
@@ -662,7 +662,7 @@ class BasicEncodingTest {
     }
 
     // opcode fmt ft fs fd function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "abs.s $f31, $f0  | 010001 10000 00000 00000 11111 000101",
             "abs.s $f0, $f31  | 010001 10000 00000 11111 00000 000101",
@@ -687,7 +687,7 @@ class BasicEncodingTest {
 
     // a double register is even, a single or word register can be odd
     // opcode fmt ft fs fd function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "cvt.s.w $f31, $f0   | 010001 10100 00000 00000 11111 100000",
             "cvt.s.w $f0, $f31   | 010001 10100 00000 11111 00000 100000",
@@ -723,7 +723,7 @@ class BasicEncodingTest {
     }
 
     // opcode fmt ft fs cc 0 FC cond
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "c.eq.s $f0, $f1     | 010001 10000 00001 00000 000 00 11 0010",
             "c.eq.s 1, $f0, $f1  | 010001 10000 00001 00000 001 00 11 0010",
@@ -773,7 +773,7 @@ class BasicEncodingTest {
     }
 
     // opcode operation rt rd 0 sel
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "mfc0 $t1, $8 | 010000 00000 01001 01000 00000000 000",
             "mtc0 $t1, $8 | 010000 00100 01001 01000 00000000 000",
@@ -787,7 +787,7 @@ class BasicEncodingTest {
     }
 
     // opcode operation rt fs 0
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "mfc1 $t1, $f1 | 010001 00000 01001 00001 00000000000",
             "mtc1 $t1, $f1 | 010001 00100 01001 00001 00000000000",
@@ -801,7 +801,7 @@ class BasicEncodingTest {
     }
 
     // opcode CO 0 function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "eret | 010000 1 0000000000000000000 011000"
     })
@@ -810,7 +810,7 @@ class BasicEncodingTest {
     }
 
     // opcode code function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "break 100   | 000000 00000000000001100100 001101",
             "break       | 000000 00000000000000000000 001101",
@@ -824,7 +824,7 @@ class BasicEncodingTest {
     }
 
     // opcode rs rt rd sa function
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "clo $0, $31 | 011100 11111 00000 00000 00000 100001",
             "clz $0, $31 | 011100 11111 00000 00000 00000 100000"
@@ -836,7 +836,7 @@ class BasicEncodingTest {
     // MIPS32 before release 6: rt and rd must both name the destination register, otherwise the result is UNPREDICTABLE
     // opcode rs rt rd sa function
     @Disabled("MARS leaves the rt field of clo and clz at 0")
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "clo $t1, $t2 | 011100 01010 01001 01001 00000 100001",
             "clo $31, $0  | 011100 00000 11111 11111 00000 100001",
@@ -850,7 +850,7 @@ class BasicEncodingTest {
     // the code field has 20 bits
     // opcode code function
     @Disabled("MARS rejects a break code above 65535 (operand is out of range)")
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "break 65536   | 000000 00010000000000000000 001101",
             "break 1048575 | 000000 11111111111111111111 001101"

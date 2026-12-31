@@ -57,7 +57,7 @@ class BasicLoadStoreExecutionTest {
 
     // the word at 0x10010004 has the bytes 01 7f 80 ff (little endian)
     // result | address
-    @ParameterizedTest(name = "[address={1}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x00000001 | 0x10010004", // smallest positive byte
             "0x0000007f | 0x10010005", // largest positive byte
@@ -75,7 +75,7 @@ class BasicLoadStoreExecutionTest {
 
     // the word at 0x10010004 has the bytes 01 7f 80 ff (little endian)
     // result | address
-    @ParameterizedTest(name = "[address={1}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x00000001 | 0x10010004", // smallest positive byte
             "0x0000007f | 0x10010005", // largest positive byte
@@ -93,7 +93,7 @@ class BasicLoadStoreExecutionTest {
 
     // the word at 0x10010004 has the bytes 01 7f 80 ff (little endian)
     // result | address
-    @ParameterizedTest(name = "[address={1}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x00007f01 | 0x10010004", // lower half, without the sign bit
             "0xffffff80 | 0x10010006"  // upper half, with the sign bit
@@ -109,7 +109,7 @@ class BasicLoadStoreExecutionTest {
 
     // the word at 0x10010004 has the bytes 01 7f 80 ff (little endian)
     // result | address
-    @ParameterizedTest(name = "[address={1}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x00007f01 | 0x10010004", // lower half, without the sign bit
             "0x0000ff80 | 0x10010006"  // upper half, with the sign bit
@@ -147,7 +147,7 @@ class BasicLoadStoreExecutionTest {
 
     // $t1 is 0x55667788 before, each position in the word
     // result | address
-    @ParameterizedTest(name = "[address={1}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x44667788 | 0x10010004", // only the highest byte is loaded
             "0x33447788 | 0x10010005", // two bytes
@@ -164,7 +164,7 @@ class BasicLoadStoreExecutionTest {
 
     // $t1 is 0x55667788 before, each position in the word
     // result | address
-    @ParameterizedTest(name = "[address={1}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x11223344 | 0x10010004", // the whole word
             "0x55112233 | 0x10010005", // three bytes
@@ -181,7 +181,7 @@ class BasicLoadStoreExecutionTest {
 
     // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
     // word | address
-    @ParameterizedTest(name = "[address={1}]  ->  {0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x11223378 | 0x10010004", // byte 0
             "0x11227844 | 0x10010005", // byte 1
@@ -198,7 +198,7 @@ class BasicLoadStoreExecutionTest {
 
     // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
     // word | address
-    @ParameterizedTest(name = "[address={1}]  ->  {0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x11227778 | 0x10010004", // lower half
             "0x77783344 | 0x10010006"  // upper half
@@ -243,7 +243,7 @@ class BasicLoadStoreExecutionTest {
 
     // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
     // word | address
-    @ParameterizedTest(name = "[address={1}]  ->  {0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x11223355 | 0x10010004", // only the highest byte of the register
             "0x11225566 | 0x10010005", // two bytes
@@ -270,7 +270,7 @@ class BasicLoadStoreExecutionTest {
 
     // the word at 0x10010004 is 0x11223344 before; bytes that are not stored keep their value
     // word | address
-    @ParameterizedTest(name = "[address={1}]  ->  {0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x55667778 | 0x10010004", // the whole register
             "0x66777844 | 0x10010005", // three bytes
@@ -338,7 +338,7 @@ class BasicLoadStoreExecutionTest {
     // Each bit of the address that has to be 0 is set alone: 1 bit for a halfword, 2 for a word, 3 for a doubleword.
     // register 2 is $v0 or $f2, it is not used because of the exception
     // operator | address
-    @ParameterizedTest(name = "{0} {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "lh   | 0x10010001",
             "lhu  | 0x10010001",
@@ -363,7 +363,7 @@ class BasicLoadStoreExecutionTest {
     }
 
     // register 2 is $v0 or $f2, it is not used because of the exception
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest
     @ValueSource(strings = {"lh", "lhu", "lw", "ll", "lwc1", "ldc1"})
     void loadFromAMisalignedAddressInADelaySlot(String operator) throws Exception {
         cpu.setRegister($t2, 0x10010001 + 100);
@@ -378,7 +378,7 @@ class BasicLoadStoreExecutionTest {
     // Each bit of the address that has to be 0 is set alone: 1 bit for a halfword, 2 for a word, 3 for a doubleword.
     // register 2 is $v0 or $f2, it is not used because of the exception
     // operator | address
-    @ParameterizedTest(name = "{0} {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "sh   | 0x10010001",
             "sw   | 0x10010001",
@@ -402,7 +402,7 @@ class BasicLoadStoreExecutionTest {
     }
 
     // register 2 is $v0 or $f2, it is not used because of the exception
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest
     @ValueSource(strings = {"sh", "sw", "sc", "swc1", "sdc1"})
     void storeToAMisalignedAddressInADelaySlot(String operator) throws Exception {
         cpu.setRegister($t2, 0x10010001 + 100);
@@ -419,7 +419,7 @@ class BasicLoadStoreExecutionTest {
 
     // only the word at 0x10010004 is not 0
     // operator | result | base | offset
-    @ParameterizedTest(name = "{0}, offset={3}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "lb  | 0x00000044 | 0x10008005 | 0x7fff",
             "lb  | 0x00000044 | 0x10018004 | 0x8000",
@@ -454,7 +454,7 @@ class BasicLoadStoreExecutionTest {
     }
 
     // operator | word at 0x10010004 | base | offset
-    @ParameterizedTest(name = "{0}, offset={3}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "sb  | 0x00000044 | 0x10008005 | 0x7fff",
             "sb  | 0x00000044 | 0x10018004 | 0x8000",
@@ -480,7 +480,7 @@ class BasicLoadStoreExecutionTest {
     }
 
     // base | offset
-    @ParameterizedTest(name = "[offset={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x10008005 | 0x7fff",
             "0x10018004 | 0x8000",
@@ -496,7 +496,7 @@ class BasicLoadStoreExecutionTest {
     }
 
     // base | offset
-    @ParameterizedTest(name = "[offset={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x10008005 | 0x7fff",
             "0x10018004 | 0x8000",
@@ -510,7 +510,7 @@ class BasicLoadStoreExecutionTest {
     }
 
     // base | offset
-    @ParameterizedTest(name = "[offset={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x10008009 | 0x7fff",
             "0x10018008 | 0x8000",
@@ -526,7 +526,7 @@ class BasicLoadStoreExecutionTest {
     }
 
     // base | offset
-    @ParameterizedTest(name = "[offset={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x10008005 | 0x7fff",
             "0x10018004 | 0x8000",
@@ -540,7 +540,7 @@ class BasicLoadStoreExecutionTest {
     }
 
     // base | offset
-    @ParameterizedTest(name = "[offset={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x10008009 | 0x7fff",
             "0x10018008 | 0x8000",

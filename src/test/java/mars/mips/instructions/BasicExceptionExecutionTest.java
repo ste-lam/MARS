@@ -64,7 +64,7 @@ class BasicExceptionExecutionTest {
     }
 
     // break has no operands: 20 bits of the instruction are free for the software, the processor ignores them
-    @ParameterizedTest(name = "[code={0}]")
+    @ParameterizedTest
     @ValueSource(ints = {
             0,      // all bits 0
             1048575 // all bits 1
@@ -100,7 +100,7 @@ class BasicExceptionExecutionTest {
     }
 
     // only EXL (bit 1) is cleared: once with all other bits 0, once with IM, UM and IE set
-    @ParameterizedTest(name = "{0}  ->  {1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x0002 | 0x0000",
             "0xff13 | 0xff11"

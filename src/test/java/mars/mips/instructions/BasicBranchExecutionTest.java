@@ -54,7 +54,7 @@ class BasicBranchExecutionTest {
     }
 
     // value1 | value2
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x00000005 | 0x00000004", // greater, only the lowest bit differs
             "0x00000004 | 0x00000005", // smaller, only the lowest bit differs
@@ -70,7 +70,7 @@ class BasicBranchExecutionTest {
     }
 
     // pc | offset in instructions, counted from the next instruction
-    @ParameterizedTest(name = "[pc={0}, offset={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x0040000c | 2", // forward
             "0x00400000 | -1" // backward
@@ -86,7 +86,7 @@ class BasicBranchExecutionTest {
     }
 
     // value1 | value2
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x00000005 | 0x00000004", // greater, only the lowest bit differs
             "0x00000004 | 0x00000005", // smaller, only the lowest bit differs
@@ -124,7 +124,7 @@ class BasicBranchExecutionTest {
         assertNoBranch(cpu);
     }
 
-    @ParameterizedTest(name = "[value={0}]")
+    @ParameterizedTest
     @ValueSource(ints = {
             0, // equal
             1  // smallest value above 0
@@ -137,7 +137,7 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x0040000c, cpu);
     }
 
-    @ParameterizedTest(name = "[value={0}]")
+    @ParameterizedTest
     @ValueSource(ints = {
             -1,         // largest value below 0
             -2147483648 // only the sign bit
@@ -160,7 +160,7 @@ class BasicBranchExecutionTest {
         assertRegister(0xDEAD_BEEF, cpu, $ra);
     }
 
-    @ParameterizedTest(name = "[value={0}]")
+    @ParameterizedTest
     @ValueSource(ints = {
             0, // equal
             1  // smallest value above 0
@@ -173,7 +173,7 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x0040000c, cpu);
     }
 
-    @ParameterizedTest(name = "[value={0}]")
+    @ParameterizedTest
     @ValueSource(ints = {
             -1,         // largest value below 0
             -2147483648 // only the sign bit
@@ -187,7 +187,7 @@ class BasicBranchExecutionTest {
     }
 
     // the return address is behind the delay slot
-    @ParameterizedTest(name = "[value={0}]")
+    @ParameterizedTest
     @ValueSource(ints = {
             0, // taken
             -1 // not taken, links nevertheless
@@ -219,7 +219,7 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x0040000c, cpu);
     }
 
-    @ParameterizedTest(name = "[value={0}]")
+    @ParameterizedTest
     @ValueSource(ints = {
             -1,         // largest value below 0
             0,          // equal
@@ -233,7 +233,7 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x00400008, cpu);
     }
 
-    @ParameterizedTest(name = "[value={0}]")
+    @ParameterizedTest
     @ValueSource(ints = {
             -1,         // largest value below 0
             0,          // equal
@@ -257,7 +257,7 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x00400008, cpu);
     }
 
-    @ParameterizedTest(name = "[value={0}]")
+    @ParameterizedTest
     @ValueSource(ints = {
             -1,         // largest value below 0
             -2147483648 // only the sign bit
@@ -270,7 +270,7 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x0040000c, cpu);
     }
 
-    @ParameterizedTest(name = "[value={0}]")
+    @ParameterizedTest
     @ValueSource(ints = {
             0, // equal
             1  // smallest value above 0
@@ -293,7 +293,7 @@ class BasicBranchExecutionTest {
         assertRegister(0xDEAD_BEEF, cpu, $ra);
     }
 
-    @ParameterizedTest(name = "[value={0}]")
+    @ParameterizedTest
     @ValueSource(ints = {
             -1,         // largest value below 0
             -2147483648 // only the sign bit
@@ -306,7 +306,7 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x0040000c, cpu);
     }
 
-    @ParameterizedTest(name = "[value={0}]")
+    @ParameterizedTest
     @ValueSource(ints = {
             0, // equal
             1  // smallest value above 0
@@ -320,7 +320,7 @@ class BasicBranchExecutionTest {
     }
 
     // the return address is behind the delay slot
-    @ParameterizedTest(name = "[value={0}]")
+    @ParameterizedTest
     @ValueSource(ints = {
             -1, // taken
             0   // not taken, links nevertheless
@@ -355,7 +355,7 @@ class BasicBranchExecutionTest {
     }
 
     // cc | FCCR
-    @ParameterizedTest(name = "[cc={0}, fccr={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0 | 0b11111110", // smallest cc: only FCC0 is 0
             "7 | 0b01111111"  // largest cc: only FCC7 is 0
@@ -369,7 +369,7 @@ class BasicBranchExecutionTest {
     }
 
     // cc | FCCR
-    @ParameterizedTest(name = "[cc={0}, fccr={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0 | 0b00000001", // smallest cc: only FCC0 is 1
             "7 | 0b10000000"  // largest cc: only FCC7 is 1
@@ -405,7 +405,7 @@ class BasicBranchExecutionTest {
     }
 
     // cc | FCCR
-    @ParameterizedTest(name = "[cc={0}, fccr={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0 | 0b00000001", // smallest cc: only FCC0 is 1
             "7 | 0b10000000"  // largest cc: only FCC7 is 1
@@ -419,7 +419,7 @@ class BasicBranchExecutionTest {
     }
 
     // cc | FCCR
-    @ParameterizedTest(name = "[cc={0}, fccr={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0 | 0b11111110", // smallest cc: only FCC0 is 0
             "7 | 0b01111111"  // largest cc: only FCC7 is 0
@@ -433,7 +433,7 @@ class BasicBranchExecutionTest {
     }
 
     // target | pc | instr_index
-    @ParameterizedTest(name = "[target={0}, pc={1}, instrIndex={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x0040000c | 0x00400004 | 0x00100003", // an ordinary case
             "0x00000000 | 0x00400004 | 0x00000000", // smallest instr_index
@@ -465,7 +465,7 @@ class BasicBranchExecutionTest {
     }
 
     // target | pc | instr_index
-    @ParameterizedTest(name = "[target={0}, pc={1}, instrIndex={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x0040000c | 0x00400004 | 0x00100003", // an ordinary case
             "0x00000000 | 0x00400004 | 0x00000000", // smallest instr_index
@@ -546,7 +546,7 @@ class BasicBranchExecutionTest {
 
     // the branch itself is the target, the offset -1 is counted from the next instruction
     // operator | value1 | value2
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "beq | 5 | 5",
             "bne | 5 | 4"
@@ -560,7 +560,7 @@ class BasicBranchExecutionTest {
     }
 
     // operator | value that takes the branch
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "bgez   | 0",
             "bgezal | 0",
@@ -577,7 +577,7 @@ class BasicBranchExecutionTest {
     }
 
     // operator | FCCR
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "bc1f | 0b00000000",
             "bc1t | 0b00000001"
@@ -590,7 +590,7 @@ class BasicBranchExecutionTest {
     }
 
     // operator | FCCR
-    @ParameterizedTest(name = "{0} 1")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "bc1f | 0b00000000",
             "bc1t | 0b00000010"

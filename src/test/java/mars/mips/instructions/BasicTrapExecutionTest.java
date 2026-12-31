@@ -55,7 +55,7 @@ class BasicTrapExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "5 | 6", // smaller
             "6 | 5"  // greater
@@ -68,7 +68,7 @@ class BasicTrapExecutionTest {
 
     // value1 compared with value2
     // value1 | value2
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "5 | 6", // smaller
             "6 | 5"  // greater
@@ -93,7 +93,7 @@ class BasicTrapExecutionTest {
 
     // value1 compared with value2
     // value1 | value2
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0 | 0", // equal
             "6 | 5", // greater
@@ -109,7 +109,7 @@ class BasicTrapExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "5  | 6", // smaller
             "-1 | 0", // signs differ: -1 is smaller if signed, greater if unsigned
@@ -123,7 +123,7 @@ class BasicTrapExecutionTest {
 
     // value1 compared with value2
     // value1 | value2
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0  | 0", // equal
             "6  | 5", // greater
@@ -139,7 +139,7 @@ class BasicTrapExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "5  | 6",  // smaller
             "0  | -1", // the same the other way round
@@ -153,7 +153,7 @@ class BasicTrapExecutionTest {
 
     // value1 compared with value2
     // value1 | value2
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "5  | 6", // smaller
             "-1 | 0", // signs differ: -1 is smaller if signed, greater if unsigned
@@ -169,7 +169,7 @@ class BasicTrapExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0 | 0", // equal
             "6 | 5", // greater
@@ -183,7 +183,7 @@ class BasicTrapExecutionTest {
 
     // value1 compared with value2
     // value1 | value2
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "5  | 6",  // smaller
             "0  | -1", // the same the other way round
@@ -199,7 +199,7 @@ class BasicTrapExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0  | 0", // equal
             "6  | 5", // greater
@@ -212,7 +212,7 @@ class BasicTrapExecutionTest {
     }
 
     // operator | value1 | value2
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "teq  | 5 | 5",
             "tne  | 5 | 6",

@@ -34,7 +34,7 @@ class BasicConditionalMoveExecutionTest {
     }
 
     // result | value | condition
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, condition={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0xDEADBEEF | 7 | 0x00000000", // 0: not moved
             "0x7        | 7 | 0x00000001", // lowest bit: moved
@@ -49,7 +49,7 @@ class BasicConditionalMoveExecutionTest {
     }
 
     // result | value | condition
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, condition={2}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x7        | 7 | 0x00000000", // 0: moved
             "0xDEADBEEF | 7 | 0x00000001", // lowest bit: not moved
@@ -64,7 +64,7 @@ class BasicConditionalMoveExecutionTest {
     }
 
     // result | FCCR
-    @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x7        | 0b00000010", // moved
             "0xDEADBEEF | 0b00000001"  // not moved
@@ -78,7 +78,7 @@ class BasicConditionalMoveExecutionTest {
     }
 
     // result | cc | FCCR
-    @ParameterizedTest(name = "[cc={1}, FCCR={2}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x7        | 1 | 0b00000001", // moved
             "0xDEADBEEF | 1 | 0b00000010", // not moved
@@ -94,7 +94,7 @@ class BasicConditionalMoveExecutionTest {
     }
 
     // result | FCCR
-    @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0xDEADBEEF | 0b00000010", // not moved
             "0x7        | 0b00000001"  // moved
@@ -108,7 +108,7 @@ class BasicConditionalMoveExecutionTest {
     }
 
     // result | cc | FCCR
-    @ParameterizedTest(name = "[cc={1}, FCCR={2}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0xDEADBEEF | 1 | 0b00000001", // not moved
             "0x7        | 1 | 0b00000010", // moved
@@ -124,7 +124,7 @@ class BasicConditionalMoveExecutionTest {
     }
 
     // result | FCCR
-    @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x7        | 0b00000010", // moved
             "0xDEADBEEF | 0b00000001"  // not moved
@@ -138,7 +138,7 @@ class BasicConditionalMoveExecutionTest {
     }
 
     // result | cc | FCCR
-    @ParameterizedTest(name = "[cc={1}, FCCR={2}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x7        | 1 | 0b00000001", // moved
             "0xDEADBEEF | 1 | 0b00000010", // not moved
@@ -154,7 +154,7 @@ class BasicConditionalMoveExecutionTest {
     }
 
     // result | FCCR
-    @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0xDEADBEEF | 0b00000010", // not moved
             "0x7        | 0b00000001"  // moved
@@ -168,7 +168,7 @@ class BasicConditionalMoveExecutionTest {
     }
 
     // result | cc | FCCR
-    @ParameterizedTest(name = "[cc={1}, FCCR={2}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0xDEADBEEF | 1 | 0b00000001", // not moved
             "0x7        | 1 | 0b00000010", // moved
@@ -184,7 +184,7 @@ class BasicConditionalMoveExecutionTest {
     }
 
     // result | FCCR
-    @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x00000008_00000007 | 0b00000010", // moved
             "0xdeadbeef_deadbeef | 0b00000001"  // not moved
@@ -198,7 +198,7 @@ class BasicConditionalMoveExecutionTest {
     }
 
     // result | cc | FCCR
-    @ParameterizedTest(name = "[cc={1}, FCCR={2}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x00000008_00000007 | 1 | 0b00000001", // moved
             "0xdeadbeef_deadbeef | 1 | 0b00000010", // not moved
@@ -214,7 +214,7 @@ class BasicConditionalMoveExecutionTest {
     }
 
     // result | FCCR
-    @ParameterizedTest(name = "[FCCR={1}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0xdeadbeef_deadbeef | 0b00000010", // not moved
             "0x00000008_00000007 | 0b00000001"  // moved
@@ -228,7 +228,7 @@ class BasicConditionalMoveExecutionTest {
     }
 
     // result | cc | FCCR
-    @ParameterizedTest(name = "[cc={1}, FCCR={2}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0xdeadbeef_deadbeef | 1 | 0b00000001", // not moved
             "0x00000008_00000007 | 1 | 0b00000010", // moved
@@ -244,7 +244,7 @@ class BasicConditionalMoveExecutionTest {
     }
 
     // result | condition
-    @ParameterizedTest(name = "[condition={1}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0xDEADBEEF | 0x00000000", // 0: not moved
             "0x7        | 0x00000001", // lowest bit: moved
@@ -259,7 +259,7 @@ class BasicConditionalMoveExecutionTest {
     }
 
     // result | condition
-    @ParameterizedTest(name = "[condition={1}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x7        | 0x00000000", // 0: moved
             "0xDEADBEEF | 0x00000001", // lowest bit: not moved
@@ -274,7 +274,7 @@ class BasicConditionalMoveExecutionTest {
     }
 
     // result | condition
-    @ParameterizedTest(name = "[condition={1}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0xdeadbeef_deadbeef | 0x00000000", // 0: not moved
             "0x00000008_00000007 | 0x00000001", // lowest bit: moved
@@ -289,7 +289,7 @@ class BasicConditionalMoveExecutionTest {
     }
 
     // result | condition
-    @ParameterizedTest(name = "[condition={1}]  ->  result={0}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x00000008_00000007 | 0x00000000", // 0: moved
             "0xdeadbeef_deadbeef | 0x00000001", // lowest bit: not moved

@@ -33,7 +33,7 @@ class BasicFloatingPointCompareExecutionTest {
     }
 
     // value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3f800000 | 0x3f800000", // 1 and 1: equal
             "0x00000000 | 0x80000000"  // 0 and -0 are equal
@@ -47,7 +47,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // FCC0 is set before, so it has to be cleared
     // value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3f800000 | 0x40000000", // 1 and 2: smaller
             "0x40000000 | 0x3f800000", // 2 and 1: greater
@@ -64,7 +64,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // 1 and 1: equal
     // cc | FCCR
-    @ParameterizedTest(name = "[cc={0}]  ->  FCCR={1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0 | 0b00000001", // smallest cc
             "1 | 0b00000010",
@@ -80,7 +80,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // 1 and 2: smaller
     // cc | FCCR
-    @ParameterizedTest(name = "[cc={0}]  ->  FCCR={1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0 | 0b11111110", // smallest cc
             "1 | 0b11111101",
@@ -96,7 +96,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // FCC1 is set before, so it has to be cleared
     // value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3f800000 | 0x40000000", // 1 and 2: smaller
             "0x40000000 | 0x3f800000", // 2 and 1: greater
@@ -122,7 +122,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // FCC0 is set before, so it has to be cleared
     // value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3f800000 | 0x3f800000", // 1 and 1: equal
             "0x40000000 | 0x3f800000", // 2 and 1: greater
@@ -140,7 +140,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // 1 and 2: smaller
     // cc | FCCR
-    @ParameterizedTest(name = "[cc={0}]  ->  FCCR={1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0 | 0b00000001", // smallest cc
             "1 | 0b00000010",
@@ -156,7 +156,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // 1 and 1: equal
     // cc | FCCR
-    @ParameterizedTest(name = "[cc={0}]  ->  FCCR={1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0 | 0b11111110", // smallest cc
             "1 | 0b11111101",
@@ -172,7 +172,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // FCC1 is set before, so it has to be cleared
     // value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x40000000 | 0x3f800000", // 2 and 1: greater
             "0x7fbfffff | 0x3f800000", // NaN is not comparable
@@ -187,7 +187,7 @@ class BasicFloatingPointCompareExecutionTest {
     }
 
     // value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3f800000 | 0x40000000", // 1 and 2: smaller
             "0x3f800000 | 0x3f800000", // 1 and 1: equal
@@ -202,7 +202,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // FCC0 is set before, so it has to be cleared
     // value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x40000000 | 0x3f800000", // 2 and 1: greater
             "0x7fbfffff | 0x3f800000", // NaN is not comparable
@@ -218,7 +218,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // 1 and 1: equal
     // cc | FCCR
-    @ParameterizedTest(name = "[cc={0}]  ->  FCCR={1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0 | 0b00000001", // smallest cc
             "1 | 0b00000010",
@@ -234,7 +234,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // 2 and 1: greater
     // cc | FCCR
-    @ParameterizedTest(name = "[cc={0}]  ->  FCCR={1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0 | 0b11111110", // smallest cc
             "1 | 0b11111101",
@@ -259,7 +259,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // FCC1 is set before, so it has to be cleared
     // value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x40000000 | 0x3f800000", // 2 and 1: greater
             "0x7fbfffff | 0x3f800000", // NaN is not comparable
@@ -274,7 +274,7 @@ class BasicFloatingPointCompareExecutionTest {
     }
 
     // value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3ff00000_00000000 | 0x3ff00000_00000000", // 1 and 1: equal
             "0x3ff00000_00000001 | 0x3ff00000_00000001", // next double above 1, on both sides
@@ -289,7 +289,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // FCC0 is set before, so it has to be cleared
     // value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3ff00000_00000000 | 0x40000000_00000000", // 1 and 2: smaller
             "0x40000000_00000000 | 0x3ff00000_00000000", // 2 and 1: greater
@@ -308,7 +308,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // 1 and 1: equal
     // cc | FCCR
-    @ParameterizedTest(name = "[cc={0}]  ->  FCCR={1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0 | 0b00000001", // smallest cc
             "1 | 0b00000010",
@@ -324,7 +324,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // 1 and 2: smaller
     // cc | FCCR
-    @ParameterizedTest(name = "[cc={0}]  ->  FCCR={1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0 | 0b11111110", // smallest cc
             "1 | 0b11111101",
@@ -349,7 +349,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // FCC1 is set before, so it has to be cleared
     // value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3ff00000_00000000 | 0x40000000_00000000", // 1 and 2: smaller, only in the high word
             "0x3ff00000_00000001 | 0x3ff00000_00000002", // smaller, only in the low word
@@ -385,7 +385,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // FCC0 is set before, so it has to be cleared
     // value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3ff00000_00000000 | 0x3ff00000_00000000", // 1 and 1: equal
             "0x40000000_00000000 | 0x3ff00000_00000000", // 2 and 1: greater
@@ -404,7 +404,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // 1 and 2: smaller
     // cc | FCCR
-    @ParameterizedTest(name = "[cc={0}]  ->  FCCR={1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0 | 0b00000001", // smallest cc
             "1 | 0b00000010",
@@ -420,7 +420,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // 1 and 1: equal
     // cc | FCCR
-    @ParameterizedTest(name = "[cc={0}]  ->  FCCR={1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0 | 0b11111110", // smallest cc
             "1 | 0b11111101",
@@ -435,7 +435,7 @@ class BasicFloatingPointCompareExecutionTest {
     }
 
     // value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3ff00000_00000000 | 0x40000000_00000000", // 1 and 2: smaller, only in the high word
             "0x3ff00000_00000001 | 0x3ff00000_00000002"  // smaller, only in the low word
@@ -449,7 +449,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // FCC1 is set before, so it has to be cleared
     // value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x40000000_00000000 | 0x3ff00000_00000000", // 2 and 1: greater, only in the high word
             "0x3ff00000_00000002 | 0x3ff00000_00000001", // greater, only in the low word
@@ -465,7 +465,7 @@ class BasicFloatingPointCompareExecutionTest {
     }
 
     // value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x3ff00000_00000000 | 0x40000000_00000000", // 1 and 2: smaller
             "0x3ff00000_00000000 | 0x3ff00000_00000000", // 1 and 1: equal
@@ -481,7 +481,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // FCC0 is set before, so it has to be cleared
     // value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x40000000_00000000 | 0x3ff00000_00000000", // 2 and 1: greater
             "0x3ff00000_00000002 | 0x3ff00000_00000001", // greater, only in the low word
@@ -498,7 +498,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // 1 and 1: equal
     // cc | FCCR
-    @ParameterizedTest(name = "[cc={0}]  ->  FCCR={1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0 | 0b00000001", // smallest cc
             "1 | 0b00000010",
@@ -514,7 +514,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // 2 and 1: greater
     // cc | FCCR
-    @ParameterizedTest(name = "[cc={0}]  ->  FCCR={1}")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0 | 0b11111110", // smallest cc
             "1 | 0b11111101",
@@ -539,7 +539,7 @@ class BasicFloatingPointCompareExecutionTest {
 
     // FCC1 is set before, so it has to be cleared
     // value1 | value2, the bits of the registers
-    @ParameterizedTest(name = "[value1={0}, value2={1}]")
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "0x40000000_00000000 | 0x3ff00000_00000000", // 2 and 1: greater, only in the high word
             "0x3ff00000_00000002 | 0x3ff00000_00000001", // greater, only in the low word
