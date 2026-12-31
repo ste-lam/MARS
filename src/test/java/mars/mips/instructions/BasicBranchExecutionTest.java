@@ -534,18 +534,19 @@ class BasicBranchExecutionTest {
         assertRegister(0x00400008, cpu, $ra);
     }
 
-    // largest and smallest offset in instructions, counted from the delay slot; 1 is the smallest forward, -1 the branch itself
-    // operator | target | value1 | value2 | offset
+    // largest and smallest offset in instructions, counted from the delay slot: target = 0x00400004 + 4 * offset
+    // 1 is the smallest forward, -1 the branch itself
+    // operator | value1 | value2 | target | offset
     @ParameterizedTest(name = "{0}, offset={4}")
     @CsvSource(delimiter = '|', value = {
-            "beq | 0x00420000 | 5 | 5 | 32767",
-            "beq | 0x003e0004 | 5 | 5 | -32768",
-            "beq | 0x00400008 | 5 | 5 | 1",
-            "beq | 0x00400000 | 5 | 5 | -1",
-            "bne | 0x00420000 | 5 | 4 | 32767",
-            "bne | 0x003e0004 | 5 | 4 | -32768"
+            "beq | 5 | 5 | 0x00420000 | 32767",
+            "beq | 5 | 5 | 0x003e0004 | -32768",
+            "beq | 5 | 5 | 0x00400008 | 1",
+            "beq | 5 | 5 | 0x00400000 | -1",
+            "bne | 5 | 4 | 0x00420000 | 32767",
+            "bne | 5 | 4 | 0x003e0004 | -32768"
     })
-    void branchOnTwoRegistersOffset(String operator, int target, int value1, int value2, int offset) throws Exception {
+    void branchOnTwoRegistersOffset(String operator, int value1, int value2, int target, int offset) throws Exception {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value1);
         cpu.setRegister($t2, value2);
@@ -554,24 +555,24 @@ class BasicBranchExecutionTest {
         assertBranchTarget(target, cpu);
     }
 
-    // largest and smallest offset in instructions, counted from the delay slot
-    // operator | target | value that takes the branch | offset
+    // largest and smallest offset in instructions, counted from the delay slot: target = 0x00400004 + 4 * offset
+    // operator | value that takes the branch | target | offset
     @ParameterizedTest(name = "{0}, offset={3}")
     @CsvSource(delimiter = '|', value = {
-            "bgez   | 0x00420000 | 0  | 32767",
-            "bgez   | 0x003e0004 | 0  | -32768",
-            "bgezal | 0x00420000 | 0  | 32767",
-            "bgezal | 0x003e0004 | 0  | -32768",
-            "bgtz   | 0x00420000 | 1  | 32767",
-            "bgtz   | 0x003e0004 | 1  | -32768",
-            "blez   | 0x00420000 | 0  | 32767",
-            "blez   | 0x003e0004 | 0  | -32768",
-            "bltz   | 0x00420000 | -1 | 32767",
-            "bltz   | 0x003e0004 | -1 | -32768",
-            "bltzal | 0x00420000 | -1 | 32767",
-            "bltzal | 0x003e0004 | -1 | -32768"
+            "bgez   | 0  | 0x00420000 | 32767",
+            "bgez   | 0  | 0x003e0004 | -32768",
+            "bgezal | 0  | 0x00420000 | 32767",
+            "bgezal | 0  | 0x003e0004 | -32768",
+            "bgtz   | 1  | 0x00420000 | 32767",
+            "bgtz   | 1  | 0x003e0004 | -32768",
+            "blez   | 0  | 0x00420000 | 32767",
+            "blez   | 0  | 0x003e0004 | -32768",
+            "bltz   | -1 | 0x00420000 | 32767",
+            "bltz   | -1 | 0x003e0004 | -32768",
+            "bltzal | -1 | 0x00420000 | 32767",
+            "bltzal | -1 | 0x003e0004 | -32768"
     })
-    void branchOnOneRegisterOffset(String operator, int target, int value, int offset) throws Exception {
+    void branchOnOneRegisterOffset(String operator, int value, int target, int offset) throws Exception {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
         simulate(operator, $t1.number, offset);
@@ -579,16 +580,16 @@ class BasicBranchExecutionTest {
         assertBranchTarget(target, cpu);
     }
 
-    // largest and smallest offset in instructions, counted from the delay slot
-    // operator | target | FCCR | offset
+    // largest and smallest offset in instructions, counted from the delay slot: target = 0x00400004 + 4 * offset
+    // operator | FCCR | target | offset
     @ParameterizedTest(name = "{0}, offset={3}")
     @CsvSource(delimiter = '|', value = {
-            "bc1f | 0x00420000 | 0b00000000 | 32767",
-            "bc1f | 0x003e0004 | 0b00000000 | -32768",
-            "bc1t | 0x00420000 | 0b00000001 | 32767",
-            "bc1t | 0x003e0004 | 0b00000001 | -32768"
+            "bc1f | 0b00000000 | 0x00420000 | 32767",
+            "bc1f | 0b00000000 | 0x003e0004 | -32768",
+            "bc1t | 0b00000001 | 0x00420000 | 32767",
+            "bc1t | 0b00000001 | 0x003e0004 | -32768"
     })
-    void floatingPointBranchOffset(String operator, int target, @Bits int fccr, int offset) throws Exception {
+    void floatingPointBranchOffset(String operator, @Bits int fccr, int target, int offset) throws Exception {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister(FCCR, fccr);
         simulate(operator, offset);
@@ -596,16 +597,17 @@ class BasicBranchExecutionTest {
         assertBranchTarget(target, cpu);
     }
 
-    // largest and smallest offset in instructions, counted from the delay slot; the condition code 0 is named
-    // operator | target | FCCR | offset
+    // largest and smallest offset in instructions, counted from the delay slot: target = 0x00400004 + 4 * offset
+    // the condition code 0 is named
+    // operator | FCCR | target | offset
     @ParameterizedTest(name = "{0} 0, offset={3}")
     @CsvSource(delimiter = '|', value = {
-            "bc1f | 0x00420000 | 0b00000000 | 32767",
-            "bc1f | 0x003e0004 | 0b00000000 | -32768",
-            "bc1t | 0x00420000 | 0b00000001 | 32767",
-            "bc1t | 0x003e0004 | 0b00000001 | -32768"
+            "bc1f | 0b00000000 | 0x00420000 | 32767",
+            "bc1f | 0b00000000 | 0x003e0004 | -32768",
+            "bc1t | 0b00000001 | 0x00420000 | 32767",
+            "bc1t | 0b00000001 | 0x003e0004 | -32768"
     })
-    void floatingPointBranchNamedConditionCodeOffset(String operator, int target, @Bits int fccr, int offset) throws Exception {
+    void floatingPointBranchNamedConditionCodeOffset(String operator, @Bits int fccr, int target, int offset) throws Exception {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister(FCCR, fccr);
         simulate(operator, 0, offset);
