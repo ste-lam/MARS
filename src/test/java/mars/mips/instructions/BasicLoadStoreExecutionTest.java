@@ -145,17 +145,6 @@ class BasicLoadStoreExecutionTest {
         assertRegister(0x10010001, cpu, BADVADDR);
     }
 
-    @Test
-    void lhFromAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("lh", $t1.number, -100, $t2.number));
-        assertRegister(CAUSE_LOAD_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
     @ParameterizedTest(name = "[offset={0}]")
     @ValueSource(ints = {
             -32768, // smallest offset
@@ -194,17 +183,6 @@ class BasicLoadStoreExecutionTest {
         assertRegister(0x00400004, cpu, EPC);
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(0x10010001, cpu, BADVADDR);
-    }
-
-    @Test
-    void lhuFromAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("lhu", $t1.number, -100, $t2.number));
-        assertRegister(CAUSE_LOAD_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     @ParameterizedTest(name = "[offset={0}]")
@@ -246,17 +224,6 @@ class BasicLoadStoreExecutionTest {
         assertRegister(address, cpu, BADVADDR);
     }
 
-    @Test
-    void lwFromAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("lw", $t1.number, -100, $t2.number));
-        assertRegister(CAUSE_LOAD_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
     @ParameterizedTest(name = "[offset={0}]")
     @ValueSource(ints = {
             -32768, // smallest offset
@@ -294,17 +261,6 @@ class BasicLoadStoreExecutionTest {
         assertRegister(0x00400004, cpu, EPC);
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(address, cpu, BADVADDR);
-    }
-
-    @Test
-    void llFromAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("ll", $t1.number, -100, $t2.number));
-        assertRegister(CAUSE_LOAD_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     @ParameterizedTest(name = "[offset={0}]")
@@ -436,17 +392,6 @@ class BasicLoadStoreExecutionTest {
         assertRegister(0x10010001, cpu, BADVADDR);
     }
 
-    @Test
-    void shToAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("sh", $t1.number, -100, $t2.number));
-        assertRegister(CAUSE_STORE_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
     @ParameterizedTest(name = "[offset={0}]")
     @ValueSource(ints = {
             -32768, // smallest offset
@@ -484,17 +429,6 @@ class BasicLoadStoreExecutionTest {
         assertRegister(0x00400004, cpu, EPC);
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(address, cpu, BADVADDR);
-    }
-
-    @Test
-    void swToAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("sw", $t1.number, -100, $t2.number));
-        assertRegister(CAUSE_STORE_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     @ParameterizedTest(name = "[offset={0}]")
@@ -544,17 +478,6 @@ class BasicLoadStoreExecutionTest {
         assertRegister(0x00400004, cpu, EPC);
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(address, cpu, BADVADDR);
-    }
-
-    @Test
-    void scToAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("sc", $t1.number, -100, $t2.number));
-        assertRegister(CAUSE_STORE_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     @ParameterizedTest(name = "[offset={0}]")
@@ -668,17 +591,6 @@ class BasicLoadStoreExecutionTest {
         assertRegister(address, cpu, BADVADDR);
     }
 
-    @Test
-    void lwc1FromAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("lwc1", $f1.number, -100, $t2.number));
-        assertRegister(CAUSE_LOAD_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
     // the bits are not changed: this value is a NaN, a conversion to float and back could replace it by 0x7fc00000
     @Test
     void lwc1() throws Exception {
@@ -715,17 +627,6 @@ class BasicLoadStoreExecutionTest {
         assertRegister(0x00400004, cpu, EPC);
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(address, cpu, BADVADDR);
-    }
-
-    @Test
-    void ldc1FromAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("ldc1", $f2.number, -100, $t2.number));
-        assertRegister(CAUSE_LOAD_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     // the register with the even number gets the low word (little endian)
@@ -769,17 +670,6 @@ class BasicLoadStoreExecutionTest {
         assertRegister(address, cpu, BADVADDR);
     }
 
-    @Test
-    void swc1ToAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("swc1", $f1.number, -100, $t2.number));
-        assertRegister(CAUSE_STORE_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
     // the bits are not changed: this value is a NaN, a conversion to float and back could replace it by 0x7fc00000
     @Test
     void swc1() throws Exception {
@@ -818,17 +708,6 @@ class BasicLoadStoreExecutionTest {
         assertRegister(address, cpu, BADVADDR);
     }
 
-    @Test
-    void sdc1ToAMisalignedAddressInADelaySlot() throws Exception {
-        cpu.setRegister($t2, 0x10010001 + 100);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("sdc1", $f2.number, -100, $t2.number));
-        assertRegister(CAUSE_STORE_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
     // the low word is in the register with the even number (little endian)
     @Test
     void sdc1() throws Exception {
@@ -852,5 +731,31 @@ class BasicLoadStoreExecutionTest {
         simulate("sdc1", $f2.number, offset, $t2.number);
         assertMemory(0x11223344, 0x10010008);
         assertMemory(0x55667788, 0x1001000c);
+    }
+
+    // register 2 is $v0 or $f2, it is not used because of the exception
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"lh", "lhu", "lw", "ll", "lwc1", "ldc1"})
+    void loadFromAMisalignedAddressInADelaySlot(String operator) throws Exception {
+        cpu.setRegister($t2, 0x10010001 + 100);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
+        assertThrows(ProcessingException.class, () -> simulate(operator, 2, -100, $t2.number));
+        assertRegister(CAUSE_LOAD_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
+    // register 2 is $v0 or $f2, it is not used because of the exception
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"sh", "sw", "sc", "swc1", "sdc1"})
+    void storeToAMisalignedAddressInADelaySlot(String operator) throws Exception {
+        cpu.setRegister($t2, 0x10010001 + 100);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
+        assertThrows(ProcessingException.class, () -> simulate(operator, 2, -100, $t2.number));
+        assertRegister(CAUSE_STORE_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 }

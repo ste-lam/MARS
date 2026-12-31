@@ -57,18 +57,6 @@ class BasicTrapExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @Test
-    void teqTrapsInADelaySlot() throws Exception {
-        cpu.setRegister($t1, 5);
-        cpu.setRegister($t2, 5);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("teq", $t1.number, $t2.number));
-        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
     @ParameterizedTest(name = "[value1={0}, value2={1}]")
     @CsvSource(delimiter = '|', value = {
             "5 | 6", // smaller
@@ -97,18 +85,6 @@ class BasicTrapExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @Test
-    void tneTrapsInADelaySlot() throws Exception {
-        cpu.setRegister($t1, 5);
-        cpu.setRegister($t2, 6);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("tne", $t1.number, $t2.number));
-        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
     // equal
     @Test
     void tneDoesNotTrap() throws Exception {
@@ -132,18 +108,6 @@ class BasicTrapExecutionTest {
         assertThrows(ProcessingException.class, () -> simulate("tge", $t1.number, $t2.number));
         assertRegister(CAUSE_TRAP, cpu, CAUSE);
         assertRegister(0x00400004, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
-    @Test
-    void tgeTrapsInADelaySlot() throws Exception {
-        cpu.setRegister($t1, 5);
-        cpu.setRegister($t2, 5);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("tge", $t1.number, $t2.number));
-        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
@@ -177,18 +141,6 @@ class BasicTrapExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @Test
-    void tgeuTrapsInADelaySlot() throws Exception {
-        cpu.setRegister($t1, 5);
-        cpu.setRegister($t2, 5);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("tgeu", $t1.number, $t2.number));
-        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
     @ParameterizedTest(name = "[value1={0}, value2={1}]")
     @CsvSource(delimiter = '|', value = {
             "5  | 6",  // smaller
@@ -216,18 +168,6 @@ class BasicTrapExecutionTest {
         assertThrows(ProcessingException.class, () -> simulate("tlt", $t1.number, $t2.number));
         assertRegister(CAUSE_TRAP, cpu, CAUSE);
         assertRegister(0x00400004, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
-    @Test
-    void tltTrapsInADelaySlot() throws Exception {
-        cpu.setRegister($t1, 5);
-        cpu.setRegister($t2, 6);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("tlt", $t1.number, $t2.number));
-        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
@@ -261,18 +201,6 @@ class BasicTrapExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @Test
-    void tltuTrapsInADelaySlot() throws Exception {
-        cpu.setRegister($t1, 5);
-        cpu.setRegister($t2, 6);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("tltu", $t1.number, $t2.number));
-        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
     @ParameterizedTest(name = "[value1={0}, value2={1}]")
     @CsvSource(delimiter = '|', value = {
             "0  | 0", // equal
@@ -303,17 +231,6 @@ class BasicTrapExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @Test
-    void teqiTrapsInADelaySlot() throws Exception {
-        cpu.setRegister($t1, 5);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("teqi", $t1.number, 5));
-        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
             "5 | 6", // smaller
@@ -337,17 +254,6 @@ class BasicTrapExecutionTest {
         assertThrows(ProcessingException.class, () -> simulate("tnei", $t1.number, immediate));
         assertRegister(CAUSE_TRAP, cpu, CAUSE);
         assertRegister(0x00400004, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
-    @Test
-    void tneiTrapsInADelaySlot() throws Exception {
-        cpu.setRegister($t1, 5);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("tnei", $t1.number, 6));
-        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
@@ -382,17 +288,6 @@ class BasicTrapExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @Test
-    void tgeiTrapsInADelaySlot() throws Exception {
-        cpu.setRegister($t1, 5);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("tgei", $t1.number, 5));
-        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
             "5      | 6",     // smaller
@@ -422,17 +317,6 @@ class BasicTrapExecutionTest {
         assertThrows(ProcessingException.class, () -> simulate("tgeiu", $t1.number, immediate));
         assertRegister(CAUSE_TRAP, cpu, CAUSE);
         assertRegister(0x00400004, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
-    @Test
-    void tgeiuTrapsInADelaySlot() throws Exception {
-        cpu.setRegister($t1, 5);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("tgeiu", $t1.number, 5));
-        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
@@ -469,17 +353,6 @@ class BasicTrapExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @Test
-    void tltiTrapsInADelaySlot() throws Exception {
-        cpu.setRegister($t1, 5);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("tlti", $t1.number, 6));
-        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
             "0      | 0",     // equal
@@ -513,17 +386,6 @@ class BasicTrapExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
-    @Test
-    void tltiuTrapsInADelaySlot() throws Exception {
-        cpu.setRegister($t1, 5);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("tltiu", $t1.number, 6));
-        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
             "0      | 0",     // equal
@@ -535,5 +397,46 @@ class BasicTrapExecutionTest {
     void tltiuDoesNotTrap(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
         assertDoesNotThrow(() -> simulate("tltiu", $t1.number, immediate));
+    }
+
+    // operator | value1 | value2
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "teq  | 5 | 5",
+            "tne  | 5 | 6",
+            "tge  | 5 | 5",
+            "tgeu | 5 | 5",
+            "tlt  | 5 | 6",
+            "tltu | 5 | 6"
+    })
+    void trapInADelaySlot(String operator, int value1, int value2) throws Exception {
+        cpu.setRegister($t1, value1);
+        cpu.setRegister($t2, value2);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
+        assertThrows(ProcessingException.class, () -> simulate(operator, $t1.number, $t2.number));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
+    // operator | value | immediate
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "teqi  | 5 | 5",
+            "tnei  | 5 | 6",
+            "tgei  | 5 | 5",
+            "tgeiu | 5 | 5",
+            "tlti  | 5 | 6",
+            "tltiu | 5 | 6"
+    })
+    void trapImmediateInADelaySlot(String operator, int value, int immediate) throws Exception {
+        cpu.setRegister($t1, value);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
+        assertThrows(ProcessingException.class, () -> simulate(operator, $t1.number, immediate));
+        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 }

@@ -88,18 +88,6 @@ class BasicArithmeticExecutionTest {
         assertRegister(0xDEAD_BEEF, cpu, $t1);
     }
 
-    @Test
-    void addOverflowInADelaySlot() throws Exception {
-        cpu.setRegister($t2, 2147483647);
-        cpu.setRegister($t3, 1);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("add", $t1.number, $t2.number, $t3.number));
-        assertRegister(CAUSE_OVERFLOW_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
     // result | value1 | value2
     @ParameterizedTest(name = "[result={0}  <-  value1={1}, value2={2}]")
     @CsvSource(delimiter = '|', value = {
@@ -160,18 +148,6 @@ class BasicArithmeticExecutionTest {
         assertRegister(0x00400004, cpu, EPC);
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
         assertRegister(0xDEAD_BEEF, cpu, $t1);
-    }
-
-    @Test
-    void subOverflowInADelaySlot() throws Exception {
-        cpu.setRegister($t2, -2147483648);
-        cpu.setRegister($t3, 1);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("sub", $t1.number, $t2.number, $t3.number));
-        assertRegister(CAUSE_OVERFLOW_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
     // result | value1 | value2
@@ -547,5 +523,22 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister(LO, 22);
         simulate("mflo", $t1.number);
         assertRegister(22, cpu, $t1);
+    }
+
+    // operator | value1 | value2
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "add | 2147483647  | 1",
+            "sub | -2147483648 | 1"
+    })
+    void overflowInADelaySlot(String operator, int value1, int value2) throws Exception {
+        cpu.setRegister($t2, value1);
+        cpu.setRegister($t3, value2);
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
+        assertThrows(ProcessingException.class, () -> simulate(operator, $t1.number, $t2.number, $t3.number));
+        assertRegister(CAUSE_OVERFLOW_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 }
