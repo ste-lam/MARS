@@ -33,6 +33,7 @@ class BasicExceptionExecutionTest {
     // Cause register: ExcCode (bits 6..2) and two bits that are always 0; all higher bits are 0 here
     private static final int CAUSE_BREAKPOINT = 0b01001_00; // Bp, 9
     private static final int CAUSE_TRAP = 0b01101_00; // Tr, 13
+    private static final int CAUSE_LOAD_ADDRESS = 0b00100_00; // AdEL, 4
     // the same with BD (bit 31), for an instruction in a delay slot
     private static final int CAUSE_BREAKPOINT_IN_A_DELAY_SLOT = 0b1_000000000000000000000000_01001_00; // Bp, 9
 
@@ -114,16 +115,26 @@ class BasicExceptionExecutionTest {
         assertRegister(after, cpu, STATUS);
     }
 
-    // what every exception sets, shown with teq: it traps if both values are equal
+    // Every bit of the old ExcCode is set before. A bit that is not replaced shows only where the new ExcCode is 0:
+    // Bp (01001) is 0 in the bits 1, 2 and 4, AdEL (00100) in the bits 0, 1, 3 and 4.
 
     @Test
-    void exceptionReplacesTheOldCause() {
-        cpu.setRegister($t1, 5);
-        cpu.setRegister($t2, 5);
-        cpu.setRegister(CAUSE, 0b10010_00); // ExcCode 18: no bit in common with Tr
-        assertThrows(ProcessingException.class, () -> simulate("teq", $t1.number, $t2.number));
-        assertRegister(CAUSE_TRAP, cpu, CAUSE);
+    void breakReplacesTheOldCause() {
+        cpu.setRegister(CAUSE, 0b11111_00);
+        assertThrows(ProcessingException.class, () -> simulate("break"));
+        assertRegister(CAUSE_BREAKPOINT, cpu, CAUSE);
     }
+
+    // lw from an address that is not aligned
+    @Test
+    void addressErrorReplacesTheOldCause() {
+        cpu.setRegister($t2, 0x10010002);
+        cpu.setRegister(CAUSE, 0b11111_00);
+        assertThrows(ProcessingException.class, () -> simulate("lw", $t1.number, 0, $t2.number));
+        assertRegister(CAUSE_LOAD_ADDRESS, cpu, CAUSE);
+    }
+
+    // what every exception sets, shown with teq: it traps if both values are equal
 
     // BD is still set by an earlier exception
     @Test
