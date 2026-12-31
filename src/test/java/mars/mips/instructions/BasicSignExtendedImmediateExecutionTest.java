@@ -23,6 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * The address of loads and stores is in {@link BasicLoadStoreExecutionTest}.
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction: destination first, then the sources.
+ * An immediate in hexadecimal is the field of the instruction, before the extension: 0x7fff is 32767, 0x8000 is -32768
+ * and 0xffff is -1. The others are extended already, as the assembler passes them to the simulation code.
  * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
  * that the instruction did not write its result, or that the test forgot an operand.
  * PC already points to the next instruction during the execution, EPC is the address of the instruction itself.
@@ -52,8 +54,8 @@ class BasicSignExtendedImmediateExecutionTest {
     @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
     @CsvSource(delimiter = '|', value = {
             "-50         | 50          | -100",   // an ordinary case
-            "32767       | 0           | 32767",  // largest immediate
-            "-32768      | 0           | -32768", // smallest immediate
+            "32767       | 0           | 0x7fff", // largest immediate
+            "-32768      | 0           | 0x8000", // smallest immediate
             "2147483647  | 2147483646  | 1",      // largest result
             "-2147483648 | -2147483647 | -1",     // smallest result
             "-1          | 0           | -1",     // different signs never overflow: positive + negative, negative sum
@@ -100,8 +102,8 @@ class BasicSignExtendedImmediateExecutionTest {
     @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
     @CsvSource(delimiter = '|', value = {
             "-50         | 50          | -100",   // an ordinary case
-            "32767       | 0           | 32767",  // largest immediate
-            "-32768      | 0           | -32768", // smallest immediate
+            "32767       | 0           | 0x7fff", // largest immediate
+            "-32768      | 0           | 0x8000", // smallest immediate
             "-2147483648 | 2147483647  | 1",      // no overflow where addi has one
             "2147483647  | -2147483648 | -1"      // the same at the other end
     })
@@ -120,10 +122,10 @@ class BasicSignExtendedImmediateExecutionTest {
             "1 | -1     | 0",      // signs differ: -1 is smaller if signed, greater if unsigned
             "0 | 0      | -1",     // the same the other way round
             "1 | -2     | -1",     // both negative
-            "1 | 32766  | 32767",  // largest immediate: smaller
-            "0 | 32767  | 32767",  // largest immediate: equal
-            "1 | -32769 | -32768", // smallest immediate: smaller
-            "0 | -32768 | -32768"  // smallest immediate: equal
+            "1 | 32766  | 0x7fff", // largest immediate: smaller
+            "0 | 32767  | 0x7fff", // largest immediate: equal
+            "1 | -32769 | 0x8000", // smallest immediate: smaller
+            "0 | -32768 | 0x8000"  // smallest immediate: equal
     })
     void slti(int result, int value, int immediate) throws Exception {
         cpu.setRegister($t2, value);
@@ -140,11 +142,11 @@ class BasicSignExtendedImmediateExecutionTest {
             "0 | -1     | 0",      // signs differ: -1 is smaller if signed, greater if unsigned
             "1 | 0      | -1",     // the same the other way round
             "1 | -2     | -1",     // both negative
-            "1 | 65536  | -1",     // extended with its sign, -1 is the largest value; with zeros it would be 65535
-            "1 | 32766  | 32767",  // largest immediate: smaller
-            "0 | 32767  | 32767",  // largest immediate: equal
-            "1 | -32769 | -32768", // smallest immediate: smaller
-            "0 | -32768 | -32768"  // smallest immediate: equal
+            "1 | 65536  | 0xffff", // extended with its sign, -1 is the largest value; with zeros it would be 65535
+            "1 | 32766  | 0x7fff", // largest immediate: smaller
+            "0 | 32767  | 0x7fff", // largest immediate: equal
+            "1 | -32769 | 0x8000", // smallest immediate: smaller
+            "0 | -32768 | 0x8000"  // smallest immediate: equal
     })
     void sltiu(int result, int value, int immediate) throws Exception {
         cpu.setRegister($t2, value);
@@ -156,10 +158,10 @@ class BasicSignExtendedImmediateExecutionTest {
     // value | immediate
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "5      | 5",     // equal
-            "-1     | -1",    // extended with its sign, -1 is equal to -1
-            "32767  | 32767", // largest immediate: equal
-            "-32768 | -32768" // smallest immediate: equal
+            "5      | 5",      // equal
+            "-1     | 0xffff", // extended with its sign, -1 is equal to -1
+            "32767  | 0x7fff", // largest immediate: equal
+            "-32768 | 0x8000"  // smallest immediate: equal
     })
     void teqiTraps(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -198,10 +200,10 @@ class BasicSignExtendedImmediateExecutionTest {
 
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "5      | 5",     // equal
-            "-1     | -1",    // extended with its sign, -1 is equal to -1
-            "32767  | 32767", // largest immediate: equal
-            "-32768 | -32768" // smallest immediate: equal
+            "5      | 5",      // equal
+            "-1     | 0xffff", // extended with its sign, -1 is equal to -1
+            "32767  | 0x7fff", // largest immediate: equal
+            "-32768 | 0x8000"  // smallest immediate: equal
     })
     void tneiDoesNotTrap(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -212,11 +214,11 @@ class BasicSignExtendedImmediateExecutionTest {
     // value | immediate
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "0      | 0",     // equal
-            "6      | 5",     // greater
-            "0      | -1",    // the same the other way round
-            "32767  | 32767", // largest immediate: equal
-            "-32768 | -32768" // smallest immediate: equal
+            "0      | 0",      // equal
+            "6      | 5",      // greater
+            "0      | -1",     // the same the other way round
+            "32767  | 0x7fff", // largest immediate: equal
+            "-32768 | 0x8000"  // smallest immediate: equal
     })
     void tgeiTraps(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -229,11 +231,11 @@ class BasicSignExtendedImmediateExecutionTest {
 
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "5      | 6",     // smaller
-            "-1     | 0",     // signs differ: -1 is smaller if signed, greater if unsigned
-            "-2     | -1",    // both negative
-            "32766  | 32767", // largest immediate: smaller
-            "-32769 | -32768" // smallest immediate: smaller
+            "5      | 6",      // smaller
+            "-1     | 0",      // signs differ: -1 is smaller if signed, greater if unsigned
+            "-2     | -1",     // both negative
+            "32766  | 0x7fff", // largest immediate: smaller
+            "-32769 | 0x8000"  // smallest immediate: smaller
     })
     void tgeiDoesNotTrap(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -244,11 +246,11 @@ class BasicSignExtendedImmediateExecutionTest {
     // value | immediate
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "0      | 0",     // equal
-            "6      | 5",     // greater
-            "-1     | 0",     // signs differ: -1 is smaller if signed, greater if unsigned
-            "32767  | 32767", // largest immediate: equal
-            "-32768 | -32768" // smallest immediate: equal
+            "0      | 0",      // equal
+            "6      | 5",      // greater
+            "-1     | 0",      // signs differ: -1 is smaller if signed, greater if unsigned
+            "32767  | 0x7fff", // largest immediate: equal
+            "-32768 | 0x8000"  // smallest immediate: equal
     })
     void tgeiuTraps(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -261,12 +263,12 @@ class BasicSignExtendedImmediateExecutionTest {
 
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "5      | 6",     // smaller
-            "0      | -1",    // the same the other way round
-            "-2     | -1",    // both negative
-            "65536  | -1",    // extended with its sign, -1 is the largest value; with zeros it would be 65535
-            "32766  | 32767", // largest immediate: smaller
-            "-32769 | -32768" // smallest immediate: smaller
+            "5      | 6",      // smaller
+            "0      | -1",     // the same the other way round
+            "-2     | -1",     // both negative
+            "65536  | 0xffff", // extended with its sign, -1 is the largest value; with zeros it would be 65535
+            "32766  | 0x7fff", // largest immediate: smaller
+            "-32769 | 0x8000"  // smallest immediate: smaller
     })
     void tgeiuDoesNotTrap(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -277,11 +279,11 @@ class BasicSignExtendedImmediateExecutionTest {
     // value | immediate
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "5      | 6",     // smaller
-            "-1     | 0",     // signs differ: -1 is smaller if signed, greater if unsigned
-            "-2     | -1",    // both negative
-            "32766  | 32767", // largest immediate: smaller
-            "-32769 | -32768" // smallest immediate: smaller
+            "5      | 6",      // smaller
+            "-1     | 0",      // signs differ: -1 is smaller if signed, greater if unsigned
+            "-2     | -1",     // both negative
+            "32766  | 0x7fff", // largest immediate: smaller
+            "-32769 | 0x8000"  // smallest immediate: smaller
     })
     void tltiTraps(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -294,11 +296,11 @@ class BasicSignExtendedImmediateExecutionTest {
 
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "0      | 0",     // equal
-            "6      | 5",     // greater
-            "0      | -1",    // the same the other way round
-            "32767  | 32767", // largest immediate: equal
-            "-32768 | -32768" // smallest immediate: equal
+            "0      | 0",      // equal
+            "6      | 5",      // greater
+            "0      | -1",     // the same the other way round
+            "32767  | 0x7fff", // largest immediate: equal
+            "-32768 | 0x8000"  // smallest immediate: equal
     })
     void tltiDoesNotTrap(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -309,12 +311,12 @@ class BasicSignExtendedImmediateExecutionTest {
     // value | immediate
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "5      | 6",     // smaller
-            "0      | -1",    // the same the other way round
-            "-2     | -1",    // both negative
-            "65536  | -1",    // extended with its sign, -1 is the largest value; with zeros it would be 65535
-            "32766  | 32767", // largest immediate: smaller
-            "-32769 | -32768" // smallest immediate: smaller
+            "5      | 6",      // smaller
+            "0      | -1",     // the same the other way round
+            "-2     | -1",     // both negative
+            "65536  | 0xffff", // extended with its sign, -1 is the largest value; with zeros it would be 65535
+            "32766  | 0x7fff", // largest immediate: smaller
+            "-32769 | 0x8000"  // smallest immediate: smaller
     })
     void tltiuTraps(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
@@ -327,11 +329,11 @@ class BasicSignExtendedImmediateExecutionTest {
 
     @ParameterizedTest(name = "[value={0}, immediate={1}]")
     @CsvSource(delimiter = '|', value = {
-            "0      | 0",     // equal
-            "6      | 5",     // greater
-            "-1     | 0",     // signs differ: -1 is smaller if signed, greater if unsigned
-            "32767  | 32767", // largest immediate: equal
-            "-32768 | -32768" // smallest immediate: equal
+            "0      | 0",      // equal
+            "6      | 5",      // greater
+            "-1     | 0",      // signs differ: -1 is smaller if signed, greater if unsigned
+            "32767  | 0x7fff", // largest immediate: equal
+            "-32768 | 0x8000"  // smallest immediate: equal
     })
     void tltiuDoesNotTrap(int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
