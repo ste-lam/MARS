@@ -124,6 +124,18 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x00400008, cpu);
     }
 
+    // the program continues with the next instruction, it is not in a delay slot
+    @Test
+    void bneNotTakenWithoutDelayedBranching() throws Exception {
+        Globals.getSettings().setBooleanSettingNonPersistent(DELAYED_BRANCHING_ENABLED, false);
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, 5);
+        cpu.setRegister($t2, 5);
+        simulate("bne", $t1.number, $t2.number, 2);
+        assertRegister(0x00400004, cpu, PC);
+        assertNoBranch(cpu);
+    }
+
     @ParameterizedTest(name = "[value={0}]")
     @ValueSource(ints = {
             0, // equal
