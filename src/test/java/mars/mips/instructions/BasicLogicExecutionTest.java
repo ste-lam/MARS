@@ -14,7 +14,8 @@ import static mars.util.InstructionSimulator.simulate;
 import static mars.util.StateAssertions.assertRegister;
 
 /**
- * Bitwise logic, shifts and counting of leading bits.
+ * R format: bitwise logic, shifts and counting of leading bits.
+ * With an immediate: {@link BasicZeroExtendedImmediateExecutionTest}.
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction: destination first, then the sources.
  * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
@@ -65,59 +66,6 @@ class BasicLogicExecutionTest {
         cpu.setRegister($t3, 0x33333333);
         simulate("nor", $t1.number, $t2.number, $t3.number);
         assertRegister(0xc0c0c0c0, cpu, $t1);
-    }
-
-    // result | value | immediate
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
-    @CsvSource(delimiter = '|', value = {
-            "0x00000303 | 0x0f0f0f0f | 0x3333", // each combination of two bits, the upper half becomes 0
-            "0x0000ffff | 0xffffffff | 0xffff", // extended with zeros: the upper half becomes 0
-            "0x00000000 | 0xffffffff | 0x0000"  // smallest immediate
-    })
-    void andi(@Bits int result, @Bits int value, int immediate) throws Exception {
-        cpu.setRegister($t2, value);
-        simulate("andi", $t1.number, $t2.number, immediate);
-        assertRegister(result, cpu, $t1);
-    }
-
-    // result | value | immediate
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
-    @CsvSource(delimiter = '|', value = {
-            "0x0f0f3f3f | 0x0f0f0f0f | 0x3333", // each combination of two bits, the upper half stays
-            "0x0000ffff | 0x00000000 | 0xffff", // extended with zeros: the upper half stays 0
-            "0x0f0f0f0f | 0x0f0f0f0f | 0x0000"  // smallest immediate
-    })
-    void ori(int result, int value, int immediate) throws Exception {
-        cpu.setRegister($t2, value);
-        simulate("ori", $t1.number, $t2.number, immediate);
-        assertRegister(result, cpu, $t1);
-    }
-
-    // result | value | immediate
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
-    @CsvSource(delimiter = '|', value = {
-            "0x0f0f3c3c | 0x0f0f0f0f | 0x3333", // each combination of two bits, the upper half stays
-            "0x0000ffff | 0x00000000 | 0xffff", // extended with zeros: the upper half stays 0
-            "0x0f0f0f0f | 0x0f0f0f0f | 0x0000"  // smallest immediate
-    })
-    void xori(int result, int value, int immediate) throws Exception {
-        cpu.setRegister($t2, value);
-        simulate("xori", $t1.number, $t2.number, immediate);
-        assertRegister(result, cpu, $t1);
-    }
-
-    // result | immediate
-    @ParameterizedTest(name = "[result={0}  <-  immediate={1}]")
-    @CsvSource(delimiter = '|', value = {
-            "0x7fff0000 | 0x7fff", // largest positive result
-            "0x80000000 | 0x8000", // the immediate has the sign bit
-            "0xffff0000 | 0xffff", // largest immediate
-            "0x00010000 | 1",      // the lowest bit goes to bit 16
-            "0x00000000 | 0"       // smallest immediate
-    })
-    void lui(@Bits int result, int immediate) throws Exception {
-        simulate("lui", $t1.number, immediate);
-        assertRegister(result, cpu, $t1);
     }
 
     // 0x80000001 has a bit at each end, so a lost and a kept bit can be seen at both sides

@@ -19,7 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * Conditional traps: each instruction with values that trap and values that do not.
+ * R format: conditional traps, each instruction with values that trap and values that do not.
+ * With an immediate: {@link BasicSignExtendedImmediateExecutionTest}.
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction.
  * The general purpose and floating point registers, hi and lo are 0xDEAD_BEEF before: this value in a failure means
@@ -213,192 +214,6 @@ class BasicTrapExecutionTest {
         assertDoesNotThrow(() -> simulate("tltu", $t1.number, $t2.number));
     }
 
-    // value compared with the immediate
-    // value | immediate
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
-    @CsvSource(delimiter = '|', value = {
-            "5      | 5",     // equal
-            "-1     | -1",    // extended with its sign, -1 is equal to -1
-            "32767  | 32767", // largest immediate: equal
-            "-32768 | -32768" // smallest immediate: equal
-    })
-    void teqiTraps(int value, int immediate) throws Exception {
-        cpu.setRegister($t1, value);
-        cpu.setRegister(PC, 0x00400008);
-        assertThrows(ProcessingException.class, () -> simulate("teqi", $t1.number, immediate));
-        assertRegister(CAUSE_TRAP, cpu, CAUSE);
-        assertRegister(0x00400004, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
-    @CsvSource(delimiter = '|', value = {
-            "5 | 6", // smaller
-            "6 | 5"  // greater
-    })
-    void teqiDoesNotTrap(int value, int immediate) throws Exception {
-        cpu.setRegister($t1, value);
-        assertDoesNotThrow(() -> simulate("teqi", $t1.number, immediate));
-    }
-
-    // value compared with the immediate
-    // value | immediate
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
-    @CsvSource(delimiter = '|', value = {
-            "5 | 6", // smaller
-            "6 | 5"  // greater
-    })
-    void tneiTraps(int value, int immediate) throws Exception {
-        cpu.setRegister($t1, value);
-        cpu.setRegister(PC, 0x00400008);
-        assertThrows(ProcessingException.class, () -> simulate("tnei", $t1.number, immediate));
-        assertRegister(CAUSE_TRAP, cpu, CAUSE);
-        assertRegister(0x00400004, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
-    @CsvSource(delimiter = '|', value = {
-            "5      | 5",     // equal
-            "-1     | -1",    // extended with its sign, -1 is equal to -1
-            "32767  | 32767", // largest immediate: equal
-            "-32768 | -32768" // smallest immediate: equal
-    })
-    void tneiDoesNotTrap(int value, int immediate) throws Exception {
-        cpu.setRegister($t1, value);
-        assertDoesNotThrow(() -> simulate("tnei", $t1.number, immediate));
-    }
-
-    // value compared with the immediate
-    // value | immediate
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
-    @CsvSource(delimiter = '|', value = {
-            "0      | 0",     // equal
-            "6      | 5",     // greater
-            "0      | -1",    // the same the other way round
-            "32767  | 32767", // largest immediate: equal
-            "-32768 | -32768" // smallest immediate: equal
-    })
-    void tgeiTraps(int value, int immediate) throws Exception {
-        cpu.setRegister($t1, value);
-        cpu.setRegister(PC, 0x00400008);
-        assertThrows(ProcessingException.class, () -> simulate("tgei", $t1.number, immediate));
-        assertRegister(CAUSE_TRAP, cpu, CAUSE);
-        assertRegister(0x00400004, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
-    @CsvSource(delimiter = '|', value = {
-            "5      | 6",     // smaller
-            "-1     | 0",     // signs differ: -1 is smaller if signed, greater if unsigned
-            "-2     | -1",    // both negative
-            "32766  | 32767", // largest immediate: smaller
-            "-32769 | -32768" // smallest immediate: smaller
-    })
-    void tgeiDoesNotTrap(int value, int immediate) throws Exception {
-        cpu.setRegister($t1, value);
-        assertDoesNotThrow(() -> simulate("tgei", $t1.number, immediate));
-    }
-
-    // value compared with the immediate
-    // value | immediate
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
-    @CsvSource(delimiter = '|', value = {
-            "0      | 0",     // equal
-            "6      | 5",     // greater
-            "-1     | 0",     // signs differ: -1 is smaller if signed, greater if unsigned
-            "32767  | 32767", // largest immediate: equal
-            "-32768 | -32768" // smallest immediate: equal
-    })
-    void tgeiuTraps(int value, int immediate) throws Exception {
-        cpu.setRegister($t1, value);
-        cpu.setRegister(PC, 0x00400008);
-        assertThrows(ProcessingException.class, () -> simulate("tgeiu", $t1.number, immediate));
-        assertRegister(CAUSE_TRAP, cpu, CAUSE);
-        assertRegister(0x00400004, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
-    @CsvSource(delimiter = '|', value = {
-            "5      | 6",     // smaller
-            "0      | -1",    // the same the other way round
-            "-2     | -1",    // both negative
-            "65536  | -1",    // extended with its sign, -1 is the largest value; with zeros it would be 65535
-            "32766  | 32767", // largest immediate: smaller
-            "-32769 | -32768" // smallest immediate: smaller
-    })
-    void tgeiuDoesNotTrap(int value, int immediate) throws Exception {
-        cpu.setRegister($t1, value);
-        assertDoesNotThrow(() -> simulate("tgeiu", $t1.number, immediate));
-    }
-
-    // value compared with the immediate
-    // value | immediate
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
-    @CsvSource(delimiter = '|', value = {
-            "5      | 6",     // smaller
-            "-1     | 0",     // signs differ: -1 is smaller if signed, greater if unsigned
-            "-2     | -1",    // both negative
-            "32766  | 32767", // largest immediate: smaller
-            "-32769 | -32768" // smallest immediate: smaller
-    })
-    void tltiTraps(int value, int immediate) throws Exception {
-        cpu.setRegister($t1, value);
-        cpu.setRegister(PC, 0x00400008);
-        assertThrows(ProcessingException.class, () -> simulate("tlti", $t1.number, immediate));
-        assertRegister(CAUSE_TRAP, cpu, CAUSE);
-        assertRegister(0x00400004, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
-    @CsvSource(delimiter = '|', value = {
-            "0      | 0",     // equal
-            "6      | 5",     // greater
-            "0      | -1",    // the same the other way round
-            "32767  | 32767", // largest immediate: equal
-            "-32768 | -32768" // smallest immediate: equal
-    })
-    void tltiDoesNotTrap(int value, int immediate) throws Exception {
-        cpu.setRegister($t1, value);
-        assertDoesNotThrow(() -> simulate("tlti", $t1.number, immediate));
-    }
-
-    // value compared with the immediate
-    // value | immediate
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
-    @CsvSource(delimiter = '|', value = {
-            "5      | 6",     // smaller
-            "0      | -1",    // the same the other way round
-            "-2     | -1",    // both negative
-            "65536  | -1",    // extended with its sign, -1 is the largest value; with zeros it would be 65535
-            "32766  | 32767", // largest immediate: smaller
-            "-32769 | -32768" // smallest immediate: smaller
-    })
-    void tltiuTraps(int value, int immediate) throws Exception {
-        cpu.setRegister($t1, value);
-        cpu.setRegister(PC, 0x00400008);
-        assertThrows(ProcessingException.class, () -> simulate("tltiu", $t1.number, immediate));
-        assertRegister(CAUSE_TRAP, cpu, CAUSE);
-        assertRegister(0x00400004, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
-    @CsvSource(delimiter = '|', value = {
-            "0      | 0",     // equal
-            "6      | 5",     // greater
-            "-1     | 0",     // signs differ: -1 is smaller if signed, greater if unsigned
-            "32767  | 32767", // largest immediate: equal
-            "-32768 | -32768" // smallest immediate: equal
-    })
-    void tltiuDoesNotTrap(int value, int immediate) throws Exception {
-        cpu.setRegister($t1, value);
-        assertDoesNotThrow(() -> simulate("tltiu", $t1.number, immediate));
-    }
-
     // operator | value1 | value2
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', value = {
@@ -415,26 +230,6 @@ class BasicTrapExecutionTest {
         cpu.setRegister(PC, 0x00400008);
         cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate(operator, $t1.number, $t2.number));
-        assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
-    // operator | value | immediate
-    @ParameterizedTest(name = "{0}")
-    @CsvSource(delimiter = '|', value = {
-            "teqi  | 5 | 5",
-            "tnei  | 5 | 6",
-            "tgei  | 5 | 5",
-            "tgeiu | 5 | 5",
-            "tlti  | 5 | 6",
-            "tltiu | 5 | 6"
-    })
-    void trapImmediateInADelaySlot(String operator, int value, int immediate) throws Exception {
-        cpu.setRegister($t1, value);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate(operator, $t1.number, immediate));
         assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);

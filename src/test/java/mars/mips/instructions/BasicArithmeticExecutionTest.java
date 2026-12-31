@@ -23,7 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * Integer arithmetic, comparisons (slt) and the registers hi and lo.
+ * R format: integer arithmetic, comparisons (slt) and the registers hi and lo.
+ * With an immediate: {@link BasicSignExtendedImmediateExecutionTest}.
  * The result of the simulation code in the InstructionSet, without assembler and simulator.
  * The columns of the tables follow the operands of the instruction: destination first, then the sources.
  * Values the instruction does not name, such as hi and lo of mult, come after them.
@@ -178,69 +179,6 @@ class BasicArithmeticExecutionTest {
         assertRegister(result, cpu, $t1);
     }
 
-    // result | value | immediate
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
-    @CsvSource(delimiter = '|', value = {
-            "-50         | 50          | -100",   // an ordinary case
-            "32767       | 0           | 32767",  // largest immediate
-            "-32768      | 0           | -32768", // smallest immediate
-            "2147483647  | 2147483646  | 1",      // largest result
-            "-2147483648 | -2147483647 | -1",     // smallest result
-            "-1          | 0           | -1",     // different signs never overflow: positive + negative, negative sum
-            "2147483646  | 2147483647  | -1",     // positive + negative, positive sum
-            "-2147483647 | -2147483648 | 1",      // negative + positive, negative sum
-            "0           | 0           | 0",      // smallest sum that is not negative
-            "0           | -1          | 1"       // negative + positive, positive sum
-    })
-    void addi(int result, int value, int immediate) throws Exception {
-        cpu.setRegister($t2, value);
-        simulate("addi", $t1.number, $t2.number, immediate);
-        assertRegister(result, cpu, $t1);
-    }
-
-    // value | immediate
-    @ParameterizedTest(name = "[value={0}, immediate={1}]")
-    @CsvSource(delimiter = '|', value = {
-            "2147483647  | 1", // first result beyond the largest
-            "-2147483648 | -1" // first result below the smallest
-    })
-    void addiOverflow(int value, int immediate) throws Exception {
-        cpu.setRegister($t1, 0xDEAD_BEEF);
-        cpu.setRegister($t2, value);
-        cpu.setRegister(PC, 0x00400008);
-        assertThrows(ProcessingException.class, () -> simulate("addi", $t1.number, $t2.number, immediate));
-        assertRegister(CAUSE_OVERFLOW, cpu, CAUSE);
-        assertRegister(0x00400004, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-        assertRegister(0xDEAD_BEEF, cpu, $t1);
-    }
-
-    @Test
-    void addiOverflowInADelaySlot() throws Exception {
-        cpu.setRegister($t2, 2147483647);
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        assertThrows(ProcessingException.class, () -> simulate("addi", $t1.number, $t2.number, 1));
-        assertRegister(CAUSE_OVERFLOW_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
-    // result | value | immediate
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
-    @CsvSource(delimiter = '|', value = {
-            "-50         | 50          | -100",   // an ordinary case
-            "32767       | 0           | 32767",  // largest immediate
-            "-32768      | 0           | -32768", // smallest immediate
-            "-2147483648 | 2147483647  | 1",      // no overflow where addi has one
-            "2147483647  | -2147483648 | -1"      // the same at the other end
-    })
-    void addiu(int result, int value, int immediate) throws Exception {
-        cpu.setRegister($t2, value);
-        simulate("addiu", $t1.number, $t2.number, immediate);
-        assertRegister(result, cpu, $t1);
-    }
-
     // result | value1 | value2
     @ParameterizedTest(name = "[result={0}  <-  value1={1}, value2={2}]")
     @CsvSource(delimiter = '|', value = {
@@ -272,47 +210,6 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
         simulate("sltu", $t1.number, $t2.number, $t3.number);
-        assertRegister(result, cpu, $t1);
-    }
-
-    // result | value | immediate
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
-    @CsvSource(delimiter = '|', value = {
-            "1 | 5      | 6",      // smaller
-            "0 | 0      | 0",      // equal
-            "0 | 6      | 5",      // greater
-            "1 | -1     | 0",      // signs differ: -1 is smaller if signed, greater if unsigned
-            "0 | 0      | -1",     // the same the other way round
-            "1 | -2     | -1",     // both negative
-            "1 | 32766  | 32767",  // largest immediate: smaller
-            "0 | 32767  | 32767",  // largest immediate: equal
-            "1 | -32769 | -32768", // smallest immediate: smaller
-            "0 | -32768 | -32768"  // smallest immediate: equal
-    })
-    void slti(int result, int value, int immediate) throws Exception {
-        cpu.setRegister($t2, value);
-        simulate("slti", $t1.number, $t2.number, immediate);
-        assertRegister(result, cpu, $t1);
-    }
-
-    // result | value | immediate
-    @ParameterizedTest(name = "[result={0}  <-  value={1}, immediate={2}]")
-    @CsvSource(delimiter = '|', value = {
-            "1 | 5      | 6",      // smaller
-            "0 | 0      | 0",      // equal
-            "0 | 6      | 5",      // greater
-            "0 | -1     | 0",      // signs differ: -1 is smaller if signed, greater if unsigned
-            "1 | 0      | -1",     // the same the other way round
-            "1 | -2     | -1",     // both negative
-            "1 | 65536  | -1",     // extended with its sign, -1 is the largest value; with zeros it would be 65535
-            "1 | 32766  | 32767",  // largest immediate: smaller
-            "0 | 32767  | 32767",  // largest immediate: equal
-            "1 | -32769 | -32768", // smallest immediate: smaller
-            "0 | -32768 | -32768"  // smallest immediate: equal
-    })
-    void sltiu(int result, int value, int immediate) throws Exception {
-        cpu.setRegister($t2, value);
-        simulate("sltiu", $t1.number, $t2.number, immediate);
         assertRegister(result, cpu, $t1);
     }
 
