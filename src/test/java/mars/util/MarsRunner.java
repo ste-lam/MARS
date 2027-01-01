@@ -28,6 +28,9 @@ import static mars.util.Cpu.Special.PC;
  * runner.cpu().getRegister($t0);  // 6
  * </pre>
  *
+ * A program can also run in steps, step() runs one instruction and backStep() undoes the latest one; run() goes on
+ * from there.
+ *
  * Assembler and runtime errors are the {@link ProcessingException} of MARS, a warning of the assembler is rejected.
  * MARS has only one machine, its state is static: all runners share it, tests must not run in parallel.
  */
@@ -41,6 +44,7 @@ public final class MarsRunner {
     private boolean delayedBranching = false;
     private boolean pseudoInstructions = true;
     private boolean resetNeeded = true;
+    private boolean running = false; // steps have run and the program has not ended
 
     private Cpu cpu;
     private String source; // of the assembled program
@@ -72,6 +76,7 @@ public final class MarsRunner {
         cpu = new Cpu();
         cpu.reset();
         resetNeeded = false;
+        running = false;
         if (source != null)
             assembleAgain();
     }
@@ -93,11 +98,32 @@ public final class MarsRunner {
 
     /** runs the assembled program from the current pc until it exits or ends */
     public void run() throws ProcessingException {
-        checkReadyToRun();
+        if (!running)
+            checkReadyToRun();
+        running = false;
         resetNeeded = true;
         boolean ended = Simulator.getInstance().simulate(program, cpu.getRegister(PC), MAX_STEPS, new int[0], null);
         if (!ended)
             throw new IllegalStateException("still running after " + MAX_STEPS + " steps");
+    }
+
+    /** runs one instruction from the current pc, true if the program has ended with it */
+    public boolean step() throws ProcessingException {
+        if (!running)
+            checkReadyToRun();
+        running = false; // also if the step ends the program with an error
+        resetNeeded = true;
+        boolean ended = Simulator.getInstance().simulate(program, cpu.getRegister(PC), 1, new int[0], null);
+        running = !ended;
+        resetNeeded = ended;
+        return ended;
+    }
+
+    /** undoes the latest step of a program that has not ended */
+    public void backStep() {
+        if (!running)
+            throw new IllegalStateException("no step to undo");
+        program.getBackStepper().backStep();
     }
 
     private void resetSettings() {
@@ -109,6 +135,7 @@ public final class MarsRunner {
 
     private void load(String source, boolean pseudoInstructions) throws ProcessingException {
         program = read(source);
+        Globals.program = program; // as in the GUI: MARS records back steps only for this program
         program.tokenize();
         List<MIPSprogram> allFiles = Collections.singletonList(program);
         rejectWarnings(program.assemble(allFiles, pseudoInstructions));

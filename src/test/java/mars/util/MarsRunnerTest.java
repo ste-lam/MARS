@@ -172,6 +172,70 @@ class MarsRunnerTest {
         assertEquals(0x00400004, runner.cpu().getRegister($ra));
     }
 
+    // steps
+
+    @Test
+    void stepRunsOneInstruction() throws Exception {
+        runner.reset();
+        runner.assemble("li $t0, 1\nli $t0, 2");
+        runner.step();
+        assertEquals(1, runner.cpu().getRegister($t0));
+    }
+
+    @Test
+    void stepTellsWhenTheProgramEnds() throws Exception {
+        runner.reset();
+        runner.assemble("li $v0, 10\nsyscall");
+        assertFalse(runner.step());
+        assertTrue(runner.step());
+    }
+
+    // a run from the first instruction again would give 4
+    @Test
+    void runGoesOnAfterAStep() throws Exception {
+        runner.reset();
+        runner.assemble("addiu $t0, $t0, 1\naddiu $t0, $t0, 2");
+        runner.step();
+        runner.run();
+        assertEquals(3, runner.cpu().getRegister($t0));
+    }
+
+    @Test
+    void stepAfterTheEndNeedsAReset() throws Exception {
+        runner.reset();
+        runner.assemble("li $v0, 10\nsyscall");
+        runner.step();
+        runner.step();
+        assertResetIsMissing(() -> runner.step());
+    }
+
+    @Test
+    void firstStepNeedsAnInstruction() throws Exception {
+        runner.reset();
+        runner.assemble("nop");
+        runner.cpu().setRegister(PC, 0x00400004);
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> runner.step());
+        assertEquals("no instruction at 0x00400004", error.getMessage());
+    }
+
+    @Test
+    void backStepUndoesTheLatestStep() throws Exception {
+        runner.reset();
+        runner.assemble("li $t0, 1\nli $t0, 2");
+        runner.step();
+        runner.step();
+        runner.backStep();
+        assertEquals(1, runner.cpu().getRegister($t0));
+    }
+
+    @Test
+    void backStepNeedsAStep() throws Exception {
+        runner.reset();
+        runner.assemble("nop");
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> runner.backStep());
+        assertEquals("no step to undo", error.getMessage());
+    }
+
     @Test
     void delaySlotIsExecuted() throws Exception {
         runner.setDelayedBranching(true);
