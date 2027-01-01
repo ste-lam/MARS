@@ -420,7 +420,7 @@ class BasicBranchExecutionTest {
             "bc1f | 0b00000000",
             "bc1t | 0b00000001"
     })
-    void floatingPointBranchBackward(String operator, @Bits int fccr) throws Exception {
+    void branchOnTheConditionCodeBackward(String operator, @Bits int fccr) throws Exception {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister(FCCR, fccr);
         simulate(operator, -1);
@@ -434,7 +434,7 @@ class BasicBranchExecutionTest {
             "bc1f | 0b00000000",
             "bc1t | 0b00000010"
     })
-    void floatingPointBranchNamedConditionCodeBackward(String operator, @Bits int fccr) throws Exception {
+    void branchOnANamedConditionCodeBackward(String operator, @Bits int fccr) throws Exception {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister(FCCR, fccr);
         simulate(operator, 1, -1);
