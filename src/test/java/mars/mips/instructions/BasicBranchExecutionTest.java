@@ -7,11 +7,16 @@ import mars.util.Operands;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ParameterContext;
+import org.junit.jupiter.params.aggregator.AggregateWith;
 import org.junit.jupiter.params.aggregator.ArgumentsAccessor;
 import org.junit.jupiter.params.aggregator.ArgumentsAggregator;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 import java.util.OptionalInt;
 
 import static mars.Settings.DELAYED_BRANCHING_ENABLED;
@@ -49,164 +54,129 @@ class BasicBranchExecutionTest {
         Globals.getSettings().setBooleanSettingNonPersistent(DELAYED_BRANCHING_ENABLED, true);
     }
 
-    // operator | value1 | value2
+    // Taken branches and jumps, the columns of a Row. The offset of a branch counts from the next instruction.
+    // operator | operands | pc | $t1 | $t2 | FCCR | target | link register | return address | return address without delayed branching
+    @Target(ElementType.METHOD)
+    @Retention(RetentionPolicy.RUNTIME)
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "beq | 0x00000005 | 0x00000005", // equal
-            "bne | 0x00000005 | 0x00000004", // greater, only the lowest bit differs
-            "bne | 0x00000004 | 0x00000005", // smaller, only the lowest bit differs
-            "bne | 0x00000005 | 0x80000005"  // only the highest bit differs
+            // two registers
+            "beq    | $t1,$t2,2  | 0x00400004 | 0x00000005  | 0x00000005  | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // equal
+            "bne    | $t1,$t2,2  | 0x00400004 | 0x00000005  | 0x00000004  | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // greater, only the lowest bit differs
+            "bne    | $t1,$t2,2  | 0x00400004 | 0x00000004  | 0x00000005  | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smaller, only the lowest bit differs
+            "bne    | $t1,$t2,2  | 0x00400004 | 0x00000005  | 0x80000005  | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the highest bit differs
+            "beq    | $t1,$t2,-1 | 0x00400004 | 0x00000005  | 0x00000005  | 0b0        | 0x00400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward: the branch itself is the target
+            "bne    | $t1,$t2,-1 | 0x00400004 | 0x00000005  | 0x00000004  | 0b0        | 0x00400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
+            // one register
+            "bgez   | $t1,2      | 0x00400004 | 0x00000000  | 0xDEAD_BEEF | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // equal
+            "bgez   | $t1,2      | 0x00400004 | 0x00000001  | 0xDEAD_BEEF | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smallest value above 0
+            "bgezal | $t1,2      | 0x00400004 | 0x00000000  | 0xDEAD_BEEF | 0b0        | 0x0040000c | $ra | 0x00400008  | 0x00400004",  // equal
+            "bgezal | $t1,2      | 0x00400004 | 0x00000001  | 0xDEAD_BEEF | 0b0        | 0x0040000c | $ra | 0x00400008  | 0x00400004",  // smallest value above 0
+            "bgtz   | $t1,2      | 0x00400004 | 0x00000001  | 0xDEAD_BEEF | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smallest value above 0
+            "blez   | $t1,2      | 0x00400004 | 0xffffffff  | 0xDEAD_BEEF | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // largest value below 0
+            "blez   | $t1,2      | 0x00400004 | 0x00000000  | 0xDEAD_BEEF | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // equal
+            "blez   | $t1,2      | 0x00400004 | 0x80000000  | 0xDEAD_BEEF | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the sign bit
+            "bltz   | $t1,2      | 0x00400004 | 0xffffffff  | 0xDEAD_BEEF | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // largest value below 0
+            "bltz   | $t1,2      | 0x00400004 | 0x80000000  | 0xDEAD_BEEF | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the sign bit
+            "bltzal | $t1,2      | 0x00400004 | 0xffffffff  | 0xDEAD_BEEF | 0b0        | 0x0040000c | $ra | 0x00400008  | 0x00400004",  // largest value below 0
+            "bltzal | $t1,2      | 0x00400004 | 0x80000000  | 0xDEAD_BEEF | 0b0        | 0x0040000c | $ra | 0x00400008  | 0x00400004",  // only the sign bit
+            "bgez   | $t1,-1     | 0x00400004 | 0x00000000  | 0xDEAD_BEEF | 0b0        | 0x00400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
+            "bgezal | $t1,-1     | 0x00400004 | 0x00000000  | 0xDEAD_BEEF | 0b0        | 0x00400000 | $ra | 0x00400008  | 0x00400004",  // backward
+            "bgtz   | $t1,-1     | 0x00400004 | 0x00000001  | 0xDEAD_BEEF | 0b0        | 0x00400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
+            "blez   | $t1,-1     | 0x00400004 | 0x00000000  | 0xDEAD_BEEF | 0b0        | 0x00400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
+            "bltz   | $t1,-1     | 0x00400004 | 0xffffffff  | 0xDEAD_BEEF | 0b0        | 0x00400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
+            "bltzal | $t1,-1     | 0x00400004 | 0xffffffff  | 0xDEAD_BEEF | 0b0        | 0x00400000 | $ra | 0x00400008  | 0x00400004",  // backward
+            // the condition code FCC0, the lowest bit
+            "bc1f   | 2          | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b11111110 | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only FCC0 is 0
+            "bc1t   | 2          | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b00000001 | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only FCC0 is 1
+            "bc1f   | -1         | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b00000000 | 0x00400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
+            "bc1t   | -1         | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b00000001 | 0x00400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
+            // a named condition code
+            "bc1f   | 0,2        | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b11111110 | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smallest cc: only FCC0 is 0
+            "bc1f   | 7,2        | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b01111111 | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // largest cc: only FCC7 is 0
+            "bc1t   | 0,2        | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b00000001 | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smallest cc: only FCC0 is 1
+            "bc1t   | 7,2        | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b10000000 | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // largest cc: only FCC7 is 1
+            "bc1f   | 1,-1       | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b00000000 | 0x00400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
+            "bc1t   | 1,-1       | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b00000010 | 0x00400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
+            // jumps: the last operand of j and jal is the instr_index
+            "j      | 0x00100003 | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // an ordinary case
+            "j      | 0x00000000 | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b0        | 0x00000000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smallest instr_index
+            "j      | 0x03ffffff | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b0        | 0x0ffffffc | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // largest instr_index
+            "j      | 0x00100003 | 0xf0400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b0        | 0xf040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // the upper 4 bits come from the pc
+            "jal    | 0x00100003 | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b0        | 0x0040000c | $ra | 0x00400008  | 0x00400004",  // an ordinary case
+            "jal    | 0x00000000 | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b0        | 0x00000000 | $ra | 0x00400008  | 0x00400004",  // smallest instr_index
+            "jal    | 0x03ffffff | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b0        | 0x0ffffffc | $ra | 0x00400008  | 0x00400004",  // largest instr_index
+            "jal    | 0x00100003 | 0xf0400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b0        | 0xf040000c | $ra | 0xf0400008  | 0xf0400004",  // the upper 4 bits come from the pc
+            "jr     | $t1        | 0x00400004 | 0x0040000c  | 0xDEAD_BEEF | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF",
+            "jalr   | $t1,$t2    | 0x00400004 | 0xDEAD_BEEF | 0x0040000c  | 0b0        | 0x0040000c | $t1 | 0x00400008  | 0x00400004",  // links in the named register
+            "jalr   | $t1        | 0x00400004 | 0x0040000c  | 0xDEAD_BEEF | 0b0        | 0x0040000c | $ra | 0x00400008  | 0x00400004"   // links in $ra
     })
-    void branchOnTwoRegistersTaken(String operator, @Bits int value1, @Bits int value2) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value1);
-        cpu.setRegister($t2, value2);
-        simulate(operator, $t1.number, $t2.number, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x0040000c, cpu);
-        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
+    @interface TakenBranchesAndJumps {
     }
 
-    // operator | value1 | value2
+    // Branches that are not taken, the columns of a Row: they have no target.
+    // operator | operands | pc | $t1 | $t2 | FCCR | target | link register | return address | return address without delayed branching
+    @Target(ElementType.METHOD)
+    @Retention(RetentionPolicy.RUNTIME)
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "beq | 0x00000005 | 0x00000004", // greater, only the lowest bit differs
-            "beq | 0x00000004 | 0x00000005", // smaller, only the lowest bit differs
-            "beq | 0x00000005 | 0x80000005", // only the highest bit differs
-            "bne | 0x00000005 | 0x00000005"  // equal
+            // two registers
+            "beq    | $t1,$t2,2 | 0x00400004 | 0x00000005  | 0x00000004  | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // greater, only the lowest bit differs
+            "beq    | $t1,$t2,2 | 0x00400004 | 0x00000004  | 0x00000005  | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smaller, only the lowest bit differs
+            "beq    | $t1,$t2,2 | 0x00400004 | 0x00000005  | 0x80000005  | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the highest bit differs
+            "bne    | $t1,$t2,2 | 0x00400004 | 0x00000005  | 0x00000005  | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // equal
+            // one register
+            "bgez   | $t1,2     | 0x00400004 | 0xffffffff  | 0xDEAD_BEEF | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // largest value below 0
+            "bgez   | $t1,2     | 0x00400004 | 0x80000000  | 0xDEAD_BEEF | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the sign bit
+            "bgezal | $t1,2     | 0x00400004 | 0xffffffff  | 0xDEAD_BEEF | 0b0        |  | $ra | 0x00400008  | 0x00400004",  // largest value below 0
+            "bgezal | $t1,2     | 0x00400004 | 0x80000000  | 0xDEAD_BEEF | 0b0        |  | $ra | 0x00400008  | 0x00400004",  // only the sign bit
+            "bgtz   | $t1,2     | 0x00400004 | 0xffffffff  | 0xDEAD_BEEF | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // largest value below 0
+            "bgtz   | $t1,2     | 0x00400004 | 0x00000000  | 0xDEAD_BEEF | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // equal
+            "bgtz   | $t1,2     | 0x00400004 | 0x80000000  | 0xDEAD_BEEF | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the sign bit
+            "blez   | $t1,2     | 0x00400004 | 0x00000001  | 0xDEAD_BEEF | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smallest value above 0
+            "bltz   | $t1,2     | 0x00400004 | 0x00000000  | 0xDEAD_BEEF | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // equal
+            "bltz   | $t1,2     | 0x00400004 | 0x00000001  | 0xDEAD_BEEF | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smallest value above 0
+            "bltzal | $t1,2     | 0x00400004 | 0x00000000  | 0xDEAD_BEEF | 0b0        |  | $ra | 0x00400008  | 0x00400004",  // equal
+            "bltzal | $t1,2     | 0x00400004 | 0x00000001  | 0xDEAD_BEEF | 0b0        |  | $ra | 0x00400008  | 0x00400004",  // smallest value above 0
+            // the condition code FCC0, the lowest bit
+            "bc1f   | 2         | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b00000001 |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only FCC0 is 1
+            "bc1t   | 2         | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b11111110 |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only FCC0 is 0
+            // a named condition code
+            "bc1f   | 0,2       | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b00000001 |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smallest cc: only FCC0 is 1
+            "bc1f   | 7,2       | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b10000000 |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // largest cc: only FCC7 is 1
+            "bc1t   | 0,2       | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b11111110 |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smallest cc: only FCC0 is 0
+            "bc1t   | 7,2       | 0x00400004 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b01111111 |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF"  // largest cc: only FCC7 is 0
     })
-    void branchOnTwoRegistersNotTaken(String operator, @Bits int value1, @Bits int value2) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value1);
-        cpu.setRegister($t2, value2);
-        simulate(operator, $t1.number, $t2.number, 2);
-        assertRegister(0x00400004, cpu, PC);
+    @interface BranchesNotTaken {
+    }
+
+    // no delay slot before the instruction
+    @TakenBranchesAndJumps
+    void taken(@AggregateWith(Row.Aggregator.class) Row row) throws Exception {
+        row.execute(cpu);
+        assertRegister(row.pc, cpu, PC);
+        assertRegisteredDelaySlot(cpu);
+        assertRegisteredTarget(row.target(), cpu);
+        assertRegister(row.returnAddress, cpu, row.linkRegister);
+    }
+
+    // no delay slot before the instruction
+    @BranchesNotTaken
+    void notTaken(@AggregateWith(Row.Aggregator.class) Row row) throws Exception {
+        row.execute(cpu);
+        assertRegister(row.pc, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
-        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
+        assertRegister(row.returnAddress, cpu, row.linkRegister);
     }
 
-    // operator | value | $ra: bgezal and bltzal link, taken or not
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "bgez   | 0           | 0xDEAD_BEEF", // equal
-            "bgez   | 1           | 0xDEAD_BEEF", // smallest value above 0
-            "bgezal | 0           | 0x00400008",  // equal
-            "bgezal | 1           | 0x00400008",  // smallest value above 0
-            "bgtz   | 1           | 0xDEAD_BEEF", // smallest value above 0
-            "blez   | -1          | 0xDEAD_BEEF", // largest value below 0
-            "blez   | 0           | 0xDEAD_BEEF", // equal
-            "blez   | -2147483648 | 0xDEAD_BEEF", // only the sign bit
-            "bltz   | -1          | 0xDEAD_BEEF", // largest value below 0
-            "bltz   | -2147483648 | 0xDEAD_BEEF", // only the sign bit
-            "bltzal | -1          | 0x00400008",  // largest value below 0
-            "bltzal | -2147483648 | 0x00400008"   // only the sign bit
-    })
-    void branchOnOneRegisterTaken(String operator, int value, @Bits int ra) throws Exception {
+    // jalr with a named register links in that one instead of $ra
+    @Test
+    void jalrDoesNotLinkInRa() throws Exception {
         cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value);
-        simulate(operator, $t1.number, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x0040000c, cpu);
-        assertRegister(ra, cpu, $ra);
-    }
-
-    // operator | value | $ra: bgezal and bltzal link, taken or not
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "bgez   | -1          | 0xDEAD_BEEF", // largest value below 0
-            "bgez   | -2147483648 | 0xDEAD_BEEF", // only the sign bit
-            "bgezal | -1          | 0x00400008",  // largest value below 0
-            "bgezal | -2147483648 | 0x00400008",  // only the sign bit
-            "bgtz   | -1          | 0xDEAD_BEEF", // largest value below 0
-            "bgtz   | 0           | 0xDEAD_BEEF", // equal
-            "bgtz   | -2147483648 | 0xDEAD_BEEF", // only the sign bit
-            "blez   | 1           | 0xDEAD_BEEF", // smallest value above 0
-            "bltz   | 0           | 0xDEAD_BEEF", // equal
-            "bltz   | 1           | 0xDEAD_BEEF", // smallest value above 0
-            "bltzal | 0           | 0x00400008",  // equal
-            "bltzal | 1           | 0x00400008"   // smallest value above 0
-    })
-    void branchOnOneRegisterNotTaken(String operator, int value, @Bits int ra) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value);
-        simulate(operator, $t1.number, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertNoRegisteredTarget(cpu);
-        assertRegister(ra, cpu, $ra);
-    }
-
-    // without a condition code FCC0 is used, the lowest bit
-    // operator | FCCR
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "bc1f | 0b11111110", // only FCC0 is 0
-            "bc1t | 0b00000001"  // only FCC0 is 1
-    })
-    void branchOnTheConditionCodeTaken(String operator, @Bits int fccr) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister(FCCR, fccr);
-        simulate(operator, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x0040000c, cpu);
-        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
-    }
-
-    // without a condition code FCC0 is used, the lowest bit
-    // operator | FCCR
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "bc1f | 0b00000001", // only FCC0 is 1
-            "bc1t | 0b11111110"  // only FCC0 is 0
-    })
-    void branchOnTheConditionCodeNotTaken(String operator, @Bits int fccr) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister(FCCR, fccr);
-        simulate(operator, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertNoRegisteredTarget(cpu);
-        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
-    }
-
-    // operator | cc | FCCR
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "bc1f | 0 | 0b11111110", // smallest cc: only FCC0 is 0
-            "bc1f | 7 | 0b01111111", // largest cc: only FCC7 is 0
-            "bc1t | 0 | 0b00000001", // smallest cc: only FCC0 is 1
-            "bc1t | 7 | 0b10000000"  // largest cc: only FCC7 is 1
-    })
-    void branchOnANamedConditionCodeTaken(String operator, int cc, @Bits int fccr) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister(FCCR, fccr);
-        simulate(operator, cc, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x0040000c, cpu);
-        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
-    }
-
-    // operator | cc | FCCR
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "bc1f | 0 | 0b00000001", // smallest cc: only FCC0 is 1
-            "bc1f | 7 | 0b10000000", // largest cc: only FCC7 is 1
-            "bc1t | 0 | 0b11111110", // smallest cc: only FCC0 is 0
-            "bc1t | 7 | 0b01111111"  // largest cc: only FCC7 is 0
-    })
-    void branchOnANamedConditionCodeNotTaken(String operator, int cc, @Bits int fccr) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister(FCCR, fccr);
-        simulate(operator, cc, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertNoRegisteredTarget(cpu);
-        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
+        cpu.setRegister($t2, 0x0040000c);
+        simulate("jalr", $t1.number, $t2.number);
+        assertRegister(0xDEAD_BEEF, cpu, $ra);
     }
 
     // pc | offset in instructions, counted from the next instruction
@@ -247,23 +217,6 @@ class BasicBranchExecutionTest {
         assertRegister(0x00400004, cpu, $ra);
     }
 
-    // target | pc | instr_index
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "0x0040000c | 0x00400004 | 0x00100003", // an ordinary case
-            "0x00000000 | 0x00400004 | 0x00000000", // smallest instr_index
-            "0x0ffffffc | 0x00400004 | 0x03ffffff", // largest instr_index
-            "0xf040000c | 0xf0400004 | 0x00100003"  // the upper 4 bits come from the pc
-    })
-    void j(@Bits int target, @Bits int pc, int instrIndex) throws Exception {
-        cpu.setRegister(PC, pc);
-        simulate("j", instrIndex);
-        assertRegister(pc, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(target, cpu);
-        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
-    }
-
     @Test
     void jWithoutDelayedBranching() throws Exception {
         Globals.getSettings().setBooleanSettingNonPersistent(DELAYED_BRANCHING_ENABLED, false);
@@ -271,126 +224,6 @@ class BasicBranchExecutionTest {
         simulate("j", 0x00100003);
         assertRegister(0x0040000c, cpu, PC);
         assertNoRegisteredDelaySlot(cpu);
-    }
-
-    // the return address is behind the delay slot
-    // target | pc | instr_index | return address
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "0x0040000c | 0x00400004 | 0x00100003 | 0x00400008", // an ordinary case
-            "0x00000000 | 0x00400004 | 0x00000000 | 0x00400008", // smallest instr_index
-            "0x0ffffffc | 0x00400004 | 0x03ffffff | 0x00400008", // largest instr_index
-            "0xf040000c | 0xf0400004 | 0x00100003 | 0xf0400008"  // the upper 4 bits come from the pc
-    })
-    void jal(@Bits int target, @Bits int pc, int instrIndex, @Bits int returnAddress) throws Exception {
-        cpu.setRegister(PC, pc);
-        simulate("jal", instrIndex);
-        assertRegister(pc, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(target, cpu);
-        assertRegister(returnAddress, cpu, $ra);
-    }
-
-    @Test
-    void jr() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, 0x0040000c);
-        simulate("jr", $t1.number);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x0040000c, cpu);
-        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
-    }
-
-    // the return address is behind the delay slot, in the named register
-    @Test
-    void jalr() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t2, 0x0040000c);
-        simulate("jalr", $t1.number, $t2.number);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x0040000c, cpu);
-        assertRegister(0x00400008, cpu, $t1);
-        assertRegister(0xDEAD_BEEF, cpu, $ra);
-    }
-
-    // the return address is behind the delay slot
-    @Test
-    void jalrWithImpliedRa() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, 0x0040000c);
-        simulate("jalr", $t1.number);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x0040000c, cpu);
-        assertRegister(0x00400008, cpu, $ra);
-    }
-
-    // the branch itself is the target, the offset -1 is counted from the next instruction
-    // operator | value1 | value2
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "beq | 5 | 5",
-            "bne | 5 | 4"
-    })
-    void branchOnTwoRegistersBackward(String operator, int value1, int value2) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value1);
-        cpu.setRegister($t2, value2);
-        simulate(operator, $t1.number, $t2.number, -1);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x00400000, cpu);
-        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
-    }
-
-    // operator | value that takes the branch | $ra: bgezal and bltzal link, taken or not
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "bgez   | 0  | 0xDEAD_BEEF",
-            "bgezal | 0  | 0x00400008",
-            "bgtz   | 1  | 0xDEAD_BEEF",
-            "blez   | 0  | 0xDEAD_BEEF",
-            "bltz   | -1 | 0xDEAD_BEEF",
-            "bltzal | -1 | 0x00400008"
-    })
-    void branchOnOneRegisterBackward(String operator, int value, @Bits int ra) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value);
-        simulate(operator, $t1.number, -1);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x00400000, cpu);
-        assertRegister(ra, cpu, $ra);
-    }
-
-    // operator | FCCR
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "bc1f | 0b00000000",
-            "bc1t | 0b00000001"
-    })
-    void branchOnTheConditionCodeBackward(String operator, @Bits int fccr) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister(FCCR, fccr);
-        simulate(operator, -1);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x00400000, cpu);
-        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
-    }
-
-    // operator | FCCR
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "bc1f | 0b00000000",
-            "bc1t | 0b00000010"
-    })
-    void branchOnANamedConditionCodeBackward(String operator, @Bits int fccr) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister(FCCR, fccr);
-        simulate(operator, 1, -1);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x00400000, cpu);
-        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
     }
 
     // A taken branch or jump in the delay slot of a branch that is not taken. MIPS32 does not define a branch in a
