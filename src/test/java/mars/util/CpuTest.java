@@ -4,7 +4,6 @@ import mars.mips.hardware.Coprocessor0;
 import mars.mips.hardware.Coprocessor1;
 import mars.mips.hardware.InvalidRegisterAccessException;
 import mars.mips.hardware.RegisterFile;
-import mars.simulator.DelayedBranch;
 import mars.simulator.DelayedBranchState;
 import mars.simulator.Simulator;
 import org.junit.jupiter.api.Test;
@@ -192,7 +191,7 @@ class CpuTest {
     @ValueSource(ints = {0x0040000c, 0}) // 0 is an address, not the absence of a target
     void registeredTargetIsRead(int target) {
         cpu.reset();
-        DelayedBranch.register(target);
+        cpu.registerDelaySlot(target);
         assertEquals(OptionalInt.of(target), cpu.getRegisteredTarget());
     }
 
@@ -207,13 +206,13 @@ class CpuTest {
     @Test
     void branchNotTakenRegistersNoTarget() {
         cpu.reset();
-        DelayedBranch.registerDelay();
+        cpu.registerDelaySlot();
         assertEquals(OptionalInt.empty(), cpu.getRegisteredTarget());
     }
 
     @Test
     void resetClearsTheRegisteredTarget() {
-        DelayedBranch.register(0x0040000c);
+        cpu.registerDelaySlot(0x0040000c);
         cpu.reset();
         assertEquals(OptionalInt.empty(), cpu.getRegisteredTarget());
     }
@@ -221,20 +220,20 @@ class CpuTest {
     @Test
     void registeredDelaySlotIsRead() {
         cpu.reset();
-        DelayedBranch.registerDelay();
+        cpu.registerDelaySlot();
         assertTrue(cpu.isDelaySlotRegistered());
     }
 
     @Test
     void registeredDelaySlotWithATargetIsRead() {
         cpu.reset();
-        DelayedBranch.register(0x0040000c);
+        cpu.registerDelaySlot(0x0040000c);
         assertTrue(cpu.isDelaySlotRegistered());
     }
 
     @Test
     void resetClearsTheRegisteredDelaySlot() {
-        DelayedBranch.registerDelay();
+        cpu.registerDelaySlot();
         cpu.reset();
         assertFalse(cpu.isDelaySlotRegistered());
     }
