@@ -199,117 +199,54 @@ class BasicBranchExecutionTest {
         assertRegister(row.returnAddressWithoutDelayedBranching, cpu, row.linkRegister);
     }
 
-    // A taken branch or jump in the delay slot of a branch that is not taken. MIPS32 does not define a branch in a
-    // delay slot (UNPREDICTABLE). MARS before branches that are not taken got a delay slot and a classic pipeline
-    // agree: the taken one registers its target. One test for a branch and one for a jump, which register their
-    // target through different code.
-    @Test
-    void beqTakenInTheDelaySlotOfABranchNotTaken() throws Exception {
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
-        cpu.setRegister($t1, 5);
-        cpu.setRegister($t2, 5);
-        simulate("beq", $t1.number, $t2.number, 2);
+    // A branch or jump in a delay slot is UNPREDICTABLE in MIPS32. The next four tests are compatibility tests: MARS
+    // behaves as SPIM 8.0 with delayed branches, measured with programs that show the flow and, for a branch that is
+    // not taken after one that is not taken, with an exception handler that reads Cause and EPC.
+
+    // In the delay slot of a jump: the taken one registers the delay slot again and keeps the target of the jump,
+    // which takes effect one instruction later.
+    @TakenBranchesAndJumps
+    void takenInADelaySlotWithARegisteredTarget(@AggregateWith(Row.Aggregator.class) Row row) throws Exception {
+        cpu.setInDelaySlot(0x00400100);
+        row.execute(cpu);
+        assertRegister(row.pc, cpu, PC);
         assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x00400010, cpu);
+        assertRegisteredTarget(0x00400100, cpu);
+        assertRegister(row.returnAddress, cpu, row.linkRegister);
     }
 
-    @Test
-    void jInTheDelaySlotOfABranchNotTaken() throws Exception {
-        cpu.setRegister(PC, 0x00400008);
+    // In the delay slot of a branch that is not taken: the taken one registers its target.
+    @TakenBranchesAndJumps
+    void takenInADelaySlotWithoutARegisteredTarget(@AggregateWith(Row.Aggregator.class) Row row) throws Exception {
         cpu.setInDelaySlot();
-        simulate("j", 0x00100006);
+        row.execute(cpu);
+        assertRegister(row.pc, cpu, PC);
         assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x00400018, cpu);
+        assertRegisteredTarget(row.target(), cpu);
+        assertRegister(row.returnAddress, cpu, row.linkRegister);
     }
 
-    // A branch that is not taken, in the delay slot of a branch that is not taken. MIPS32 does not define a branch in
-    // a delay slot (UNPREDICTABLE). MARS behaves as SPIM 8.0 with delayed branches: the branch registers no delay slot,
-    // an exception in the next instruction has BD 0.
-    @Test
-    void beqNotTakenInTheDelaySlotOfABranchNotTaken() throws Exception {
-        cpu.setRegister(PC, 0x00400008);
+    // In the delay slot of a jump: the branch registers nothing, the jump takes effect after it.
+    @BranchesNotTaken
+    void notTakenInADelaySlotWithARegisteredTarget(@AggregateWith(Row.Aggregator.class) Row row) throws Exception {
+        cpu.setInDelaySlot(0x00400100);
+        row.execute(cpu);
+        assertRegister(row.pc, cpu, PC);
+        assertNoRegisteredDelaySlot(cpu);
+        assertRegisteredTarget(0x00400100, cpu);
+        assertRegister(row.returnAddress, cpu, row.linkRegister);
+    }
+
+    // In the delay slot of a branch that is not taken: the branch registers nothing, the next instruction is not in a
+    // delay slot.
+    @BranchesNotTaken
+    void notTakenInADelaySlotWithoutARegisteredTarget(@AggregateWith(Row.Aggregator.class) Row row) throws Exception {
         cpu.setInDelaySlot();
-        cpu.setRegister($t1, 5);
-        cpu.setRegister($t2, 4);
-        simulate("beq", $t1.number, $t2.number, 2);
+        row.execute(cpu);
+        assertRegister(row.pc, cpu, PC);
         assertNoRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
-        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
-    }
-
-    // A branch that is not taken, in the delay slot of a jump. MIPS32 does not define a branch in a delay slot
-    // (UNPREDICTABLE). MARS before branches that are not taken got a delay slot and a classic pipeline agree: the
-    // branch registers nothing, the jump takes effect after it. One row for each branch that has a delay slot
-    // when it is not taken.
-
-    // operator | value1 | value2
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "beq | 5 | 4",
-            "bne | 5 | 5"
-    })
-    void branchOnTwoRegistersNotTakenInADelaySlot(String operator, int value1, int value2) throws Exception {
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot(0);
-        cpu.setRegister($t1, value1);
-        cpu.setRegister($t2, value2);
-        simulate(operator, $t1.number, $t2.number, 2);
-        assertNoRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0, cpu); // the one of the jump
-        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
-    }
-
-    // operator | value | $ra: bgezal and bltzal link, taken or not
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "bgez   | -1 | 0xDEAD_BEEF",
-            "bgezal | -1 | 0x0040000c",
-            "bgtz   | 0  | 0xDEAD_BEEF",
-            "blez   | 1  | 0xDEAD_BEEF",
-            "bltz   | 0  | 0xDEAD_BEEF",
-            "bltzal | 0  | 0x0040000c"
-    })
-    void branchOnOneRegisterNotTakenInADelaySlot(String operator, int value, @Bits int ra) throws Exception {
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot(0);
-        cpu.setRegister($t1, value);
-        simulate(operator, $t1.number, 2);
-        assertNoRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0, cpu); // the one of the jump
-        assertRegister(ra, cpu, $ra);
-    }
-
-    // operator | FCCR
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "bc1f | 0b00000001",
-            "bc1t | 0b11111110"
-    })
-    void branchOnTheConditionCodeNotTakenInADelaySlot(String operator, @Bits int fccr) throws Exception {
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot(0);
-        cpu.setRegister(FCCR, fccr);
-        simulate(operator, 2);
-        assertNoRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0, cpu); // the one of the jump
-        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
-    }
-
-    // operator | cc | FCCR
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "bc1f | 7 | 0b10000000",
-            "bc1t | 7 | 0b01111111"
-    })
-    void branchOnANamedConditionCodeNotTakenInADelaySlot(String operator, int cc, @Bits int fccr) throws Exception {
-        cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot(0);
-        cpu.setRegister(FCCR, fccr);
-        simulate(operator, cc, 2);
-        assertNoRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0, cpu); // the one of the jump
-        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
+        assertRegister(row.returnAddress, cpu, row.linkRegister);
     }
 
     /**
