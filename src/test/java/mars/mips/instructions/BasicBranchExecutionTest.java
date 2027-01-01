@@ -411,6 +411,21 @@ class BasicBranchExecutionTest {
         assertRegisteredTarget(0x00400018, cpu);
     }
 
+    // A branch that is not taken, in the delay slot of a branch that is not taken. MIPS32 does not define a branch in
+    // a delay slot (UNPREDICTABLE). MARS behaves as SPIM 8.0 with delayed branches: the branch registers no delay slot,
+    // an exception in the next instruction has BD 0.
+    @Test
+    void beqNotTakenInTheDelaySlotOfABranchNotTaken() throws Exception {
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
+        cpu.setRegister($t1, 5);
+        cpu.setRegister($t2, 4);
+        simulate("beq", $t1.number, $t2.number, 2);
+        assertNoRegisteredDelaySlot(cpu);
+        assertNoRegisteredTarget(cpu);
+        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
+    }
+
     // A branch that is not taken, in the delay slot of a jump. MIPS32 does not define a branch in a delay slot
     // (UNPREDICTABLE). MARS before branches that are not taken got a delay slot and a classic pipeline agree: the
     // branch registers nothing, the jump takes effect after it. One row for each branch that has a delay slot
