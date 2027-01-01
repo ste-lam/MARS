@@ -36,7 +36,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  * instruction's simulate() method in InstructionSet), then if delayed branching
  * is enabled, the register() method is called with the branch target address but
  * the program counter is NOT set to the branch target address.  A branch that is
- * not taken has a delay slot too: its target is the instruction after the delay slot.
+ * not taken has a delay slot too, but no target: it calls registerDelay() instead.
  *
  * (2) At the end of that instruction cycle, the simulate() method in Simulator
  * will detect the registered branch, and set its trigger.  Don't do anything yet
@@ -44,7 +44,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  *
  * (3) At the end of the next (delay slot) instruction cycle, the simulate()
  * method in Simulator will detect the triggered branch, set the program
- * counter to its target value and clear the delayed branch.
+ * counter to its target value if it has one, and clear the delayed branch.
  *
  * The only interesting situation is when the delay slot itself contains a
  * successful branch!  I tried this with SPIM (e.g. beq followed by b) 
@@ -65,6 +65,8 @@ public class DelayedBranch {
    private static final int CLEARED    = 0;
 	private static final int REGISTERED = 1;
 	private static final int TRIGGERED  = 2;
+	private static final int REGISTERED_NO_TARGET  = 3; // a branch that is not taken
+	private static final int TRIGGERED_NO_TARGET  = 4;
 
    // Initially nothing is happening.
 	
@@ -86,22 +88,42 @@ public class DelayedBranch {
 	/**
     *  Register the fact that a successful branch is to occur.  This is called in
 	 *  the instruction's simulated execution (its simulate() method in InstructionSet).
-	 *  If a branch is registered but not triggered, this registration will be ignored 
-	 *  (cannot happen if class usage protocol is followed).  If a branch is currently 
-	 *  registered and triggered, reset the state back to registered (but not triggered)
-	 *  in order to carry over the delay slot for another execution cycle.  This is the
-	 *  only public member of the class.
+	 *  In the delay slot of a branch that is not taken, the target is taken over.  In the
+	 *  delay slot of a branch or jump with a target, reset the state back to registered
+	 *  (but not triggered) in order to carry over the delay slot for another execution cycle.
 	 *
 	 *  @param targetAddress The address to branch to after executing the next instruction
 	 */
 	public static void register(int targetAddress) {
-	  cache = null;
-	  // About as clean as a switch statement can be!
-	  switch (state) {
-	    case CLEARED    :  branchTargetAddress = targetAddress;
-		 case REGISTERED :
-		 case TRIGGERED  :  state = REGISTERED;
-	  }          
+		cache = null;
+
+		// A branch or jump in the delay slot of a branch or jump with a target: UNPREDICTABLE before Release 6,
+		// a Reserved Instruction exception in Release 6 (MIPS32 Instruction Set Manual, MD00086, Revision 6.06).
+		// MARS behaviour: the new target is ignored and the first one is delayed by one instruction.
+		if (state == TRIGGERED) {
+			state = REGISTERED;
+			return;
+		}
+
+		branchTargetAddress = targetAddress;
+		state = REGISTERED;
+	}
+
+	/**
+	 *  Register a branch that is not taken: it has a delay slot but no target, so after the
+	 *  delay slot the program continues with the next instruction.
+	 */
+	public static void registerDelay() {
+		// A branch in the delay slot of a branch or jump with a target: UNPREDICTABLE before Release 6,
+		// a Reserved Instruction exception in Release 6 (MIPS32 Instruction Set Manual, MD00086, Revision 6.06).
+		// MARS behaviour: nothing changes.
+		if (state == TRIGGERED) {
+			return;
+		}
+
+		cache = null;
+		branchTargetAddress = 0;
+		state = REGISTERED_NO_TARGET;
 	}
 
 	/**
@@ -116,14 +138,17 @@ public class DelayedBranch {
 	 *  Postcondition: DelayedBranch.isTriggered() && !DelayedBranch.isRegistered()
 	 *
 	 */
-	 static void trigger() {
-	  cache = null;
-	  // About as clean as a switch statement can be!
-	  switch (state) {
-		 case REGISTERED :
-		 case TRIGGERED  :  state = TRIGGERED;
-		 case CLEARED    :
-	  }          
+	static void trigger() {
+		switch (state) {
+			case REGISTERED:
+				cache = null;
+				state = TRIGGERED;
+				break;
+			case REGISTERED_NO_TARGET:
+				cache = null;
+				state = TRIGGERED_NO_TARGET;
+				break;
+		}
 	}
 
 	/**
@@ -162,7 +187,7 @@ public class DelayedBranch {
 	 *  This method has package visibility.
 	 */
 	static boolean isInDelaySlot(State recorded) {
-		return recorded != null && recorded.state == TRIGGERED;
+		return recorded != null && (recorded.state == TRIGGERED || recorded.state == TRIGGERED_NO_TARGET);
 	}
 	
    /**
@@ -174,7 +199,7 @@ public class DelayedBranch {
 	 */
 
     static boolean isRegistered() {
-	   return state == REGISTERED;
+	   return state == REGISTERED || state == REGISTERED_NO_TARGET;
 	}
 	
    /**
@@ -185,7 +210,15 @@ public class DelayedBranch {
 	 */
 
    static boolean isTriggered() {
-	   return state == TRIGGERED;
+	   return state == TRIGGERED || state == TRIGGERED_NO_TARGET;
+	}
+
+	/**
+	 *  Whether the registered or triggered branch has a target; a branch that is not taken has none.
+	 *  This method has package visibility.
+	 */
+	static boolean hasBranchTarget() {
+		return state == REGISTERED || state == TRIGGERED;
 	}	
 
 
@@ -193,7 +226,7 @@ public class DelayedBranch {
    *  Return branch target address.  This should be retrieved only to set the program
 	*  counter at the end of the delay slot.  This method has package visibility.
 	*
-	*  Precondition: DelayedBranch.isTriggered()
+	*  Precondition: DelayedBranch.isTriggered() && DelayedBranch.hasBranchTarget()
 	*
 	*  @return Target address of the delayed branch.
 	*/

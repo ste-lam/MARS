@@ -3295,7 +3295,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
    	 
        private void processBranchNotTaken() {
          if (Globals.getSettings().getDelayedBranchingEnabled()) {
-            DelayedBranch.register(RegisterFile.getProgramCounter() + Instruction.INSTRUCTION_LENGTH);
+            DelayedBranch.registerDelay();
          } 
       }
    

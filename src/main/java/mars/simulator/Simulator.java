@@ -448,7 +448,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
             	
             	///////// DPS 15 June 2007.  Handle delayed branching if it occurs./////
                if (DelayedBranch.isTriggered()) {
-                  RegisterFile.setProgramCounter(DelayedBranch.getBranchTargetAddress());
+                  if (DelayedBranch.hasBranchTarget())
+                     RegisterFile.setProgramCounter(DelayedBranch.getBranchTargetAddress());
                   DelayedBranch.clear();
                } 
                else if (DelayedBranch.isRegistered()) {

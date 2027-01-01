@@ -4,7 +4,6 @@ import mars.Globals;
 import mars.util.Bits;
 import mars.util.Cpu;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -26,7 +25,7 @@ import static mars.util.StateAssertions.assertRegister;
  * The simulator has already moved the pc to the next instruction when it calls the simulation code:
  * a pc of 0x00400004 belongs to an instruction at 0x00400000 and is the address of its delay slot.
  * A branch that is taken registers its target, the simulator goes there after the delay slot.
- * For a branch that is not taken this is the instruction after the delay slot.
+ * A branch that is not taken has a delay slot too, but registers no target.
  * The last operand of a branch is the offset in instructions, the one of j and jal the instr_index.
  * Only the tests with the name ...WithoutDelayedBranching show a setting of MARS, which is described in its help:
  * no delay slot, the instruction changes the pc itself.
@@ -67,7 +66,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, value2);
         simulate("beq", $t1.number, $t2.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertBranchTarget(0x00400008, cpu);
+        assertNoBranch(cpu);
     }
 
     // pc | offset in instructions, counted from the next instruction
@@ -110,7 +109,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, 5);
         simulate("bne", $t1.number, $t2.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertBranchTarget(0x00400008, cpu);
+        assertNoBranch(cpu);
     }
 
     // the program continues with the next instruction, it is not in a delay slot
@@ -148,7 +147,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bgez", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertBranchTarget(0x00400008, cpu);
+        assertNoBranch(cpu);
     }
 
     // taken
@@ -184,7 +183,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bgezal", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertBranchTarget(0x00400008, cpu);
+        assertNoBranch(cpu);
     }
 
     // the return address is behind the delay slot
@@ -231,7 +230,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bgtz", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertBranchTarget(0x00400008, cpu);
+        assertNoBranch(cpu);
     }
 
     @ParameterizedTest
@@ -255,7 +254,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, 1);
         simulate("blez", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertBranchTarget(0x00400008, cpu);
+        assertNoBranch(cpu);
     }
 
     @ParameterizedTest
@@ -281,7 +280,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bltz", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertBranchTarget(0x00400008, cpu);
+        assertNoBranch(cpu);
     }
 
     // taken
@@ -317,7 +316,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bltzal", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertBranchTarget(0x00400008, cpu);
+        assertNoBranch(cpu);
     }
 
     // the return address is behind the delay slot
@@ -352,7 +351,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, 0b00000001);
         simulate("bc1f", 2);
         assertRegister(0x00400004, cpu, PC);
-        assertBranchTarget(0x00400008, cpu);
+        assertNoBranch(cpu);
     }
 
     // cc | FCCR
@@ -380,7 +379,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, fccr);
         simulate("bc1f", cc, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertBranchTarget(0x00400008, cpu);
+        assertNoBranch(cpu);
     }
 
     // without a condition code FCC0 is used, the lowest bit
@@ -402,7 +401,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, 0b11111110);
         simulate("bc1t", 2);
         assertRegister(0x00400004, cpu, PC);
-        assertBranchTarget(0x00400008, cpu);
+        assertNoBranch(cpu);
     }
 
     // cc | FCCR
@@ -430,7 +429,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, fccr);
         simulate("bc1t", cc, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertBranchTarget(0x00400008, cpu);
+        assertNoBranch(cpu);
     }
 
     // target | pc | instr_index
@@ -605,17 +604,16 @@ class BasicBranchExecutionTest {
 
     // A branch that is not taken, in the delay slot of a jump. MIPS32 does not define a branch in a delay slot
     // (UNPREDICTABLE). MARS before branches that are not taken got a delay slot and a classic pipeline agree: the
-    // branch registers nothing, the jump takes effect after it. One row for each branch that registers the
-    // instruction after its delay slot when it is not taken.
+    // branch registers nothing, the jump takes effect after it. One row for each branch that has a delay slot
+    // when it is not taken.
 
     // operator | value1 | value2
-    @Disabled("known defect: the branch delays the jump by one instruction")
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "beq | 5 | 4",
             "bne | 5 | 5"
     })
-    void branchOnTwoRegistersNotTakenInADelaySlotKnownDefect(String operator, int value1, int value2) throws Exception {
+    void branchOnTwoRegistersNotTakenInADelaySlot(String operator, int value1, int value2) throws Exception {
         cpu.setRegister(PC, 0x00400008);
         cpu.setInDelaySlot();
         cpu.setRegister($t1, value1);
@@ -625,7 +623,6 @@ class BasicBranchExecutionTest {
     }
 
     // operator | value
-    @Disabled("known defect: the branch delays the jump by one instruction")
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "bgez   | -1",
@@ -635,7 +632,7 @@ class BasicBranchExecutionTest {
             "bltz   | 0",
             "bltzal | 0"
     })
-    void branchOnOneRegisterNotTakenInADelaySlotKnownDefect(String operator, int value) throws Exception {
+    void branchOnOneRegisterNotTakenInADelaySlot(String operator, int value) throws Exception {
         cpu.setRegister(PC, 0x00400008);
         cpu.setInDelaySlot();
         cpu.setRegister($t1, value);
@@ -644,13 +641,12 @@ class BasicBranchExecutionTest {
     }
 
     // operator | FCCR
-    @Disabled("known defect: the branch delays the jump by one instruction")
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "bc1f | 0b00000001",
             "bc1t | 0b11111110"
     })
-    void branchOnTheConditionCodeNotTakenInADelaySlotKnownDefect(String operator, @Bits int fccr) throws Exception {
+    void branchOnTheConditionCodeNotTakenInADelaySlot(String operator, @Bits int fccr) throws Exception {
         cpu.setRegister(PC, 0x00400008);
         cpu.setInDelaySlot();
         cpu.setRegister(FCCR, fccr);
@@ -659,13 +655,12 @@ class BasicBranchExecutionTest {
     }
 
     // operator | cc | FCCR
-    @Disabled("known defect: the branch delays the jump by one instruction")
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "bc1f | 7 | 0b10000000",
             "bc1t | 7 | 0b01111111"
     })
-    void branchOnANamedConditionCodeNotTakenInADelaySlotKnownDefect(String operator, int cc, @Bits int fccr) throws Exception {
+    void branchOnANamedConditionCodeNotTakenInADelaySlot(String operator, int cc, @Bits int fccr) throws Exception {
         cpu.setRegister(PC, 0x00400008);
         cpu.setInDelaySlot();
         cpu.setRegister(FCCR, fccr);

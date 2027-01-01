@@ -8,9 +8,9 @@ public final class DelayedBranchState {
     private DelayedBranchState() {
     }
 
-    /** where the program continues after the delay slot, empty if the instruction has no delay slot */
+    /** where the program goes after the delay slot, empty if the instruction registers no jump */
     public static OptionalInt getTarget() {
-        return DelayedBranch.isRegistered() ? OptionalInt.of(DelayedBranch.getBranchTargetAddress()) : OptionalInt.empty();
+        return DelayedBranch.isRegistered() && DelayedBranch.hasBranchTarget() ? OptionalInt.of(DelayedBranch.getBranchTargetAddress()) : OptionalInt.empty();
     }
 
     /** the next instruction is in the delay slot of a jump, the target of the jump is 0 */

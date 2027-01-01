@@ -2,7 +2,6 @@ package mars.simulator;
 
 import mars.util.MarsRunner;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -28,13 +27,12 @@ class BasicBranchInADelaySlotTest {
     }
 
     // both are not taken: the instruction behind them runs once
-    @Disabled("known defect: the instruction behind both branches runs twice")
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "bne $0, $0, end | bne $0, $0, end",
             "bltzal $0, end  | bltzal $0, end"
     })
-    void branchNotTakenAfterABranchNotTakenKnownDefect(String first, String second) throws Exception {
+    void branchNotTakenAfterABranchNotTaken(String first, String second) throws Exception {
         runner.assemble(first + "\n"
                 + second + "\n" // in the delay slot of the first
                 + "addiu $s0, $s0, 1\n"
@@ -45,7 +43,6 @@ class BasicBranchInADelaySlotTest {
     }
 
     // the second one jumps after its delay slot
-    @Disabled("known defect: the jump is lost, the program goes on behind its delay slot")
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "bne $0, $0, end    | beq $0, $0, target",
@@ -56,7 +53,7 @@ class BasicBranchInADelaySlotTest {
             "bne $0, $0, end    | jalr $t0",
             "bltzal $0, end     | j target"
     })
-    void takenBranchAfterABranchNotTakenKnownDefect(String first, String second) throws Exception {
+    void takenBranchAfterABranchNotTaken(String first, String second) throws Exception {
         runner.assemble("la $t0, target\n"
                 + first + "\n"
                 + second + "\n" // in the delay slot of the first
@@ -71,7 +68,6 @@ class BasicBranchInADelaySlotTest {
     }
 
     // the first one jumps after its delay slot, the instruction behind the second one does not run
-    @Disabled("known defect: the instruction behind the branch that is not taken runs before the jump")
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "beq $0, $0, target | bne $0, $0, end",
@@ -82,7 +78,7 @@ class BasicBranchInADelaySlotTest {
             "jalr $t0           | bne $0, $0, end",
             "j target           | bltzal $0, end"
     })
-    void branchNotTakenAfterATakenBranchKnownDefect(String first, String second) throws Exception {
+    void branchNotTakenAfterATakenBranch(String first, String second) throws Exception {
         runner.assemble("la $t0, target\n"
                 + first + "\n"
                 + second + "\n" // in the delay slot of the first
