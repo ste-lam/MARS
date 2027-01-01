@@ -181,14 +181,6 @@ public class DelayedBranch {
 			cache = new State(state, branchTargetAddress);
 		return cache;
 	}
-
-	/**
-	 *  Whether an instruction that started in the recorded state was in a delay slot; false for no state.
-	 *  This method has package visibility.
-	 */
-	static boolean isInDelaySlot(State recorded) {
-		return recorded != null && (recorded.state == TRIGGERED || recorded.state == TRIGGERED_NO_TARGET);
-	}
 	
    /**
 	 *  Return registration status.  Is false initially, true after register() is called

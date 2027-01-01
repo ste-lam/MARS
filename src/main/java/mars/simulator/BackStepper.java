@@ -108,17 +108,6 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
          return backSteps.empty();
       }
    	
-   	/**
-   	 * Determine whether the next back-step action occurred as the result of
-   	 * an instruction that executed in the "delay slot" of a delayed branch.
-   	 * @return true if next backstep is instruction that executed in delay slot,
-   	 * false otherwise.
-   	 */
-   	// Added 25 June 2007
-       public boolean inDelaySlot() {
-         return !empty() && DelayedBranch.isInDelaySlot(backSteps.peek().delayedBranchState);
-      }
-   	
       /**
    	 *  Carry out a "back step", which will undo the latest execution step.
    	 *  Does nothing if backstepping not enabled or if there are no steps to undo.
@@ -357,7 +346,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
          private int instruction; // number of the instruction whose action is being "undone" here
          private int param1;  // first parameter required by that action
          private int param2;  // optional second parameter required by that action
-         private DelayedBranch.State delayedBranchState; // the recorded DelayedBranch state
+         private DelayedBranch.State delayedBranchState; // the recorded DelayedBranch state, null if no instruction made the change
       }
    	
    	// *****************************************************************************
@@ -412,14 +401,13 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           private synchronized void pushExternal(int act, int parm1, int parm2) {
             BackStep latest = empty() ? null : peek();
             int instruction = (latest == null) ? instructionNumber : latest.instruction;
-            DelayedBranch.State inDelaySlot = latest == null ? null : latest.delayedBranchState;
             BackStep step = advance();
             step.action = act;
             step.pc = NOT_PC_VALUE;
             step.instruction = instruction;
             step.param1 = parm1;
             step.param2 = parm2;
-            step.delayedBranchState = inDelaySlot;
+            step.delayedBranchState = null;
          }
       	
          // The top moves up one.  If the stack is full, this replaces the oldest entry (goodbye!)
