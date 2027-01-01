@@ -34,7 +34,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  *
  * (1) When a runtime decision to branch is made (by either a branch or jump
  * instruction's simulate() method in InstructionSet), then if delayed branching
- * is enabled, the register() method is called with the branch target address but
+ * is enabled, the registerTarget() method is called with the branch target address but
  * the program counter is NOT set to the branch target address.  A branch that is
  * not taken has a delay slot too, but no target: it calls registerDelay() instead.
  *
@@ -94,7 +94,7 @@ public class DelayedBranch {
 	 *
 	 *  @param targetAddress The address to branch to after executing the next instruction
 	 */
-	public static void register(int targetAddress) {
+	public static void registerTarget(int targetAddress) {
 		cache = null;
 
 		// A branch or jump in the delay slot of a branch or jump with a target: UNPREDICTABLE before Release 6,
@@ -183,7 +183,7 @@ public class DelayedBranch {
 	}
 	
    /**
-	 *  Return registration status.  Is false initially, true after register() is called
+	 *  Return registration status.  Is false initially, true after registerTarget() is called
 	 *  but becomes false after trigger() or clear() are called.  This method has package
 	 *  visibility.
 	 *

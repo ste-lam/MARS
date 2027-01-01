@@ -264,7 +264,8 @@ public final class Cpu {
 
     /** The instruction registered a delay slot and the target, as a taken branch or jump does. */
     public void registerDelaySlot(int registeredTarget) {
-        DelayedBranch.register(registeredTarget);
+        DelayedBranch.registerDelay();
+        DelayedBranch.registerTarget(registeredTarget);
     }
 
     /** The next instruction is in the delay slot of a branch that is not taken: no target is registered. */
@@ -275,7 +276,8 @@ public final class Cpu {
 
     /** The next instruction is in the delay slot of a taken branch or jump, which registered the target. */
     public void setInDelaySlot(int registeredTarget) {
-        DelayedBranch.register(registeredTarget);
+        DelayedBranch.registerDelay();
+        DelayedBranch.registerTarget(registeredTarget);
         DelayedBranchState.trigger();
     }
 }
