@@ -47,6 +47,13 @@ tasks.withType<Jar>().configureEach {
     }
 }
 
+// MARS finds external tools in a mars/tools directory next to the jar, as with the old Mars.jar
+tasks.named<Jar>("jar") {
+    manifest {
+        attributes["Class-Path"] = "."
+    }
+}
+
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
 }
