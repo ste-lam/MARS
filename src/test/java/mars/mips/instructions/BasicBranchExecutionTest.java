@@ -179,51 +179,24 @@ class BasicBranchExecutionTest {
         assertRegister(0xDEAD_BEEF, cpu, $ra);
     }
 
-    // pc | offset in instructions, counted from the next instruction
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "0x0040000c | 2", // forward
-            "0x00400000 | -1" // backward
-    })
-    void beqWithoutDelayedBranching(int pc, int offset) throws Exception {
+    // delayed branching off, a setting of MARS: no delay slot, the instruction changes the pc itself
+    @TakenBranchesAndJumps
+    void takenWithoutDelayedBranching(@AggregateWith(Row.Aggregator.class) Row row) throws Exception {
         Globals.getSettings().setBooleanSettingNonPersistent(DELAYED_BRANCHING_ENABLED, false);
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, 5);
-        cpu.setRegister($t2, 5);
-        simulate("beq", $t1.number, $t2.number, offset);
-        assertRegister(pc, cpu, PC);
+        row.execute(cpu);
+        assertRegister(row.target(), cpu, PC);
         assertNoRegisteredDelaySlot(cpu);
+        assertRegister(row.returnAddressWithoutDelayedBranching, cpu, row.linkRegister);
     }
 
-    // the program continues with the next instruction, it is not in a delay slot
-    @Test
-    void bneNotTakenWithoutDelayedBranching() throws Exception {
+    // delayed branching off, a setting of MARS: the program goes on with the next instruction, not in a delay slot
+    @BranchesNotTaken
+    void notTakenWithoutDelayedBranching(@AggregateWith(Row.Aggregator.class) Row row) throws Exception {
         Globals.getSettings().setBooleanSettingNonPersistent(DELAYED_BRANCHING_ENABLED, false);
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, 5);
-        cpu.setRegister($t2, 5);
-        simulate("bne", $t1.number, $t2.number, 2);
-        assertRegister(0x00400004, cpu, PC);
+        row.execute(cpu);
+        assertRegister(row.pc, cpu, PC);
         assertNoRegisteredDelaySlot(cpu);
-    }
-
-    // the return address is the next instruction
-    @Test
-    void bgezalLinksWithoutDelayedBranching() throws Exception {
-        Globals.getSettings().setBooleanSettingNonPersistent(DELAYED_BRANCHING_ENABLED, false);
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, 0);
-        simulate("bgezal", $t1.number, 2);
-        assertRegister(0x00400004, cpu, $ra);
-    }
-
-    @Test
-    void jWithoutDelayedBranching() throws Exception {
-        Globals.getSettings().setBooleanSettingNonPersistent(DELAYED_BRANCHING_ENABLED, false);
-        cpu.setRegister(PC, 0x00400004);
-        simulate("j", 0x00100003);
-        assertRegister(0x0040000c, cpu, PC);
-        assertNoRegisteredDelaySlot(cpu);
+        assertRegister(row.returnAddressWithoutDelayedBranching, cpu, row.linkRegister);
     }
 
     // A taken branch or jump in the delay slot of a branch that is not taken. MIPS32 does not define a branch in a
