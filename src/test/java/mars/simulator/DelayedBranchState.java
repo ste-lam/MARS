@@ -8,9 +8,9 @@ public final class DelayedBranchState {
     private DelayedBranchState() {
     }
 
-    /** the target the instruction registered, empty if it registered none */
+    /** the registered target, whether its delay slot is registered or the next instruction is in it; empty if none */
     public static OptionalInt getRegisteredTarget() {
-        return DelayedBranch.isRegistered() && DelayedBranch.hasBranchTarget() ? OptionalInt.of(DelayedBranch.getBranchTargetAddress()) : OptionalInt.empty();
+        return DelayedBranch.hasBranchTarget() ? OptionalInt.of(DelayedBranch.getBranchTargetAddress()) : OptionalInt.empty();
     }
 
     /** the instruction registered a delay slot, with or without a target */

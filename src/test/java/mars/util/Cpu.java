@@ -243,7 +243,7 @@ public final class Cpu {
         return Coprocessor1.getConditionFlags();
     }
 
-    /** The target the instruction registered, empty if it registered none. */
+    /** The registered target, whether its delay slot is registered or the next instruction is in it; empty if none. */
     public OptionalInt getRegisteredTarget() {
         return DelayedBranchState.getRegisteredTarget();
     }

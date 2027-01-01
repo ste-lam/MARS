@@ -195,6 +195,14 @@ class CpuTest {
         assertEquals(OptionalInt.of(target), cpu.getRegisteredTarget());
     }
 
+    // the delay slot is not registered any more but the next instruction, the target stays
+    @Test
+    void registeredTargetIsReadInTheDelaySlot() {
+        cpu.reset();
+        cpu.setInDelaySlot(0x0040000c);
+        assertEquals(OptionalInt.of(0x0040000c), cpu.getRegisteredTarget());
+    }
+
     @Test
     void branchNotTakenRegistersNoTarget() {
         cpu.reset();
