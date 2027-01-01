@@ -17,6 +17,7 @@ import static mars.util.Cpu.Gpr.$t2;
 import static mars.util.Cpu.Special.PC;
 import static mars.util.InstructionSimulator.simulate;
 import static mars.util.StateAssertions.assertBranchTarget;
+import static mars.util.StateAssertions.assertDelaySlotWithoutTarget;
 import static mars.util.StateAssertions.assertNoBranch;
 import static mars.util.StateAssertions.assertRegister;
 
@@ -25,7 +26,7 @@ import static mars.util.StateAssertions.assertRegister;
  * The simulator has already moved the pc to the next instruction when it calls the simulation code:
  * a pc of 0x00400004 belongs to an instruction at 0x00400000 and is the address of its delay slot.
  * A branch that is taken registers its target, the simulator goes there after the delay slot.
- * A branch that is not taken has a delay slot too, but registers no target.
+ * A branch that is not taken has a delay slot too, but without a target.
  * The last operand of a branch is the offset in instructions, the one of j and jal the instr_index.
  * Only the tests with the name ...WithoutDelayedBranching show a setting of MARS, which is described in its help:
  * no delay slot, the instruction changes the pc itself.
@@ -66,7 +67,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, value2);
         simulate("beq", $t1.number, $t2.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertDelaySlotWithoutTarget(cpu);
     }
 
     // pc | offset in instructions, counted from the next instruction
@@ -109,7 +110,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, 5);
         simulate("bne", $t1.number, $t2.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertDelaySlotWithoutTarget(cpu);
     }
 
     // the program continues with the next instruction, it is not in a delay slot
@@ -147,7 +148,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bgez", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertDelaySlotWithoutTarget(cpu);
     }
 
     // taken
@@ -183,7 +184,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bgezal", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertDelaySlotWithoutTarget(cpu);
     }
 
     // the return address is behind the delay slot
@@ -230,7 +231,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bgtz", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertDelaySlotWithoutTarget(cpu);
     }
 
     @ParameterizedTest
@@ -254,7 +255,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, 1);
         simulate("blez", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertDelaySlotWithoutTarget(cpu);
     }
 
     @ParameterizedTest
@@ -280,7 +281,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bltz", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertDelaySlotWithoutTarget(cpu);
     }
 
     // taken
@@ -316,7 +317,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bltzal", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertDelaySlotWithoutTarget(cpu);
     }
 
     // the return address is behind the delay slot
@@ -351,7 +352,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, 0b00000001);
         simulate("bc1f", 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertDelaySlotWithoutTarget(cpu);
     }
 
     // cc | FCCR
@@ -379,7 +380,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, fccr);
         simulate("bc1f", cc, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertDelaySlotWithoutTarget(cpu);
     }
 
     // without a condition code FCC0 is used, the lowest bit
@@ -401,7 +402,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, 0b11111110);
         simulate("bc1t", 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertDelaySlotWithoutTarget(cpu);
     }
 
     // cc | FCCR
@@ -429,7 +430,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, fccr);
         simulate("bc1t", cc, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoBranch(cpu);
+        assertDelaySlotWithoutTarget(cpu);
     }
 
     // target | pc | instr_index
