@@ -57,7 +57,7 @@ tasks.named<Jar>("jar") {
 val unversionedJar = tasks.register<Copy>("unversionedJar") {
     description = "A jar package without its version."
     from(tasks.jar)
-    into(layout.buildDirectory.dir("release"))
+    into(layout.buildDirectory.dir("distributions"))
     val fileName = project.name + ".jar"
     rename { fileName }
 }

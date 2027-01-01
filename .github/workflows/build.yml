@@ -72,13 +72,6 @@ jobs:
           path: build/distributions/*
           if-no-files-found: error
 
-      # an artifact of its own, so that Mars.jar is not put into a directory with the distributions
-      - uses: actions/upload-artifact@v7
-        with:
-          name: Mars-jar
-          path: build/release/Mars.jar
-          if-no-files-found: error
-
       - uses: actions/upload-artifact@v7
         with:
           name: Mars-javadoc
