@@ -3,10 +3,16 @@ package mars.mips.instructions;
 import mars.Globals;
 import mars.util.Bits;
 import mars.util.Cpu;
+import mars.util.Operands;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ParameterContext;
+import org.junit.jupiter.params.aggregator.ArgumentsAccessor;
+import org.junit.jupiter.params.aggregator.ArgumentsAggregator;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+
+import java.util.OptionalInt;
 
 import static mars.Settings.DELAYED_BRANCHING_ENABLED;
 import static mars.util.Cpu.Fcr.FCCR;
@@ -498,5 +504,63 @@ class BasicBranchExecutionTest {
         assertNoRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0, cpu); // the one of the jump
         assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
+    }
+
+    /**
+     * A row of the tables of branches and jumps: the instruction with its inputs and the values it has to produce
+     * whatever the state of the delayed branch is. The columns: operator | operands | pc | $t1 | $t2 | FCCR |
+     * target (empty: not taken) | link register | return address | return address without delayed branching.
+     * 0xDEAD_BEEF in a register column is the value of @BeforeEach: the instruction does not read the register, or
+     * does not change the link register.
+     */
+    static final class Row {
+        final String operator;
+        final int[] operands;
+        final int pc;
+        final int t1;
+        final int t2;
+        final int fccr;
+        private final OptionalInt target;
+        final Cpu.Gpr linkRegister;
+        final int returnAddress;
+        final int returnAddressWithoutDelayedBranching;
+
+        private Row(ArgumentsAccessor columns) {
+            Bits.Converter bits = new Bits.Converter();
+            operator = columns.getString(0);
+            operands = (int[]) new Operands.Converter().convert(columns.getString(1), int[].class);
+            pc = (int) bits.convert(columns.getString(2), int.class);
+            t1 = (int) bits.convert(columns.getString(3), int.class);
+            t2 = (int) bits.convert(columns.getString(4), int.class);
+            fccr = (int) bits.convert(columns.getString(5), int.class);
+            String targetColumn = columns.getString(6);
+            target = targetColumn == null ? OptionalInt.empty() : OptionalInt.of((int) bits.convert(targetColumn, int.class));
+            linkRegister = Cpu.Gpr.valueOf(columns.getString(7));
+            returnAddress = (int) bits.convert(columns.getString(8), int.class);
+            returnAddressWithoutDelayedBranching = (int) bits.convert(columns.getString(9), int.class);
+        }
+
+        /** The target of a taken branch or jump. */
+        int target() {
+            return target.orElseThrow(() -> new IllegalStateException("a branch that is not taken has no target: " + operator));
+        }
+
+        /** Sets the pc, $t1, $t2 and FCCR and executes the instruction. */
+        void execute(Cpu cpu) throws Exception {
+            cpu.setRegister(PC, pc);
+            cpu.setRegister($t1, t1);
+            cpu.setRegister($t2, t2);
+            cpu.setRegister(FCCR, fccr);
+            simulate(operator, operands);
+        }
+
+        static final class Aggregator implements ArgumentsAggregator {
+            @Override
+            public Object aggregateArguments(ArgumentsAccessor columns, ParameterContext context) {
+                if (columns.size() != 10)
+                    throw new IllegalArgumentException("a row has 10 columns, not " + columns.size() + ": " + columns.toList());
+                return new Row(columns);
+            }
+        }
     }
 }
