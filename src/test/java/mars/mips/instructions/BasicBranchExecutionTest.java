@@ -277,6 +277,7 @@ class BasicBranchExecutionTest {
         assertRegister(pc, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(target, cpu);
+        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
     }
 
     @Test
@@ -288,36 +289,22 @@ class BasicBranchExecutionTest {
         assertNoRegisteredDelaySlot(cpu);
     }
 
-    @Test
-    void jDoesNotLink() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($ra, 0xDEAD_BEEF);
-        simulate("j", 0x00100003);
-        assertRegister(0xDEAD_BEEF, cpu, $ra);
-    }
-
-    // target | pc | instr_index
+    // the return address is behind the delay slot
+    // target | pc | instr_index | return address
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "0x0040000c | 0x00400004 | 0x00100003", // an ordinary case
-            "0x00000000 | 0x00400004 | 0x00000000", // smallest instr_index
-            "0x0ffffffc | 0x00400004 | 0x03ffffff", // largest instr_index
-            "0xf040000c | 0xf0400004 | 0x00100003"  // the upper 4 bits come from the pc
+            "0x0040000c | 0x00400004 | 0x00100003 | 0x00400008", // an ordinary case
+            "0x00000000 | 0x00400004 | 0x00000000 | 0x00400008", // smallest instr_index
+            "0x0ffffffc | 0x00400004 | 0x03ffffff | 0x00400008", // largest instr_index
+            "0xf040000c | 0xf0400004 | 0x00100003 | 0xf0400008"  // the upper 4 bits come from the pc
     })
-    void jal(@Bits int target, @Bits int pc, int instrIndex) throws Exception {
+    void jal(@Bits int target, @Bits int pc, int instrIndex, @Bits int returnAddress) throws Exception {
         cpu.setRegister(PC, pc);
         simulate("jal", instrIndex);
         assertRegister(pc, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(target, cpu);
-    }
-
-    // the return address is behind the delay slot
-    @Test
-    void jalLinks() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        simulate("jal", 0x00100003);
-        assertRegister(0x00400008, cpu, $ra);
+        assertRegister(returnAddress, cpu, $ra);
     }
 
     @Test
@@ -328,17 +315,10 @@ class BasicBranchExecutionTest {
         assertRegister(0x00400004, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
+        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
     }
 
-    @Test
-    void jrDoesNotLink() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, 0x0040000c);
-        cpu.setRegister($ra, 0xDEAD_BEEF);
-        simulate("jr", $t1.number);
-        assertRegister(0xDEAD_BEEF, cpu, $ra);
-    }
-
+    // the return address is behind the delay slot, in the named register
     @Test
     void jalr() throws Exception {
         cpu.setRegister(PC, 0x00400004);
@@ -347,20 +327,11 @@ class BasicBranchExecutionTest {
         assertRegister(0x00400004, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
-    }
-
-    // the return address is behind the delay slot
-    @Test
-    void jalrLinksInTheNamedRegister() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, 0xDEAD_BEEF);
-        cpu.setRegister($t2, 0x0040000c);
-        cpu.setRegister($ra, 0xDEAD_BEEF);
-        simulate("jalr", $t1.number, $t2.number);
         assertRegister(0x00400008, cpu, $t1);
         assertRegister(0xDEAD_BEEF, cpu, $ra);
     }
 
+    // the return address is behind the delay slot
     @Test
     void jalrWithImpliedRa() throws Exception {
         cpu.setRegister(PC, 0x00400004);
@@ -369,14 +340,6 @@ class BasicBranchExecutionTest {
         assertRegister(0x00400004, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
-    }
-
-    // the return address is behind the delay slot
-    @Test
-    void jalrWithImpliedRaLinks() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, 0x0040000c);
-        simulate("jalr", $t1.number);
         assertRegister(0x00400008, cpu, $ra);
     }
 
