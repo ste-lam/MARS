@@ -245,21 +245,23 @@ public final class Cpu {
 
     /** The registered target, whether its delay slot is registered or the next instruction is in it; empty if none. */
     public OptionalInt getRegisteredTarget() {
-        return DelayedBranchState.getRegisteredTarget();
+        return DelayedBranchState.hasBranchTarget() ? OptionalInt.of(DelayedBranchState.getBranchTargetAddress()) : OptionalInt.empty();
     }
 
     /** Whether the instruction registered a delay slot, with or without a target. */
     public boolean isDelaySlotRegistered() {
-        return DelayedBranchState.isDelaySlotRegistered();
+        return DelayedBranchState.isRegistered();
     }
 
     /** The next instruction is in the delay slot of a branch that is not taken: no target is registered. */
     public void setInDelaySlot() {
-        DelayedBranchState.setInDelaySlot();
+        DelayedBranch.registerDelay();
+        DelayedBranchState.trigger();
     }
 
     /** The next instruction is in the delay slot of a taken branch or jump, which registered the target. */
     public void setInDelaySlot(int registeredTarget) {
-        DelayedBranchState.setInDelaySlot(registeredTarget);
+        DelayedBranch.register(registeredTarget);
+        DelayedBranchState.trigger();
     }
 }
