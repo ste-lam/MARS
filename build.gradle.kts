@@ -54,16 +54,16 @@ tasks.named<Jar>("jar") {
     }
 }
 
-// the runnable jar is also published as Mars.jar, as before; people download it directly
-// and link to releases/latest/download/Mars.jar
-val marsJar = tasks.register<Copy>("marsJar") {
+val unversionedJar = tasks.register<Copy>("unversionedJar") {
+    description = "A jar package without its version."
+    val fileName = project.name + ".jar" // read when the task is configured, not when it runs
     from(tasks.jar)
     into(layout.buildDirectory.dir("release"))
-    rename { "Mars.jar" }
+    rename { fileName }
 }
 
 tasks.assemble {
-    dependsOn(marsJar)
+    dependsOn(unversionedJar)
 }
 
 tasks.withType<Test>().configureEach {
