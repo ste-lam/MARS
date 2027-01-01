@@ -679,6 +679,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, value2);
         simulate(operator, $t1.number, $t2.number, 2);
         assertNoDelaySlotRegistered(cpu);
+        assertRegisteredTarget(0, cpu); // the one of the jump
     }
 
     // operator | value
@@ -697,6 +698,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate(operator, $t1.number, 2);
         assertNoDelaySlotRegistered(cpu);
+        assertRegisteredTarget(0, cpu); // the one of the jump
     }
 
     // operator | FCCR
@@ -711,6 +713,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, fccr);
         simulate(operator, 2);
         assertNoDelaySlotRegistered(cpu);
+        assertRegisteredTarget(0, cpu); // the one of the jump
     }
 
     // operator | cc | FCCR
@@ -725,5 +728,6 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, fccr);
         simulate(operator, cc, 2);
         assertNoDelaySlotRegistered(cpu);
+        assertRegisteredTarget(0, cpu); // the one of the jump
     }
 }
