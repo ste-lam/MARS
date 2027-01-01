@@ -71,10 +71,13 @@ public final class StateAssertions {
         assertionFailure().message("delay slot").expected("without target").actual(target.isPresent() ? address(target.getAsInt()) : "no delay slot").buildAndThrow();
     }
 
+    /** the instruction registers no delay slot, with or without a target */
     public static void assertNoBranch(Cpu cpu) {
         OptionalInt target = cpu.getBranchTarget();
         if (target.isPresent())
             assertionFailure().message("branch target").expected("no branch").actual(address(target.getAsInt())).buildAndThrow();
+        if (cpu.hasDelaySlotWithoutTarget())
+            assertionFailure().message("branch target").expected("no branch").actual("delay slot without target").buildAndThrow();
     }
 
     private static void assertWord(int expected, int actual, String place) {

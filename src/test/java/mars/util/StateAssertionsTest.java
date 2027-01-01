@@ -164,6 +164,14 @@ class StateAssertionsTest {
         assertNoBranch(cpu);
     }
 
+    // a branch that is not taken registers a delay slot too
+    @Test
+    void unexpectedDelaySlotWithoutTarget() {
+        DelayedBranch.registerDelay();
+        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertNoBranch(cpu));
+        assertEquals("branch target ==> expected: <no branch> but was: <delay slot without target>", error.getMessage());
+    }
+
     // 0 is an address, not the absence of a branch
     @Test
     void unexpectedBranch() {
