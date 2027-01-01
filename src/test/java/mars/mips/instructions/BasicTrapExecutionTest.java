@@ -225,7 +225,7 @@ class BasicTrapExecutionTest {
         cpu.setRegister($t1, value1);
         cpu.setRegister($t2, value2);
         cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot(0);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate(operator, $t1.number, $t2.number));
         assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);

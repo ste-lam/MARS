@@ -56,17 +56,6 @@ class BasicExceptionExecutionTest {
     @Test
     void breakRaisesAnExceptionInADelaySlot() throws Exception {
         cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot(0);
-        assertThrows(ProcessingException.class, () -> simulate("break"));
-        assertRegister(CAUSE_BREAKPOINT_IN_A_DELAY_SLOT, cpu, CAUSE);
-        assertRegister(0x00400000, cpu, EPC);
-        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
-    }
-
-    // a branch that is not taken has a delay slot too
-    @Test
-    void breakRaisesAnExceptionInTheDelaySlotOfABranchNotTaken() throws Exception {
-        cpu.setRegister(PC, 0x00400008);
         cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("break"));
         assertRegister(CAUSE_BREAKPOINT_IN_A_DELAY_SLOT, cpu, CAUSE);
@@ -176,7 +165,7 @@ class BasicExceptionExecutionTest {
     @Test
     void exceptionInADelaySlotOfTheHandlerDoesNotSetBd() {
         cpu.setRegister(STATUS, STATUS_WITH_EXL);
-        cpu.setInDelaySlot(0);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("teq", $zero.number, $zero.number));
         assertRegister(CAUSE_TRAP, cpu, CAUSE);
     }

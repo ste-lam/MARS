@@ -89,7 +89,7 @@ class BasicSignExtendedImmediateExecutionTest {
     void addiOverflowInADelaySlot() throws Exception {
         cpu.setRegister($t2, 2147483647);
         cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot(0);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate("addi", $t1.number, $t2.number, 1));
         assertRegister(CAUSE_OVERFLOW_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -371,7 +371,7 @@ class BasicSignExtendedImmediateExecutionTest {
     void trapImmediateInADelaySlot(String operator, int value, int immediate) throws Exception {
         cpu.setRegister($t1, value);
         cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot(0);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate(operator, $t1.number, immediate));
         assertRegister(CAUSE_TRAP_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);

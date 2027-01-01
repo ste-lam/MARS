@@ -368,7 +368,7 @@ class BasicLoadStoreExecutionTest {
     void loadFromAMisalignedAddressInADelaySlot(String operator) throws Exception {
         cpu.setRegister($t2, 0x10010001 + 100);
         cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot(0);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate(operator, 2, -100, $t2.number));
         assertRegister(CAUSE_LOAD_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
@@ -407,7 +407,7 @@ class BasicLoadStoreExecutionTest {
     void storeToAMisalignedAddressInADelaySlot(String operator) throws Exception {
         cpu.setRegister($t2, 0x10010001 + 100);
         cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot(0);
+        cpu.setInDelaySlot();
         assertThrows(ProcessingException.class, () -> simulate(operator, 2, -100, $t2.number));
         assertRegister(CAUSE_STORE_ADDRESS_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);
