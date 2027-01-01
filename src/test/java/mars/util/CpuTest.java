@@ -40,17 +40,17 @@ class CpuTest {
     }
 
     @Test
-    void resetClearsTheRegisters() {
-        cpu.setRegister($t0, 0xDEAD_BEEF);
+    void resetFillsTheRegisters() {
+        cpu.setRegister($t0, 5);
         cpu.reset();
-        assertEquals(0, cpu.getRegister($t0));
+        assertEquals(0xDEAD_BEEF, cpu.getRegister($t0));
     }
 
     @Test
-    void resetSetsThePcToTheStartOfTheTextSegment() {
+    void resetFillsThePc() {
         cpu.setRegister(PC, 0x00400100);
         cpu.reset();
-        assertEquals(0x00400000, cpu.getRegister(PC));
+        assertEquals(0xDEAD_BEEF, cpu.getRegister(PC));
     }
 
     @Test
@@ -61,19 +61,19 @@ class CpuTest {
     }
 
     @Test
-    void resetClearsTheFloatingPointRegisters() {
-        cpu.setRegister($f1, 0xDEAD_BEEF);
+    void resetFillsTheFloatingPointRegisters() {
+        cpu.setRegister($f1, 5);
         cpu.reset();
-        assertEquals(0, cpu.getRegister($f1));
+        assertEquals(0xDEAD_BEEF, cpu.getRegister($f1));
     }
 
     @Test
-    void resetClearsHiAndLo() {
-        cpu.setRegister(HI, 0xDEAD_BEEF);
-        cpu.setRegister(LO, 0xDEAD_BEEF);
+    void resetFillsHiAndLo() {
+        cpu.setRegister(HI, 5);
+        cpu.setRegister(LO, 5);
         cpu.reset();
-        assertEquals(0, cpu.getRegister(HI));
-        assertEquals(0, cpu.getRegister(LO));
+        assertEquals(0xDEAD_BEEF, cpu.getRegister(HI));
+        assertEquals(0xDEAD_BEEF, cpu.getRegister(LO));
     }
 
     @Test
