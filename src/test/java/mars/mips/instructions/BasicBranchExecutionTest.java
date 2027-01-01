@@ -59,6 +59,7 @@ class BasicBranchExecutionTest {
         assertRegister(0x00400004, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
+        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
     }
 
     // operator | value1 | value2
@@ -77,56 +78,59 @@ class BasicBranchExecutionTest {
         assertRegister(0x00400004, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
+        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
     }
 
-    // operator | value
+    // operator | value | $ra: bgezal and bltzal link, taken or not
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "bgez   | 0",           // equal
-            "bgez   | 1",           // smallest value above 0
-            "bgezal | 0",           // equal
-            "bgezal | 1",           // smallest value above 0
-            "bgtz   | 1",           // smallest value above 0
-            "blez   | -1",          // largest value below 0
-            "blez   | 0",           // equal
-            "blez   | -2147483648", // only the sign bit
-            "bltz   | -1",          // largest value below 0
-            "bltz   | -2147483648", // only the sign bit
-            "bltzal | -1",          // largest value below 0
-            "bltzal | -2147483648"  // only the sign bit
+            "bgez   | 0           | 0xDEAD_BEEF", // equal
+            "bgez   | 1           | 0xDEAD_BEEF", // smallest value above 0
+            "bgezal | 0           | 0x00400008",  // equal
+            "bgezal | 1           | 0x00400008",  // smallest value above 0
+            "bgtz   | 1           | 0xDEAD_BEEF", // smallest value above 0
+            "blez   | -1          | 0xDEAD_BEEF", // largest value below 0
+            "blez   | 0           | 0xDEAD_BEEF", // equal
+            "blez   | -2147483648 | 0xDEAD_BEEF", // only the sign bit
+            "bltz   | -1          | 0xDEAD_BEEF", // largest value below 0
+            "bltz   | -2147483648 | 0xDEAD_BEEF", // only the sign bit
+            "bltzal | -1          | 0x00400008",  // largest value below 0
+            "bltzal | -2147483648 | 0x00400008"   // only the sign bit
     })
-    void branchOnOneRegisterTaken(String operator, int value) throws Exception {
+    void branchOnOneRegisterTaken(String operator, int value, @Bits int ra) throws Exception {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
         simulate(operator, $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
+        assertRegister(ra, cpu, $ra);
     }
 
-    // operator | value
+    // operator | value | $ra: bgezal and bltzal link, taken or not
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "bgez   | -1",          // largest value below 0
-            "bgez   | -2147483648", // only the sign bit
-            "bgezal | -1",          // largest value below 0
-            "bgezal | -2147483648", // only the sign bit
-            "bgtz   | -1",          // largest value below 0
-            "bgtz   | 0",           // equal
-            "bgtz   | -2147483648", // only the sign bit
-            "blez   | 1",           // smallest value above 0
-            "bltz   | 0",           // equal
-            "bltz   | 1",           // smallest value above 0
-            "bltzal | 0",           // equal
-            "bltzal | 1"            // smallest value above 0
+            "bgez   | -1          | 0xDEAD_BEEF", // largest value below 0
+            "bgez   | -2147483648 | 0xDEAD_BEEF", // only the sign bit
+            "bgezal | -1          | 0x00400008",  // largest value below 0
+            "bgezal | -2147483648 | 0x00400008",  // only the sign bit
+            "bgtz   | -1          | 0xDEAD_BEEF", // largest value below 0
+            "bgtz   | 0           | 0xDEAD_BEEF", // equal
+            "bgtz   | -2147483648 | 0xDEAD_BEEF", // only the sign bit
+            "blez   | 1           | 0xDEAD_BEEF", // smallest value above 0
+            "bltz   | 0           | 0xDEAD_BEEF", // equal
+            "bltz   | 1           | 0xDEAD_BEEF", // smallest value above 0
+            "bltzal | 0           | 0x00400008",  // equal
+            "bltzal | 1           | 0x00400008"   // smallest value above 0
     })
-    void branchOnOneRegisterNotTaken(String operator, int value) throws Exception {
+    void branchOnOneRegisterNotTaken(String operator, int value, @Bits int ra) throws Exception {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
         simulate(operator, $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
+        assertRegister(ra, cpu, $ra);
     }
 
     // without a condition code FCC0 is used, the lowest bit
@@ -143,6 +147,7 @@ class BasicBranchExecutionTest {
         assertRegister(0x00400004, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
+        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
     }
 
     // without a condition code FCC0 is used, the lowest bit
@@ -159,6 +164,7 @@ class BasicBranchExecutionTest {
         assertRegister(0x00400004, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
+        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
     }
 
     // operator | cc | FCCR
@@ -176,6 +182,7 @@ class BasicBranchExecutionTest {
         assertRegister(0x00400004, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
+        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
     }
 
     // operator | cc | FCCR
@@ -193,6 +200,7 @@ class BasicBranchExecutionTest {
         assertRegister(0x00400004, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
+        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
     }
 
     // pc | offset in instructions, counted from the next instruction
@@ -221,36 +229,6 @@ class BasicBranchExecutionTest {
         simulate("bne", $t1.number, $t2.number, 2);
         assertRegister(0x00400004, cpu, PC);
         assertNoRegisteredDelaySlot(cpu);
-    }
-
-    // operator | value
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "bgez | 0",  // taken
-            "bltz | -1"  // taken
-    })
-    void branchDoesNotLink(String operator, int value) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value);
-        cpu.setRegister($ra, 0xDEAD_BEEF);
-        simulate(operator, $t1.number, 2);
-        assertRegister(0xDEAD_BEEF, cpu, $ra);
-    }
-
-    // the return address is behind the delay slot
-    // operator | value
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "bgezal | 0",  // taken
-            "bgezal | -1", // not taken, links nevertheless
-            "bltzal | -1", // taken
-            "bltzal | 0"   // not taken, links nevertheless
-    })
-    void branchAndLinkLinks(String operator, int value) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value);
-        simulate(operator, $t1.number, 2);
-        assertRegister(0x00400008, cpu, $ra);
     }
 
     // the return address is the next instruction
@@ -357,24 +335,26 @@ class BasicBranchExecutionTest {
         simulate(operator, $t1.number, $t2.number, -1);
         assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x00400000, cpu);
+        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
     }
 
-    // operator | value that takes the branch
+    // operator | value that takes the branch | $ra: bgezal and bltzal link, taken or not
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "bgez   | 0",
-            "bgezal | 0",
-            "bgtz   | 1",
-            "blez   | 0",
-            "bltz   | -1",
-            "bltzal | -1"
+            "bgez   | 0  | 0xDEAD_BEEF",
+            "bgezal | 0  | 0x00400008",
+            "bgtz   | 1  | 0xDEAD_BEEF",
+            "blez   | 0  | 0xDEAD_BEEF",
+            "bltz   | -1 | 0xDEAD_BEEF",
+            "bltzal | -1 | 0x00400008"
     })
-    void branchOnOneRegisterBackward(String operator, int value) throws Exception {
+    void branchOnOneRegisterBackward(String operator, int value, @Bits int ra) throws Exception {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
         simulate(operator, $t1.number, -1);
         assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x00400000, cpu);
+        assertRegister(ra, cpu, $ra);
     }
 
     // operator | FCCR
@@ -389,6 +369,7 @@ class BasicBranchExecutionTest {
         simulate(operator, -1);
         assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x00400000, cpu);
+        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
     }
 
     // operator | FCCR
@@ -403,6 +384,7 @@ class BasicBranchExecutionTest {
         simulate(operator, 1, -1);
         assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x00400000, cpu);
+        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
     }
 
     // A taken branch or jump in the delay slot of a branch that is not taken. MIPS32 does not define a branch in a
@@ -448,25 +430,27 @@ class BasicBranchExecutionTest {
         simulate(operator, $t1.number, $t2.number, 2);
         assertNoRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0, cpu); // the one of the jump
+        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
     }
 
-    // operator | value
+    // operator | value | $ra: bgezal and bltzal link, taken or not
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "bgez   | -1",
-            "bgezal | -1",
-            "bgtz   | 0",
-            "blez   | 1",
-            "bltz   | 0",
-            "bltzal | 0"
+            "bgez   | -1 | 0xDEAD_BEEF",
+            "bgezal | -1 | 0x0040000c",
+            "bgtz   | 0  | 0xDEAD_BEEF",
+            "blez   | 1  | 0xDEAD_BEEF",
+            "bltz   | 0  | 0xDEAD_BEEF",
+            "bltzal | 0  | 0x0040000c"
     })
-    void branchOnOneRegisterNotTakenInADelaySlot(String operator, int value) throws Exception {
+    void branchOnOneRegisterNotTakenInADelaySlot(String operator, int value, @Bits int ra) throws Exception {
         cpu.setRegister(PC, 0x00400008);
         cpu.setInDelaySlot(0);
         cpu.setRegister($t1, value);
         simulate(operator, $t1.number, 2);
         assertNoRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0, cpu); // the one of the jump
+        assertRegister(ra, cpu, $ra);
     }
 
     // operator | FCCR
@@ -482,6 +466,7 @@ class BasicBranchExecutionTest {
         simulate(operator, 2);
         assertNoRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0, cpu); // the one of the jump
+        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
     }
 
     // operator | cc | FCCR
@@ -497,5 +482,6 @@ class BasicBranchExecutionTest {
         simulate(operator, cc, 2);
         assertNoRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0, cpu); // the one of the jump
+        assertRegister(0xDEAD_BEEF, cpu, $ra); // does not link
     }
 }
