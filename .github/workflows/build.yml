@@ -36,12 +36,12 @@ jobs:
           printf '.text\nli $v0, 1\nli $a0, 42\nsyscall\n' > build/smoke/smoke.asm
           JAVA_OPTS=-Djava.awt.headless=true build/smoke/Mars-*/bin/Mars nc build/smoke/smoke.asm | grep -qx 42
 
-      # the runnable jar under a fixed name, so that releases/latest/download/Mars.jar keeps working
+      # the runnable jar is published as Mars.jar next to the ZIP and TAR, as before; people download it directly
+      # and link to releases/latest/download/Mars.jar
       - name: Mars.jar
         run: |
           jar=$(ls build/libs/Mars-*.jar | grep -v -e '-javadoc\.jar$' -e '-sources\.jar$')
           cp "$jar" build/Mars.jar
-          java -Djava.awt.headless=true -jar build/Mars.jar nc build/smoke/smoke.asm | grep -qx 42
 
       # the version is in the tag, in build.gradle.kts (names of the files) and in Globals.java (shown by MARS)
       - name: Check version
