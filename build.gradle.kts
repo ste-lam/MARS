@@ -54,6 +54,18 @@ tasks.named<Jar>("jar") {
     }
 }
 
+// the runnable jar is also published as Mars.jar, as before; people download it directly
+// and link to releases/latest/download/Mars.jar
+val marsJar by tasks.registering(Copy::class) {
+    from(tasks.jar)
+    into(layout.buildDirectory.dir("release"))
+    rename { "Mars.jar" }
+}
+
+tasks.assemble {
+    dependsOn(marsJar)
+}
+
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
 }
