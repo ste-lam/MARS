@@ -7,7 +7,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import static mars.Settings.DELAYED_BRANCHING_ENABLED;
 import static mars.util.Cpu.Fcr.FCCR;
@@ -224,26 +223,33 @@ class BasicBranchExecutionTest {
         assertNoRegisteredDelaySlot(cpu);
     }
 
-    // taken
-    @Test
-    void bgezDoesNotLink() throws Exception {
+    // operator | value
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "bgez | 0",  // taken
+            "bltz | -1"  // taken
+    })
+    void branchDoesNotLink(String operator, int value) throws Exception {
         cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, 0);
+        cpu.setRegister($t1, value);
         cpu.setRegister($ra, 0xDEAD_BEEF);
-        simulate("bgez", $t1.number, 2);
+        simulate(operator, $t1.number, 2);
         assertRegister(0xDEAD_BEEF, cpu, $ra);
     }
 
     // the return address is behind the delay slot
+    // operator | value
     @ParameterizedTest
-    @ValueSource(ints = {
-            0, // taken
-            -1 // not taken, links nevertheless
+    @CsvSource(delimiter = '|', value = {
+            "bgezal | 0",  // taken
+            "bgezal | -1", // not taken, links nevertheless
+            "bltzal | -1", // taken
+            "bltzal | 0"   // not taken, links nevertheless
     })
-    void bgezalLinks(int value) throws Exception {
+    void branchAndLinkLinks(String operator, int value) throws Exception {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
-        simulate("bgezal", $t1.number, 2);
+        simulate(operator, $t1.number, 2);
         assertRegister(0x00400008, cpu, $ra);
     }
 
@@ -255,29 +261,6 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, 0);
         simulate("bgezal", $t1.number, 2);
         assertRegister(0x00400004, cpu, $ra);
-    }
-
-    // taken
-    @Test
-    void bltzDoesNotLink() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, -1);
-        cpu.setRegister($ra, 0xDEAD_BEEF);
-        simulate("bltz", $t1.number, 2);
-        assertRegister(0xDEAD_BEEF, cpu, $ra);
-    }
-
-    // the return address is behind the delay slot
-    @ParameterizedTest
-    @ValueSource(ints = {
-            -1, // taken
-            0   // not taken, links nevertheless
-    })
-    void bltzalLinks(int value) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value);
-        simulate("bltzal", $t1.number, 2);
-        assertRegister(0x00400008, cpu, $ra);
     }
 
     // target | pc | instr_index
