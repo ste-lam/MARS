@@ -63,6 +63,17 @@ class BasicExceptionExecutionTest {
         assertRegister(STATUS_WITH_EXL, cpu, STATUS);
     }
 
+    // a branch that is not taken has a delay slot too
+    @Test
+    void breakRaisesAnExceptionInTheDelaySlotOfABranchNotTaken() throws Exception {
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlotWithoutTarget();
+        assertThrows(ProcessingException.class, () -> simulate("break"));
+        assertRegister(CAUSE_BREAKPOINT_IN_A_DELAY_SLOT, cpu, CAUSE);
+        assertRegister(0x00400000, cpu, EPC);
+        assertRegister(STATUS_WITH_EXL, cpu, STATUS);
+    }
+
     // break has no operands: 20 bits of the instruction are free for the software, the processor ignores them
     @ParameterizedTest
     @ValueSource(ints = {
