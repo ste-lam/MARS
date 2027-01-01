@@ -4,6 +4,7 @@ import mars.Globals;
 import mars.util.Bits;
 import mars.util.Cpu;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -600,5 +601,75 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, fccr);
         simulate(operator, 1, -1);
         assertBranchTarget(0x00400000, cpu);
+    }
+
+    // A branch that is not taken, in the delay slot of a jump. MIPS32 does not define a branch in a delay slot
+    // (UNPREDICTABLE). MARS before branches that are not taken got a delay slot and a classic pipeline agree: the
+    // branch registers nothing, the jump takes effect after it. One row for each branch that registers the
+    // instruction after its delay slot when it is not taken.
+
+    // operator | value1 | value2
+    @Disabled("known defect: the branch delays the jump by one instruction")
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "beq | 5 | 4",
+            "bne | 5 | 5"
+    })
+    void branchOnTwoRegistersNotTakenInADelaySlotKnownDefect(String operator, int value1, int value2) throws Exception {
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
+        cpu.setRegister($t1, value1);
+        cpu.setRegister($t2, value2);
+        simulate(operator, $t1.number, $t2.number, 2);
+        assertNoBranch(cpu);
+    }
+
+    // operator | value
+    @Disabled("known defect: the branch delays the jump by one instruction")
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "bgez   | -1",
+            "bgezal | -1",
+            "bgtz   | 0",
+            "blez   | 1",
+            "bltz   | 0",
+            "bltzal | 0"
+    })
+    void branchOnOneRegisterNotTakenInADelaySlotKnownDefect(String operator, int value) throws Exception {
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
+        cpu.setRegister($t1, value);
+        simulate(operator, $t1.number, 2);
+        assertNoBranch(cpu);
+    }
+
+    // operator | FCCR
+    @Disabled("known defect: the branch delays the jump by one instruction")
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "bc1f | 0b00000001",
+            "bc1t | 0b11111110"
+    })
+    void branchOnTheConditionCodeNotTakenInADelaySlotKnownDefect(String operator, @Bits int fccr) throws Exception {
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
+        cpu.setRegister(FCCR, fccr);
+        simulate(operator, 2);
+        assertNoBranch(cpu);
+    }
+
+    // operator | cc | FCCR
+    @Disabled("known defect: the branch delays the jump by one instruction")
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "bc1f | 7 | 0b10000000",
+            "bc1t | 7 | 0b01111111"
+    })
+    void branchOnANamedConditionCodeNotTakenInADelaySlotKnownDefect(String operator, int cc, @Bits int fccr) throws Exception {
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlot();
+        cpu.setRegister(FCCR, fccr);
+        simulate(operator, cc, 2);
+        assertNoBranch(cpu);
     }
 }
