@@ -8,7 +8,6 @@
    import java.util.concurrent.atomic.AtomicInteger;
    import javax.swing.*;
    import java.awt.Component;
-   import java.awt.event.*;
 	
 	/*
 Copyright (c) 2003-2010,  Pete Sanderson and Kenneth Vollmar
