@@ -14,10 +14,10 @@ import static mars.util.Cpu.Fpr.$f1;
 import static mars.util.Cpu.Fpr.$f2;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Special.HI;
-import static mars.util.StateAssertions.assertBranchTarget;
-import static mars.util.StateAssertions.assertMemory;
+import static mars.util.StateAssertions.assertDelaySlot;
 import static mars.util.StateAssertions.assertDelaySlotWithoutTarget;
-import static mars.util.StateAssertions.assertNoBranch;
+import static mars.util.StateAssertions.assertMemory;
+import static mars.util.StateAssertions.assertNoDelaySlot;
 import static mars.util.StateAssertions.assertRegister;
 import static mars.util.StateAssertions.assertRegisterPair;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -122,61 +122,68 @@ class StateAssertionsTest {
     }
 
     @Test
-    void sameBranchTarget() {
+    void sameDelaySlot() {
         DelayedBranch.register(0x0040000c);
-        assertBranchTarget(0x0040000c, cpu);
+        assertDelaySlot(0x0040000c, cpu);
     }
 
     @Test
-    void differenceInTheBranchTarget() {
+    void differenceInTheTarget() {
         DelayedBranch.register(0x0040000c);
-        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertBranchTarget(0x00400010, cpu));
-        assertEquals("branch target ==> expected: <0x00400010> but was: <0x0040000c>", error.getMessage());
+        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertDelaySlot(0x00400010, cpu));
+        assertEquals("delay slot ==> expected: <0x00400010> but was: <0x0040000c>", error.getMessage());
     }
 
     @Test
-    void missingBranch() {
-        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertBranchTarget(0, cpu));
-        assertEquals("branch target ==> expected: <0x00000000> but was: <no branch>", error.getMessage());
+    void delaySlotWithoutTargetInsteadOfATarget() {
+        DelayedBranch.registerDelay();
+        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertDelaySlot(0x0040000c, cpu));
+        assertEquals("delay slot ==> expected: <0x0040000c> but was: <without target>", error.getMessage());
     }
 
     @Test
-    void delaySlotWithoutTarget() {
+    void missingDelaySlot() {
+        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertDelaySlot(0, cpu));
+        assertEquals("delay slot ==> expected: <0x00000000> but was: <none>", error.getMessage());
+    }
+
+    @Test
+    void sameDelaySlotWithoutTarget() {
         DelayedBranch.registerDelay();
         assertDelaySlotWithoutTarget(cpu);
     }
 
     @Test
-    void delaySlotWithATarget() {
+    void targetInsteadOfADelaySlotWithoutTarget() {
         DelayedBranch.register(0x0040000c);
         AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertDelaySlotWithoutTarget(cpu));
         assertEquals("delay slot ==> expected: <without target> but was: <0x0040000c>", error.getMessage());
     }
 
     @Test
-    void missingDelaySlot() {
+    void missingDelaySlotWithoutTarget() {
         AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertDelaySlotWithoutTarget(cpu));
-        assertEquals("delay slot ==> expected: <without target> but was: <no delay slot>", error.getMessage());
+        assertEquals("delay slot ==> expected: <without target> but was: <none>", error.getMessage());
     }
 
     @Test
-    void noBranch() {
-        assertNoBranch(cpu);
+    void noDelaySlot() {
+        assertNoDelaySlot(cpu);
     }
 
     // a branch that is not taken registers a delay slot too
     @Test
     void unexpectedDelaySlotWithoutTarget() {
         DelayedBranch.registerDelay();
-        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertNoBranch(cpu));
-        assertEquals("branch target ==> expected: <no branch> but was: <delay slot without target>", error.getMessage());
+        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertNoDelaySlot(cpu));
+        assertEquals("delay slot ==> expected: <none> but was: <without target>", error.getMessage());
     }
 
-    // 0 is an address, not the absence of a branch
+    // 0 is an address, not the absence of a target
     @Test
-    void unexpectedBranch() {
+    void unexpectedDelaySlot() {
         DelayedBranch.register(0);
-        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertNoBranch(cpu));
-        assertEquals("branch target ==> expected: <no branch> but was: <0x00000000>", error.getMessage());
+        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertNoDelaySlot(cpu));
+        assertEquals("delay slot ==> expected: <none> but was: <0x00000000>", error.getMessage());
     }
 }

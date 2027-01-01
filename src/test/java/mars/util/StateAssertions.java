@@ -55,29 +55,31 @@ public final class StateAssertions {
     }
 
     /** The program continues at the address after the delay slot of a jump or branch. */
-    public static void assertBranchTarget(int expectedAddress, Cpu cpu) {
+    /** the instruction registers a delay slot with the expected target, as a taken branch or jump does */
+    public static void assertDelaySlot(int expectedTarget, Cpu cpu) {
         OptionalInt target = cpu.getBranchTarget();
-        if (!target.isPresent())
-            assertionFailure().message("branch target").expected(address(expectedAddress)).actual("no branch").buildAndThrow();
-        if (expectedAddress != target.getAsInt())
-            assertionFailure().message("branch target").expected(address(expectedAddress)).actual(address(target.getAsInt())).buildAndThrow();
+        if (!target.isPresent() || target.getAsInt() != expectedTarget)
+            assertionFailure().message("delay slot").expected(address(expectedTarget)).actual(delaySlot(cpu)).buildAndThrow();
     }
 
-    /** a delay slot without a target follows, as after a branch that is not taken */
+    /** the instruction registers a delay slot without a target, as a branch that is not taken does */
     public static void assertDelaySlotWithoutTarget(Cpu cpu) {
-        if (cpu.hasDelaySlotWithoutTarget())
-            return;
-        OptionalInt target = cpu.getBranchTarget();
-        assertionFailure().message("delay slot").expected("without target").actual(target.isPresent() ? address(target.getAsInt()) : "no delay slot").buildAndThrow();
+        if (!cpu.hasDelaySlotWithoutTarget())
+            assertionFailure().message("delay slot").expected("without target").actual(delaySlot(cpu)).buildAndThrow();
     }
 
     /** the instruction registers no delay slot, with or without a target */
-    public static void assertNoBranch(Cpu cpu) {
+    public static void assertNoDelaySlot(Cpu cpu) {
+        if (cpu.getBranchTarget().isPresent() || cpu.hasDelaySlotWithoutTarget())
+            assertionFailure().message("delay slot").expected("none").actual(delaySlot(cpu)).buildAndThrow();
+    }
+
+    // the delay slot the instruction registered, as the messages show it
+    private static String delaySlot(Cpu cpu) {
         OptionalInt target = cpu.getBranchTarget();
         if (target.isPresent())
-            assertionFailure().message("branch target").expected("no branch").actual(address(target.getAsInt())).buildAndThrow();
-        if (cpu.hasDelaySlotWithoutTarget())
-            assertionFailure().message("branch target").expected("no branch").actual("delay slot without target").buildAndThrow();
+            return address(target.getAsInt());
+        return cpu.hasDelaySlotWithoutTarget() ? "without target" : "none";
     }
 
     private static void assertWord(int expected, int actual, String place) {
