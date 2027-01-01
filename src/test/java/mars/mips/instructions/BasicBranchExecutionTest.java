@@ -16,8 +16,8 @@ import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
 import static mars.util.Cpu.Special.PC;
 import static mars.util.InstructionSimulator.simulate;
-import static mars.util.StateAssertions.assertDelaySlot;
-import static mars.util.StateAssertions.assertNoDelaySlot;
+import static mars.util.StateAssertions.assertDelaySlotRegistered;
+import static mars.util.StateAssertions.assertNoDelaySlotRegistered;
 import static mars.util.StateAssertions.assertNoRegisteredTarget;
 import static mars.util.StateAssertions.assertRegister;
 import static mars.util.StateAssertions.assertRegisteredTarget;
@@ -68,7 +68,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, value2);
         simulate("beq", $t1.number, $t2.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlot(cpu);
+        assertDelaySlotRegistered(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -85,7 +85,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, 5);
         simulate("beq", $t1.number, $t2.number, offset);
         assertRegister(pc, cpu, PC);
-        assertNoDelaySlot(cpu);
+        assertNoDelaySlotRegistered(cpu);
     }
 
     // value1 | value2
@@ -112,7 +112,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, 5);
         simulate("bne", $t1.number, $t2.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlot(cpu);
+        assertDelaySlotRegistered(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -125,7 +125,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, 5);
         simulate("bne", $t1.number, $t2.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoDelaySlot(cpu);
+        assertNoDelaySlotRegistered(cpu);
     }
 
     @ParameterizedTest
@@ -151,7 +151,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bgez", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlot(cpu);
+        assertDelaySlotRegistered(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -188,7 +188,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bgezal", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlot(cpu);
+        assertDelaySlotRegistered(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -236,7 +236,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bgtz", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlot(cpu);
+        assertDelaySlotRegistered(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -261,7 +261,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, 1);
         simulate("blez", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlot(cpu);
+        assertDelaySlotRegistered(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -288,7 +288,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bltz", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlot(cpu);
+        assertDelaySlotRegistered(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -325,7 +325,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bltzal", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlot(cpu);
+        assertDelaySlotRegistered(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -361,7 +361,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, 0b00000001);
         simulate("bc1f", 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlot(cpu);
+        assertDelaySlotRegistered(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -390,7 +390,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, fccr);
         simulate("bc1f", cc, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlot(cpu);
+        assertDelaySlotRegistered(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -413,7 +413,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, 0b11111110);
         simulate("bc1t", 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlot(cpu);
+        assertDelaySlotRegistered(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -442,7 +442,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, fccr);
         simulate("bc1t", cc, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlot(cpu);
+        assertDelaySlotRegistered(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -467,7 +467,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         simulate("j", 0x00100003);
         assertRegister(0x0040000c, cpu, PC);
-        assertNoDelaySlot(cpu);
+        assertNoDelaySlotRegistered(cpu);
     }
 
     @Test
@@ -655,7 +655,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value1);
         cpu.setRegister($t2, value2);
         simulate(operator, $t1.number, $t2.number, 2);
-        assertNoDelaySlot(cpu);
+        assertNoDelaySlotRegistered(cpu);
     }
 
     // operator | value
@@ -673,7 +673,7 @@ class BasicBranchExecutionTest {
         cpu.setInDelaySlot(0);
         cpu.setRegister($t1, value);
         simulate(operator, $t1.number, 2);
-        assertNoDelaySlot(cpu);
+        assertNoDelaySlotRegistered(cpu);
     }
 
     // operator | FCCR
@@ -687,7 +687,7 @@ class BasicBranchExecutionTest {
         cpu.setInDelaySlot(0);
         cpu.setRegister(FCCR, fccr);
         simulate(operator, 2);
-        assertNoDelaySlot(cpu);
+        assertNoDelaySlotRegistered(cpu);
     }
 
     // operator | cc | FCCR
@@ -701,6 +701,6 @@ class BasicBranchExecutionTest {
         cpu.setInDelaySlot(0);
         cpu.setRegister(FCCR, fccr);
         simulate(operator, cc, 2);
-        assertNoDelaySlot(cpu);
+        assertNoDelaySlotRegistered(cpu);
     }
 }

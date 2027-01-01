@@ -210,24 +210,24 @@ class CpuTest {
     }
 
     @Test
-    void delaySlotIsRead() {
+    void registeredDelaySlotIsRead() {
         cpu.reset();
         DelayedBranch.registerDelay();
-        assertTrue(cpu.hasDelaySlot());
+        assertTrue(cpu.isDelaySlotRegistered());
     }
 
     @Test
-    void delaySlotWithARegisteredTargetIsRead() {
+    void registeredDelaySlotWithATargetIsRead() {
         cpu.reset();
         DelayedBranch.register(0x0040000c);
-        assertTrue(cpu.hasDelaySlot());
+        assertTrue(cpu.isDelaySlotRegistered());
     }
 
     @Test
-    void resetClearsTheDelaySlot() {
+    void resetClearsTheRegisteredDelaySlot() {
         DelayedBranch.registerDelay();
         cpu.reset();
-        assertFalse(cpu.hasDelaySlot());
+        assertFalse(cpu.isDelaySlotRegistered());
     }
 
     // that no target is registered shows the test of a taken branch in this delay slot (BasicBranchExecutionTest)

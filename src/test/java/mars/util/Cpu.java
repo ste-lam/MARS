@@ -249,8 +249,8 @@ public final class Cpu {
     }
 
     /** Whether the instruction registered a delay slot, with or without a target. */
-    public boolean hasDelaySlot() {
-        return DelayedBranchState.hasDelaySlot();
+    public boolean isDelaySlotRegistered() {
+        return DelayedBranchState.isDelaySlotRegistered();
     }
 
     /** The next instruction is in the delay slot of a branch that is not taken: no target is registered. */

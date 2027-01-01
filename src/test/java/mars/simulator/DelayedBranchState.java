@@ -14,7 +14,7 @@ public final class DelayedBranchState {
     }
 
     /** the instruction registered a delay slot, with or without a target */
-    public static boolean hasDelaySlot() {
+    public static boolean isDelaySlotRegistered() {
         return DelayedBranch.isRegistered();
     }
 

@@ -69,14 +69,14 @@ public final class StateAssertions {
     }
 
     /** the instruction registered a delay slot, as every branch and jump does, taken or not */
-    public static void assertDelaySlot(Cpu cpu) {
-        if (!cpu.hasDelaySlot())
+    public static void assertDelaySlotRegistered(Cpu cpu) {
+        if (!cpu.isDelaySlotRegistered())
             assertionFailure().message("delay slot").expected("registered").actual("none").buildAndThrow();
     }
 
     /** the instruction registered no delay slot, and so no target */
-    public static void assertNoDelaySlot(Cpu cpu) {
-        if (cpu.hasDelaySlot())
+    public static void assertNoDelaySlotRegistered(Cpu cpu) {
+        if (cpu.isDelaySlotRegistered())
             assertionFailure().message("delay slot").expected("none").actual("registered").buildAndThrow();
     }
 
