@@ -56,7 +56,7 @@ tasks.named<Jar>("jar") {
 
 // the runnable jar is also published as Mars.jar, as before; people download it directly
 // and link to releases/latest/download/Mars.jar
-val marsJar by tasks.registering(Copy::class) {
+val marsJar = tasks.register<Copy>("marsJar") {
     from(tasks.jar)
     into(layout.buildDirectory.dir("release"))
     rename { "Mars.jar" }
