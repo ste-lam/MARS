@@ -429,7 +429,7 @@ class BasicArithmeticExecutionTest {
         cpu.setRegister($t2, value1);
         cpu.setRegister($t3, value2);
         cpu.setRegister(PC, 0x00400008);
-        cpu.setInDelaySlot();
+        cpu.setInDelaySlot(0);
         assertThrows(ProcessingException.class, () -> simulate(operator, $t1.number, $t2.number, $t3.number));
         assertRegister(CAUSE_OVERFLOW_IN_A_DELAY_SLOT, cpu, CAUSE);
         assertRegister(0x00400000, cpu, EPC);

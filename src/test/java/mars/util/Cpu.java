@@ -243,23 +243,23 @@ public final class Cpu {
         return Coprocessor1.getConditionFlags();
     }
 
-    /** where the program continues after the delay slot, empty if the instruction has no delay slot */
-    public OptionalInt getBranchTarget() {
-        return DelayedBranchState.getTarget();
+    /** The target the instruction registered, empty if it registered none. */
+    public OptionalInt getRegisteredTarget() {
+        return DelayedBranchState.getRegisteredTarget();
     }
 
-    /** Whether the instruction registered a delay slot without a target, as a branch that is not taken does. */
-    public boolean hasDelaySlotWithoutTarget() {
-        return DelayedBranchState.hasDelaySlotWithoutTarget();
+    /** Whether the instruction registered a delay slot, with or without a target. */
+    public boolean hasDelaySlot() {
+        return DelayedBranchState.hasDelaySlot();
     }
 
-    /** The next instruction is in the delay slot of a branch that is not taken, which has no target. */
-    public void setInDelaySlotWithoutTarget() {
-        DelayedBranchState.setInDelaySlotWithoutTarget();
-    }
-
-    /** The next instruction is in the delay slot of a jump. */
+    /** The next instruction is in the delay slot of a branch that is not taken: no target is registered. */
     public void setInDelaySlot() {
         DelayedBranchState.setInDelaySlot();
+    }
+
+    /** The next instruction is in the delay slot of a taken branch or jump, which registered the target. */
+    public void setInDelaySlot(int registeredTarget) {
+        DelayedBranchState.setInDelaySlot(registeredTarget);
     }
 }

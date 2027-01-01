@@ -189,55 +189,48 @@ class CpuTest {
 
     @ParameterizedTest
     @ValueSource(ints = {0x0040000c, 0}) // 0 is an address, not the absence of a target
-    void branchTargetIsRead(int target) {
+    void registeredTargetIsRead(int target) {
         cpu.reset();
         DelayedBranch.register(target);
-        assertEquals(OptionalInt.of(target), cpu.getBranchTarget());
+        assertEquals(OptionalInt.of(target), cpu.getRegisteredTarget());
     }
 
     @Test
-    void resetClearsTheBranchTarget() {
-        DelayedBranch.register(0x0040000c);
-        cpu.reset();
-        assertEquals(OptionalInt.empty(), cpu.getBranchTarget());
-    }
-
-    @Test
-    void delaySlotWithoutTargetIsRead() {
+    void branchNotTakenRegistersNoTarget() {
         cpu.reset();
         DelayedBranch.registerDelay();
-        assertTrue(cpu.hasDelaySlotWithoutTarget());
+        assertEquals(OptionalInt.empty(), cpu.getRegisteredTarget());
     }
 
     @Test
-    void delaySlotWithATargetIsNotWithoutTarget() {
+    void resetClearsTheRegisteredTarget() {
+        DelayedBranch.register(0x0040000c);
+        cpu.reset();
+        assertEquals(OptionalInt.empty(), cpu.getRegisteredTarget());
+    }
+
+    @Test
+    void delaySlotIsRead() {
+        cpu.reset();
+        DelayedBranch.registerDelay();
+        assertTrue(cpu.hasDelaySlot());
+    }
+
+    @Test
+    void delaySlotWithARegisteredTargetIsRead() {
         cpu.reset();
         DelayedBranch.register(0x0040000c);
-        assertFalse(cpu.hasDelaySlotWithoutTarget());
+        assertTrue(cpu.hasDelaySlot());
     }
 
     @Test
-    void resetClearsTheDelaySlotWithoutTarget() {
+    void resetClearsTheDelaySlot() {
         DelayedBranch.registerDelay();
         cpu.reset();
-        assertFalse(cpu.hasDelaySlotWithoutTarget());
+        assertFalse(cpu.hasDelaySlot());
     }
 
-    // that the delay slot has no target shows the test of a taken branch in it (BasicBranchExecutionTest)
-    @Test
-    void delaySlotWithoutTargetIsSet() {
-        cpu.reset();
-        cpu.setInDelaySlotWithoutTarget();
-        assertTrue(Simulator.inDelaySlot());
-    }
-
-    @Test
-    void resetLeavesTheDelaySlotWithoutTarget() {
-        cpu.setInDelaySlotWithoutTarget();
-        cpu.reset();
-        assertFalse(Simulator.inDelaySlot());
-    }
-
+    // that no target is registered shows the test of a taken branch in this delay slot (BasicBranchExecutionTest)
     @Test
     void delaySlotIsSet() {
         cpu.reset();
@@ -246,8 +239,22 @@ class CpuTest {
     }
 
     @Test
+    void delaySlotWithARegisteredTargetIsSet() {
+        cpu.reset();
+        cpu.setInDelaySlot(0);
+        assertTrue(Simulator.inDelaySlot());
+    }
+
+    @Test
     void resetLeavesTheDelaySlot() {
         cpu.setInDelaySlot();
+        cpu.reset();
+        assertFalse(Simulator.inDelaySlot());
+    }
+
+    @Test
+    void resetLeavesTheDelaySlotWithARegisteredTarget() {
+        cpu.setInDelaySlot(0);
         cpu.reset();
         assertFalse(Simulator.inDelaySlot());
     }

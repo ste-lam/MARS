@@ -8,25 +8,25 @@ public final class DelayedBranchState {
     private DelayedBranchState() {
     }
 
-    /** where the program goes after the delay slot, empty if the instruction registers no jump */
-    public static OptionalInt getTarget() {
+    /** the target the instruction registered, empty if it registered none */
+    public static OptionalInt getRegisteredTarget() {
         return DelayedBranch.isRegistered() && DelayedBranch.hasBranchTarget() ? OptionalInt.of(DelayedBranch.getBranchTargetAddress()) : OptionalInt.empty();
     }
 
-    /** the instruction registered a delay slot without a target, as a branch that is not taken does */
-    public static boolean hasDelaySlotWithoutTarget() {
-        return DelayedBranch.isRegistered() && !DelayedBranch.hasBranchTarget();
+    /** the instruction registered a delay slot, with or without a target */
+    public static boolean hasDelaySlot() {
+        return DelayedBranch.isRegistered();
     }
 
-    /** the next instruction is in the delay slot of a branch that is not taken, which has no target */
-    public static void setInDelaySlotWithoutTarget() {
+    /** the next instruction is in the delay slot of a branch that is not taken: no target is registered */
+    public static void setInDelaySlot() {
         DelayedBranch.registerDelay();
         DelayedBranch.trigger();
     }
 
-    /** the next instruction is in the delay slot of a jump, the target of the jump is 0 */
-    public static void setInDelaySlot() {
-        DelayedBranch.register(0);
+    /** the next instruction is in the delay slot of a taken branch or jump, which registered the target */
+    public static void setInDelaySlot(int registeredTarget) {
+        DelayedBranch.register(registeredTarget);
         DelayedBranch.trigger();
     }
 }
