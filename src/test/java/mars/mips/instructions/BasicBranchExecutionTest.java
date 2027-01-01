@@ -603,6 +603,28 @@ class BasicBranchExecutionTest {
         assertBranchTarget(0x00400000, cpu);
     }
 
+    // A taken branch or jump in the delay slot of a branch that is not taken. MIPS32 does not define a branch in a
+    // delay slot (UNPREDICTABLE). MARS before branches that are not taken got a delay slot and a classic pipeline
+    // agree: the taken one registers its target. One test for a branch and one for a jump, which register their
+    // target through different code.
+    @Test
+    void beqTakenInTheDelaySlotOfABranchNotTaken() throws Exception {
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlotWithoutTarget();
+        cpu.setRegister($t1, 5);
+        cpu.setRegister($t2, 5);
+        simulate("beq", $t1.number, $t2.number, 2);
+        assertBranchTarget(0x00400010, cpu);
+    }
+
+    @Test
+    void jInTheDelaySlotOfABranchNotTaken() throws Exception {
+        cpu.setRegister(PC, 0x00400008);
+        cpu.setInDelaySlotWithoutTarget();
+        simulate("j", 0x00100006);
+        assertBranchTarget(0x00400018, cpu);
+    }
+
     // A branch that is not taken, in the delay slot of a jump. MIPS32 does not define a branch in a delay slot
     // (UNPREDICTABLE). MARS before branches that are not taken got a delay slot and a classic pipeline agree: the
     // branch registers nothing, the jump takes effect after it. One row for each branch that has a delay slot
