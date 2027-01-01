@@ -16,6 +16,7 @@ import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Special.HI;
 import static mars.util.StateAssertions.assertBranchTarget;
 import static mars.util.StateAssertions.assertMemory;
+import static mars.util.StateAssertions.assertDelaySlotWithoutTarget;
 import static mars.util.StateAssertions.assertNoBranch;
 import static mars.util.StateAssertions.assertRegister;
 import static mars.util.StateAssertions.assertRegisterPair;
@@ -137,6 +138,25 @@ class StateAssertionsTest {
     void missingBranch() {
         AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertBranchTarget(0, cpu));
         assertEquals("branch target ==> expected: <0x00000000> but was: <no branch>", error.getMessage());
+    }
+
+    @Test
+    void delaySlotWithoutTarget() {
+        DelayedBranch.registerDelay();
+        assertDelaySlotWithoutTarget(cpu);
+    }
+
+    @Test
+    void delaySlotWithATarget() {
+        DelayedBranch.register(0x0040000c);
+        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertDelaySlotWithoutTarget(cpu));
+        assertEquals("delay slot ==> expected: <without target> but was: <0x0040000c>", error.getMessage());
+    }
+
+    @Test
+    void missingDelaySlot() {
+        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertDelaySlotWithoutTarget(cpu));
+        assertEquals("delay slot ==> expected: <without target> but was: <no delay slot>", error.getMessage());
     }
 
     @Test

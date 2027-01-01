@@ -203,6 +203,42 @@ class CpuTest {
     }
 
     @Test
+    void delaySlotWithoutTargetIsRead() {
+        cpu.reset();
+        DelayedBranch.registerDelay();
+        assertTrue(cpu.hasDelaySlotWithoutTarget());
+    }
+
+    @Test
+    void delaySlotWithATargetIsNotWithoutTarget() {
+        cpu.reset();
+        DelayedBranch.register(0x0040000c);
+        assertFalse(cpu.hasDelaySlotWithoutTarget());
+    }
+
+    @Test
+    void resetClearsTheDelaySlotWithoutTarget() {
+        DelayedBranch.registerDelay();
+        cpu.reset();
+        assertFalse(cpu.hasDelaySlotWithoutTarget());
+    }
+
+    // that the delay slot has no target shows the test of a taken branch in it (BasicBranchExecutionTest)
+    @Test
+    void delaySlotWithoutTargetIsSet() {
+        cpu.reset();
+        cpu.setInDelaySlotWithoutTarget();
+        assertTrue(Simulator.inDelaySlot());
+    }
+
+    @Test
+    void resetLeavesTheDelaySlotWithoutTarget() {
+        cpu.setInDelaySlotWithoutTarget();
+        cpu.reset();
+        assertFalse(Simulator.inDelaySlot());
+    }
+
+    @Test
     void delaySlotIsSet() {
         cpu.reset();
         cpu.setInDelaySlot();

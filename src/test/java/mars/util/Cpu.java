@@ -248,6 +248,16 @@ public final class Cpu {
         return DelayedBranchState.getTarget();
     }
 
+    /** Whether the instruction registered a delay slot without a target, as a branch that is not taken does. */
+    public boolean hasDelaySlotWithoutTarget() {
+        return DelayedBranchState.hasDelaySlotWithoutTarget();
+    }
+
+    /** The next instruction is in the delay slot of a branch that is not taken, which has no target. */
+    public void setInDelaySlotWithoutTarget() {
+        DelayedBranchState.setInDelaySlotWithoutTarget();
+    }
+
     /** The next instruction is in the delay slot of a jump. */
     public void setInDelaySlot() {
         DelayedBranchState.setInDelaySlot();

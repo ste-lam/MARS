@@ -13,6 +13,17 @@ public final class DelayedBranchState {
         return DelayedBranch.isRegistered() && DelayedBranch.hasBranchTarget() ? OptionalInt.of(DelayedBranch.getBranchTargetAddress()) : OptionalInt.empty();
     }
 
+    /** the instruction registered a delay slot without a target, as a branch that is not taken does */
+    public static boolean hasDelaySlotWithoutTarget() {
+        return DelayedBranch.isRegistered() && !DelayedBranch.hasBranchTarget();
+    }
+
+    /** the next instruction is in the delay slot of a branch that is not taken, which has no target */
+    public static void setInDelaySlotWithoutTarget() {
+        DelayedBranch.registerDelay();
+        DelayedBranch.trigger();
+    }
+
     /** the next instruction is in the delay slot of a jump, the target of the jump is 0 */
     public static void setInDelaySlot() {
         DelayedBranch.register(0);
