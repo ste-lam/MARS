@@ -155,7 +155,11 @@ class BasicBranchExecutionTest {
     // no delay slot before the instruction
     @TakenBranchesAndJumps
     void taken(@AggregateWith(Row.Aggregator.class) Row row) throws Exception {
-        row.execute(cpu);
+        cpu.setRegister(PC, row.pc);
+        cpu.setRegister($t1, row.t1);
+        cpu.setRegister($t2, row.t2);
+        cpu.setRegister(FCCR, row.fccr);
+        simulate(row.operator, row.operands);
         assertRegister(row.pc, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(row.target(), cpu);
@@ -165,7 +169,11 @@ class BasicBranchExecutionTest {
     // no delay slot before the instruction
     @BranchesNotTaken
     void notTaken(@AggregateWith(Row.Aggregator.class) Row row) throws Exception {
-        row.execute(cpu);
+        cpu.setRegister(PC, row.pc);
+        cpu.setRegister($t1, row.t1);
+        cpu.setRegister($t2, row.t2);
+        cpu.setRegister(FCCR, row.fccr);
+        simulate(row.operator, row.operands);
         assertRegister(row.pc, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
@@ -185,7 +193,11 @@ class BasicBranchExecutionTest {
     @TakenBranchesAndJumps
     void takenWithoutDelayedBranching(@AggregateWith(Row.Aggregator.class) Row row) throws Exception {
         Globals.getSettings().setBooleanSettingNonPersistent(DELAYED_BRANCHING_ENABLED, false);
-        row.execute(cpu);
+        cpu.setRegister(PC, row.pc);
+        cpu.setRegister($t1, row.t1);
+        cpu.setRegister($t2, row.t2);
+        cpu.setRegister(FCCR, row.fccr);
+        simulate(row.operator, row.operands);
         assertRegister(row.target(), cpu, PC);
         assertNoRegisteredDelaySlot(cpu);
         assertRegister(row.returnAddressWithoutDelayedBranching, cpu, row.linkRegister);
@@ -195,7 +207,11 @@ class BasicBranchExecutionTest {
     @BranchesNotTaken
     void notTakenWithoutDelayedBranching(@AggregateWith(Row.Aggregator.class) Row row) throws Exception {
         Globals.getSettings().setBooleanSettingNonPersistent(DELAYED_BRANCHING_ENABLED, false);
-        row.execute(cpu);
+        cpu.setRegister(PC, row.pc);
+        cpu.setRegister($t1, row.t1);
+        cpu.setRegister($t2, row.t2);
+        cpu.setRegister(FCCR, row.fccr);
+        simulate(row.operator, row.operands);
         assertRegister(row.pc, cpu, PC);
         assertNoRegisteredDelaySlot(cpu);
         assertRegister(row.returnAddressWithoutDelayedBranching, cpu, row.linkRegister);
@@ -210,7 +226,11 @@ class BasicBranchExecutionTest {
     @TakenBranchesAndJumps
     void takenInADelaySlotWithARegisteredTarget(@AggregateWith(Row.Aggregator.class) Row row) throws Exception {
         cpu.setInDelaySlot(0x00400100);
-        row.execute(cpu);
+        cpu.setRegister(PC, row.pc);
+        cpu.setRegister($t1, row.t1);
+        cpu.setRegister($t2, row.t2);
+        cpu.setRegister(FCCR, row.fccr);
+        simulate(row.operator, row.operands);
         assertRegister(row.pc, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x00400100, cpu);
@@ -221,7 +241,11 @@ class BasicBranchExecutionTest {
     @TakenBranchesAndJumps
     void takenInADelaySlotWithoutARegisteredTarget(@AggregateWith(Row.Aggregator.class) Row row) throws Exception {
         cpu.setInDelaySlot();
-        row.execute(cpu);
+        cpu.setRegister(PC, row.pc);
+        cpu.setRegister($t1, row.t1);
+        cpu.setRegister($t2, row.t2);
+        cpu.setRegister(FCCR, row.fccr);
+        simulate(row.operator, row.operands);
         assertRegister(row.pc, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(row.target(), cpu);
@@ -232,7 +256,11 @@ class BasicBranchExecutionTest {
     @BranchesNotTaken
     void notTakenInADelaySlotWithARegisteredTarget(@AggregateWith(Row.Aggregator.class) Row row) throws Exception {
         cpu.setInDelaySlot(0x00400100);
-        row.execute(cpu);
+        cpu.setRegister(PC, row.pc);
+        cpu.setRegister($t1, row.t1);
+        cpu.setRegister($t2, row.t2);
+        cpu.setRegister(FCCR, row.fccr);
+        simulate(row.operator, row.operands);
         assertRegister(row.pc, cpu, PC);
         assertNoRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x00400100, cpu);
@@ -244,7 +272,11 @@ class BasicBranchExecutionTest {
     @BranchesNotTaken
     void notTakenInADelaySlotWithoutARegisteredTarget(@AggregateWith(Row.Aggregator.class) Row row) throws Exception {
         cpu.setInDelaySlot();
-        row.execute(cpu);
+        cpu.setRegister(PC, row.pc);
+        cpu.setRegister($t1, row.t1);
+        cpu.setRegister($t2, row.t2);
+        cpu.setRegister(FCCR, row.fccr);
+        simulate(row.operator, row.operands);
         assertRegister(row.pc, cpu, PC);
         assertNoRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
@@ -288,15 +320,6 @@ class BasicBranchExecutionTest {
         /** The target of a taken branch or jump. */
         int target() {
             return target.orElseThrow(() -> new IllegalStateException("a branch that is not taken has no target: " + operator));
-        }
-
-        /** Sets the pc, $t1, $t2 and FCCR and executes the instruction. */
-        void execute(Cpu cpu) throws Exception {
-            cpu.setRegister(PC, pc);
-            cpu.setRegister($t1, t1);
-            cpu.setRegister($t2, t2);
-            cpu.setRegister(FCCR, fccr);
-            simulate(operator, operands);
         }
 
         static final class Aggregator implements ArgumentsAggregator {
