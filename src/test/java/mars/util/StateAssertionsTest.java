@@ -140,7 +140,7 @@ class StateAssertionsTest {
     void missingRegisteredTarget() {
         DelayedBranch.registerDelay();
         AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertRegisteredTarget(0, cpu));
-        assertEquals("registered target ==> expected: <0x00000000> but was: <none>", error.getMessage());
+        assertEquals("no registered target, expected 0x00000000", error.getMessage());
     }
 
     @Test
@@ -154,7 +154,7 @@ class StateAssertionsTest {
     void unexpectedRegisteredTarget() {
         DelayedBranch.register(0);
         AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertNoRegisteredTarget(cpu));
-        assertEquals("registered target ==> expected: <none> but was: <0x00000000>", error.getMessage());
+        assertEquals("unexpected registered target 0x00000000", error.getMessage());
     }
 
     @Test
