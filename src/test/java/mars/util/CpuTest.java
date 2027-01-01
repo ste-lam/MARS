@@ -5,6 +5,7 @@ import mars.mips.hardware.Coprocessor1;
 import mars.mips.hardware.InvalidRegisterAccessException;
 import mars.mips.hardware.RegisterFile;
 import mars.simulator.DelayedBranch;
+import mars.simulator.DelayedBranchState;
 import mars.simulator.Simulator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -236,6 +237,25 @@ class CpuTest {
         DelayedBranch.registerDelay();
         cpu.reset();
         assertFalse(cpu.isDelaySlotRegistered());
+    }
+
+    // registered only: the next instruction is not yet in the delay slot
+    @Test
+    void registeredDelaySlotIsSet() {
+        cpu.reset();
+        cpu.registerDelaySlot();
+        assertTrue(DelayedBranchState.isRegistered());
+        assertFalse(DelayedBranchState.hasBranchTarget());
+        assertFalse(Simulator.inDelaySlot());
+    }
+
+    @Test
+    void registeredDelaySlotWithATargetIsSet() {
+        cpu.reset();
+        cpu.registerDelaySlot(0x0040000c);
+        assertTrue(DelayedBranchState.isRegistered());
+        assertEquals(0x0040000c, DelayedBranchState.getBranchTargetAddress());
+        assertFalse(Simulator.inDelaySlot());
     }
 
     // that no target is registered shows the test of a taken branch in this delay slot (BasicBranchExecutionTest)

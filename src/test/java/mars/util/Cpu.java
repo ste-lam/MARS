@@ -253,6 +253,16 @@ public final class Cpu {
         return DelayedBranchState.isRegistered();
     }
 
+    /** The instruction registered a delay slot without a target, as a branch that is not taken does. */
+    public void registerDelaySlot() {
+        DelayedBranch.registerDelay();
+    }
+
+    /** The instruction registered a delay slot and the target, as a taken branch or jump does. */
+    public void registerDelaySlot(int registeredTarget) {
+        DelayedBranch.register(registeredTarget);
+    }
+
     /** The next instruction is in the delay slot of a branch that is not taken: no target is registered. */
     public void setInDelaySlot() {
         DelayedBranch.registerDelay();
