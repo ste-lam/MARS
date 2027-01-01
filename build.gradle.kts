@@ -56,9 +56,9 @@ tasks.named<Jar>("jar") {
 
 val unversionedJar = tasks.register<Copy>("unversionedJar") {
     description = "A jar package without its version."
-    val fileName = project.name + ".jar" // read when the task is configured, not when it runs
     from(tasks.jar)
     into(layout.buildDirectory.dir("release"))
+    val fileName = project.name + ".jar"
     rename { fileName }
 }
 
