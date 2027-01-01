@@ -58,97 +58,99 @@ class BasicBranchExecutionTest {
 
     // Taken branches and jumps, the columns of a Row. The offset of a branch counts from the next instruction.
     // operator | operands | $t1 | $t2 | FCCR | target | link register | return address | return address without delayed branching
+    // an empty cell is the value after @BeforeEach, see Row
     @Target(ElementType.METHOD)
     @Retention(RetentionPolicy.RUNTIME)
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             // two registers
-            "beq    | $t1,$t2,2  | 0x00000005  | 0x00000005  | 0b0        | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // equal
-            "bne    | $t1,$t2,2  | 0x00000005  | 0x00000004  | 0b0        | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // greater, only the lowest bit differs
-            "bne    | $t1,$t2,2  | 0x00000004  | 0x00000005  | 0b0        | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smaller, only the lowest bit differs
-            "bne    | $t1,$t2,2  | 0x00000005  | 0x80000005  | 0b0        | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the highest bit differs, in the second operand
-            "bne    | $t1,$t2,2  | 0x80000005  | 0x00000005  | 0b0        | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the highest bit differs, in the first operand
-            "beq    | $t1,$t2,-1 | 0x00000005  | 0x00000005  | 0b0        | 0x10400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward: the branch itself is the target
-            "bne    | $t1,$t2,-1 | 0x00000005  | 0x00000004  | 0b0        | 0x10400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
+            "beq    | $t1,$t2,2  | 0x00000005 | 0x00000005 |            | 0x1040000c |     |            |",            // equal
+            "bne    | $t1,$t2,2  | 0x00000005 | 0x00000004 |            | 0x1040000c |     |            |",            // greater, only the lowest bit differs
+            "bne    | $t1,$t2,2  | 0x00000004 | 0x00000005 |            | 0x1040000c |     |            |",            // smaller, only the lowest bit differs
+            "bne    | $t1,$t2,2  | 0x00000005 | 0x80000005 |            | 0x1040000c |     |            |",            // only the highest bit differs, in the second operand
+            "bne    | $t1,$t2,2  | 0x80000005 | 0x00000005 |            | 0x1040000c |     |            |",            // only the highest bit differs, in the first operand
+            "beq    | $t1,$t2,-1 | 0x00000005 | 0x00000005 |            | 0x10400000 |     |            |",            // backward: the branch itself is the target
+            "bne    | $t1,$t2,-1 | 0x00000005 | 0x00000004 |            | 0x10400000 |     |            |",            // backward
             // one register
-            "bgez   | $t1,2      | 0x00000000  | 0xDEAD_BEEF | 0b0        | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // equal
-            "bgez   | $t1,2      | 0x00000001  | 0xDEAD_BEEF | 0b0        | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smallest value above 0
-            "bgezal | $t1,2      | 0x00000000  | 0xDEAD_BEEF | 0b0        | 0x1040000c | $ra | 0x10400008  | 0x10400004",  // equal
-            "bgezal | $t1,2      | 0x00000001  | 0xDEAD_BEEF | 0b0        | 0x1040000c | $ra | 0x10400008  | 0x10400004",  // smallest value above 0
-            "bgtz   | $t1,2      | 0x00000001  | 0xDEAD_BEEF | 0b0        | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smallest value above 0
-            "blez   | $t1,2      | 0xffffffff  | 0xDEAD_BEEF | 0b0        | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // largest value below 0
-            "blez   | $t1,2      | 0x00000000  | 0xDEAD_BEEF | 0b0        | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // equal
-            "blez   | $t1,2      | 0x80000000  | 0xDEAD_BEEF | 0b0        | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the sign bit
-            "bltz   | $t1,2      | 0xffffffff  | 0xDEAD_BEEF | 0b0        | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // largest value below 0
-            "bltz   | $t1,2      | 0x80000000  | 0xDEAD_BEEF | 0b0        | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the sign bit
-            "bltzal | $t1,2      | 0xffffffff  | 0xDEAD_BEEF | 0b0        | 0x1040000c | $ra | 0x10400008  | 0x10400004",  // largest value below 0
-            "bltzal | $t1,2      | 0x80000000  | 0xDEAD_BEEF | 0b0        | 0x1040000c | $ra | 0x10400008  | 0x10400004",  // only the sign bit
-            "bgez   | $t1,-1     | 0x00000000  | 0xDEAD_BEEF | 0b0        | 0x10400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
-            "bgezal | $t1,-1     | 0x00000000  | 0xDEAD_BEEF | 0b0        | 0x10400000 | $ra | 0x10400008  | 0x10400004",  // backward
-            "bgtz   | $t1,-1     | 0x00000001  | 0xDEAD_BEEF | 0b0        | 0x10400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
-            "blez   | $t1,-1     | 0x00000000  | 0xDEAD_BEEF | 0b0        | 0x10400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
-            "bltz   | $t1,-1     | 0xffffffff  | 0xDEAD_BEEF | 0b0        | 0x10400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
-            "bltzal | $t1,-1     | 0xffffffff  | 0xDEAD_BEEF | 0b0        | 0x10400000 | $ra | 0x10400008  | 0x10400004",  // backward
+            "bgez   | $t1,2      | 0x00000000 |            |            | 0x1040000c |     |            |",            // equal
+            "bgez   | $t1,2      | 0x00000001 |            |            | 0x1040000c |     |            |",            // smallest value above 0
+            "bgezal | $t1,2      | 0x00000000 |            |            | 0x1040000c | $ra | 0x10400008 | 0x10400004", // equal
+            "bgezal | $t1,2      | 0x00000001 |            |            | 0x1040000c | $ra | 0x10400008 | 0x10400004", // smallest value above 0
+            "bgtz   | $t1,2      | 0x00000001 |            |            | 0x1040000c |     |            |",            // smallest value above 0
+            "blez   | $t1,2      | 0xffffffff |            |            | 0x1040000c |     |            |",            // largest value below 0
+            "blez   | $t1,2      | 0x00000000 |            |            | 0x1040000c |     |            |",            // equal
+            "blez   | $t1,2      | 0x80000000 |            |            | 0x1040000c |     |            |",            // only the sign bit
+            "bltz   | $t1,2      | 0xffffffff |            |            | 0x1040000c |     |            |",            // largest value below 0
+            "bltz   | $t1,2      | 0x80000000 |            |            | 0x1040000c |     |            |",            // only the sign bit
+            "bltzal | $t1,2      | 0xffffffff |            |            | 0x1040000c | $ra | 0x10400008 | 0x10400004", // largest value below 0
+            "bltzal | $t1,2      | 0x80000000 |            |            | 0x1040000c | $ra | 0x10400008 | 0x10400004", // only the sign bit
+            "bgez   | $t1,-1     | 0x00000000 |            |            | 0x10400000 |     |            |",            // backward
+            "bgezal | $t1,-1     | 0x00000000 |            |            | 0x10400000 | $ra | 0x10400008 | 0x10400004", // backward
+            "bgtz   | $t1,-1     | 0x00000001 |            |            | 0x10400000 |     |            |",            // backward
+            "blez   | $t1,-1     | 0x00000000 |            |            | 0x10400000 |     |            |",            // backward
+            "bltz   | $t1,-1     | 0xffffffff |            |            | 0x10400000 |     |            |",            // backward
+            "bltzal | $t1,-1     | 0xffffffff |            |            | 0x10400000 | $ra | 0x10400008 | 0x10400004", // backward
             // the condition code FCC0, the lowest bit
-            "bc1f   | 2          | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b11111110 | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only FCC0 is 0
-            "bc1t   | 2          | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b00000001 | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only FCC0 is 1
-            "bc1f   | -1         | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b00000000 | 0x10400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
-            "bc1t   | -1         | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b00000001 | 0x10400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
+            "bc1f   | 2          |            |            | 0b11111110 | 0x1040000c |     |            |",            // only FCC0 is 0
+            "bc1t   | 2          |            |            | 0b00000001 | 0x1040000c |     |            |",            // only FCC0 is 1
+            "bc1f   | -1         |            |            | 0b00000000 | 0x10400000 |     |            |",            // backward
+            "bc1t   | -1         |            |            | 0b00000001 | 0x10400000 |     |            |",            // backward
             // a named condition code
-            "bc1f   | 0,2        | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b11111110 | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smallest cc: only FCC0 is 0
-            "bc1f   | 7,2        | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b01111111 | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // largest cc: only FCC7 is 0
-            "bc1t   | 0,2        | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b00000001 | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smallest cc: only FCC0 is 1
-            "bc1t   | 7,2        | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b10000000 | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // largest cc: only FCC7 is 1
-            "bc1f   | 1,-1       | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b00000000 | 0x10400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
-            "bc1t   | 1,-1       | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b00000010 | 0x10400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
+            "bc1f   | 0,2        |            |            | 0b11111110 | 0x1040000c |     |            |",            // smallest cc: only FCC0 is 0
+            "bc1f   | 7,2        |            |            | 0b01111111 | 0x1040000c |     |            |",            // largest cc: only FCC7 is 0
+            "bc1t   | 0,2        |            |            | 0b00000001 | 0x1040000c |     |            |",            // smallest cc: only FCC0 is 1
+            "bc1t   | 7,2        |            |            | 0b10000000 | 0x1040000c |     |            |",            // largest cc: only FCC7 is 1
+            "bc1f   | 1,-1       |            |            | 0b00000000 | 0x10400000 |     |            |",            // backward
+            "bc1t   | 1,-1       |            |            | 0b00000010 | 0x10400000 |     |            |",            // backward
             // jumps: the last operand of j and jal is the instr_index; the upper 4 bits of the pc are not 0, so every target
             // of j and jal shows that its upper 4 bits come from the pc
-            "j      | 0x00100003 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b0        | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // an ordinary case
-            "j      | 0x00000000 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b0        | 0x10000000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smallest instr_index
-            "j      | 0x03ffffff | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b0        | 0x1ffffffc | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // largest instr_index
-            "jal    | 0x00100003 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b0        | 0x1040000c | $ra | 0x10400008  | 0x10400004",  // an ordinary case
-            "jal    | 0x00000000 | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b0        | 0x10000000 | $ra | 0x10400008  | 0x10400004",  // smallest instr_index
-            "jal    | 0x03ffffff | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b0        | 0x1ffffffc | $ra | 0x10400008  | 0x10400004",  // largest instr_index
-            "jr     | $t1        | 0x1040000c  | 0xDEAD_BEEF | 0b0        | 0x1040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF",
-            "jalr   | $t1,$t2    | 0xDEAD_BEEF | 0x1040000c  | 0b0        | 0x1040000c | $t1 | 0x10400008  | 0x10400004",  // links in the named register
-            "jalr   | $t1        | 0x1040000c  | 0xDEAD_BEEF | 0b0        | 0x1040000c | $ra | 0x10400008  | 0x10400004"   // links in $ra
+            "j      | 0x00100003 |            |            |            | 0x1040000c |     |            |",            // an ordinary case
+            "j      | 0x00000000 |            |            |            | 0x10000000 |     |            |",            // smallest instr_index
+            "j      | 0x03ffffff |            |            |            | 0x1ffffffc |     |            |",            // largest instr_index
+            "jal    | 0x00100003 |            |            |            | 0x1040000c | $ra | 0x10400008 | 0x10400004", // an ordinary case
+            "jal    | 0x00000000 |            |            |            | 0x10000000 | $ra | 0x10400008 | 0x10400004", // smallest instr_index
+            "jal    | 0x03ffffff |            |            |            | 0x1ffffffc | $ra | 0x10400008 | 0x10400004", // largest instr_index
+            "jr     | $t1        | 0x1040000c |            |            | 0x1040000c |     |            |",
+            "jalr   | $t1,$t2    |            | 0x1040000c |            | 0x1040000c | $t1 | 0x10400008 | 0x10400004", // links in the named register
+            "jalr   | $t1        | 0x1040000c |            |            | 0x1040000c | $ra | 0x10400008 | 0x10400004"  // links in $ra
     })
     @interface TakenBranchesAndJumps {
     }
 
     // Branches that are not taken, the columns of a Row: they have no target.
     // operator | operands | $t1 | $t2 | FCCR | target | link register | return address | return address without delayed branching
+    // an empty cell is the value after @BeforeEach, see Row
     @Target(ElementType.METHOD)
     @Retention(RetentionPolicy.RUNTIME)
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             // two registers
-            "beq    | $t1,$t2,2 | 0x00000005  | 0x00000004  | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // greater, only the lowest bit differs
-            "beq    | $t1,$t2,2 | 0x00000004  | 0x00000005  | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smaller, only the lowest bit differs
-            "beq    | $t1,$t2,2 | 0x00000005  | 0x80000005  | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the highest bit differs, in the second operand
-            "beq    | $t1,$t2,2 | 0x80000005  | 0x00000005  | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the highest bit differs, in the first operand
-            "bne    | $t1,$t2,2 | 0x00000005  | 0x00000005  | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // equal
+            "beq    | $t1,$t2,2 | 0x00000005 | 0x00000004 |            |  |     |            |",            // greater, only the lowest bit differs
+            "beq    | $t1,$t2,2 | 0x00000004 | 0x00000005 |            |  |     |            |",            // smaller, only the lowest bit differs
+            "beq    | $t1,$t2,2 | 0x00000005 | 0x80000005 |            |  |     |            |",            // only the highest bit differs, in the second operand
+            "beq    | $t1,$t2,2 | 0x80000005 | 0x00000005 |            |  |     |            |",            // only the highest bit differs, in the first operand
+            "bne    | $t1,$t2,2 | 0x00000005 | 0x00000005 |            |  |     |            |",            // equal
             // one register
-            "bgez   | $t1,2     | 0xffffffff  | 0xDEAD_BEEF | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // largest value below 0
-            "bgez   | $t1,2     | 0x80000000  | 0xDEAD_BEEF | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the sign bit
-            "bgezal | $t1,2     | 0xffffffff  | 0xDEAD_BEEF | 0b0        |  | $ra | 0x10400008  | 0x10400004",  // largest value below 0
-            "bgezal | $t1,2     | 0x80000000  | 0xDEAD_BEEF | 0b0        |  | $ra | 0x10400008  | 0x10400004",  // only the sign bit
-            "bgtz   | $t1,2     | 0xffffffff  | 0xDEAD_BEEF | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // largest value below 0
-            "bgtz   | $t1,2     | 0x00000000  | 0xDEAD_BEEF | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // equal
-            "bgtz   | $t1,2     | 0x80000000  | 0xDEAD_BEEF | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the sign bit
-            "blez   | $t1,2     | 0x00000001  | 0xDEAD_BEEF | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smallest value above 0
-            "bltz   | $t1,2     | 0x00000000  | 0xDEAD_BEEF | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // equal
-            "bltz   | $t1,2     | 0x00000001  | 0xDEAD_BEEF | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smallest value above 0
-            "bltzal | $t1,2     | 0x00000000  | 0xDEAD_BEEF | 0b0        |  | $ra | 0x10400008  | 0x10400004",  // equal
-            "bltzal | $t1,2     | 0x00000001  | 0xDEAD_BEEF | 0b0        |  | $ra | 0x10400008  | 0x10400004",  // smallest value above 0
+            "bgez   | $t1,2     | 0xffffffff |            |            |  |     |            |",            // largest value below 0
+            "bgez   | $t1,2     | 0x80000000 |            |            |  |     |            |",            // only the sign bit
+            "bgezal | $t1,2     | 0xffffffff |            |            |  | $ra | 0x10400008 | 0x10400004", // largest value below 0
+            "bgezal | $t1,2     | 0x80000000 |            |            |  | $ra | 0x10400008 | 0x10400004", // only the sign bit
+            "bgtz   | $t1,2     | 0xffffffff |            |            |  |     |            |",            // largest value below 0
+            "bgtz   | $t1,2     | 0x00000000 |            |            |  |     |            |",            // equal
+            "bgtz   | $t1,2     | 0x80000000 |            |            |  |     |            |",            // only the sign bit
+            "blez   | $t1,2     | 0x00000001 |            |            |  |     |            |",            // smallest value above 0
+            "bltz   | $t1,2     | 0x00000000 |            |            |  |     |            |",            // equal
+            "bltz   | $t1,2     | 0x00000001 |            |            |  |     |            |",            // smallest value above 0
+            "bltzal | $t1,2     | 0x00000000 |            |            |  | $ra | 0x10400008 | 0x10400004", // equal
+            "bltzal | $t1,2     | 0x00000001 |            |            |  | $ra | 0x10400008 | 0x10400004", // smallest value above 0
             // the condition code FCC0, the lowest bit
-            "bc1f   | 2         | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b00000001 |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only FCC0 is 1
-            "bc1t   | 2         | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b11111110 |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only FCC0 is 0
+            "bc1f   | 2         |            |            | 0b00000001 |  |     |            |",            // only FCC0 is 1
+            "bc1t   | 2         |            |            | 0b11111110 |  |     |            |",            // only FCC0 is 0
             // a named condition code
-            "bc1f   | 0,2       | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b00000001 |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smallest cc: only FCC0 is 1
-            "bc1f   | 7,2       | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b10000000 |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // largest cc: only FCC7 is 1
-            "bc1t   | 0,2       | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b11111110 |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smallest cc: only FCC0 is 0
-            "bc1t   | 7,2       | 0xDEAD_BEEF | 0xDEAD_BEEF | 0b01111111 |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF"  // largest cc: only FCC7 is 0
+            "bc1f   | 0,2       |            |            | 0b00000001 |  |     |            |",            // smallest cc: only FCC0 is 1
+            "bc1f   | 7,2       |            |            | 0b10000000 |  |     |            |",            // largest cc: only FCC7 is 1
+            "bc1t   | 0,2       |            |            | 0b11111110 |  |     |            |",            // smallest cc: only FCC0 is 0
+            "bc1t   | 7,2       |            |            | 0b01111111 |  |     |            |"             // largest cc: only FCC7 is 0
     })
     @interface BranchesNotTaken {
     }
@@ -288,8 +290,9 @@ class BasicBranchExecutionTest {
      * A row of the tables of branches and jumps: the instruction with its inputs and the values it has to produce
      * whatever the state of the delayed branch is. The columns: operator | operands | $t1 | $t2 | FCCR |
      * target (empty: not taken) | link register | return address | return address without delayed branching.
-     * 0xDEAD_BEEF in a register column is the value of @BeforeEach: the instruction does not read the register, or
-     * does not change the link register.
+     * An empty cell is the value after @BeforeEach: $t1 and $t2 are 0xDEAD_BEEF, the instruction does not read them;
+     * FCCR is 0; the link register is $ra and the return addresses are 0xDEAD_BEEF, the instruction does not link.
+     * An empty target is none: the branch is not taken.
      */
     static final class Row {
         final String operator;
@@ -306,14 +309,20 @@ class BasicBranchExecutionTest {
             Bits.Converter bits = new Bits.Converter();
             operator = columns.getString(0);
             operands = (int[]) new Operands.Converter().convert(columns.getString(1), int[].class);
-            t1 = (int) bits.convert(columns.getString(2), int.class);
-            t2 = (int) bits.convert(columns.getString(3), int.class);
-            fccr = (int) bits.convert(columns.getString(4), int.class);
+            t1 = bitsOr(columns.getString(2), 0xDEAD_BEEF);
+            t2 = bitsOr(columns.getString(3), 0xDEAD_BEEF);
+            fccr = bitsOr(columns.getString(4), 0);
             String targetColumn = columns.getString(5);
             target = targetColumn == null ? OptionalInt.empty() : OptionalInt.of((int) bits.convert(targetColumn, int.class));
-            linkRegister = Cpu.Gpr.valueOf(columns.getString(6));
-            returnAddress = (int) bits.convert(columns.getString(7), int.class);
-            returnAddressWithoutDelayedBranching = (int) bits.convert(columns.getString(8), int.class);
+            String linkColumn = columns.getString(6);
+            linkRegister = linkColumn == null ? $ra : Cpu.Gpr.valueOf(linkColumn);
+            returnAddress = bitsOr(columns.getString(7), 0xDEAD_BEEF);
+            returnAddressWithoutDelayedBranching = bitsOr(columns.getString(8), 0xDEAD_BEEF);
+        }
+
+        /** The bits of a cell, or the value after @BeforeEach if it is empty. */
+        private static int bitsOr(String column, int empty) {
+            return column == null ? empty : (int) new Bits.Converter().convert(column, int.class);
         }
 
         /** The target of a taken branch or jump. */
