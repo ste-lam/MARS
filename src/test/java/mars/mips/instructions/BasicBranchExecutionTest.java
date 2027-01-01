@@ -64,7 +64,8 @@ class BasicBranchExecutionTest {
             "beq    | $t1,$t2,2  | 0x00400004 | 0x00000005  | 0x00000005  | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // equal
             "bne    | $t1,$t2,2  | 0x00400004 | 0x00000005  | 0x00000004  | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // greater, only the lowest bit differs
             "bne    | $t1,$t2,2  | 0x00400004 | 0x00000004  | 0x00000005  | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smaller, only the lowest bit differs
-            "bne    | $t1,$t2,2  | 0x00400004 | 0x00000005  | 0x80000005  | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the highest bit differs
+            "bne    | $t1,$t2,2  | 0x00400004 | 0x00000005  | 0x80000005  | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the highest bit differs, in the second operand
+            "bne    | $t1,$t2,2  | 0x00400004 | 0x80000005  | 0x00000005  | 0b0        | 0x0040000c | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the highest bit differs, in the first operand
             "beq    | $t1,$t2,-1 | 0x00400004 | 0x00000005  | 0x00000005  | 0b0        | 0x00400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward: the branch itself is the target
             "bne    | $t1,$t2,-1 | 0x00400004 | 0x00000005  | 0x00000004  | 0b0        | 0x00400000 | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // backward
             // one register
@@ -123,7 +124,8 @@ class BasicBranchExecutionTest {
             // two registers
             "beq    | $t1,$t2,2 | 0x00400004 | 0x00000005  | 0x00000004  | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // greater, only the lowest bit differs
             "beq    | $t1,$t2,2 | 0x00400004 | 0x00000004  | 0x00000005  | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // smaller, only the lowest bit differs
-            "beq    | $t1,$t2,2 | 0x00400004 | 0x00000005  | 0x80000005  | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the highest bit differs
+            "beq    | $t1,$t2,2 | 0x00400004 | 0x00000005  | 0x80000005  | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the highest bit differs, in the second operand
+            "beq    | $t1,$t2,2 | 0x00400004 | 0x80000005  | 0x00000005  | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // only the highest bit differs, in the first operand
             "bne    | $t1,$t2,2 | 0x00400004 | 0x00000005  | 0x00000005  | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // equal
             // one register
             "bgez   | $t1,2     | 0x00400004 | 0xffffffff  | 0xDEAD_BEEF | 0b0        |  | $ra | 0xDEAD_BEEF | 0xDEAD_BEEF", // largest value below 0
