@@ -68,8 +68,20 @@ public class DelayedBranch {
 
    // Initially nothing is happening.
 	
+	/** The state of the delayed branch, recorded before an instruction to restore it when the instruction is undone. */
+	static public class State {
+		private final int state;
+		private final int branchTargetAddress;
+
+        private State(int state, int branchTargetAddress) {
+            this.state = state;
+            this.branchTargetAddress = branchTargetAddress;
+        }
+    }
+
 	private static int state = CLEARED;
 	private static int branchTargetAddress = 0;
+	private static State cache = null; // the recorded State while nothing changes; null after a change
 	
 	/**
     *  Register the fact that a successful branch is to occur.  This is called in
@@ -83,6 +95,7 @@ public class DelayedBranch {
 	 *  @param targetAddress The address to branch to after executing the next instruction
 	 */
 	public static void register(int targetAddress) {
+	  cache = null;
 	  // About as clean as a switch statement can be!
 	  switch (state) {
 	    case CLEARED    :  branchTargetAddress = targetAddress;
@@ -104,6 +117,7 @@ public class DelayedBranch {
 	 *
 	 */
 	 static void trigger() {
+	  cache = null;
 	  // About as clean as a switch statement can be!
 	  switch (state) {
 		 case REGISTERED :
@@ -117,6 +131,7 @@ public class DelayedBranch {
 	 *  program counter to the target address.  This method has package visibility.
 	 */
 	 public static void clear() {
+	  cache = null;
 	  state = CLEARED;
 	  branchTargetAddress = 0; 
 	}
@@ -124,12 +139,30 @@ public class DelayedBranch {
    /**
 	 *  Restore the state that an instruction started with, when that instruction is undone.
 	 *
-	 *  @param inDelaySlot true if the instruction executed in a delay slot
-	 *  @param targetAddress The address to branch to after the delay slot
+	 *  @param oldState the State that record() returned when the instruction started
 	 */
-	 static void restore(boolean inDelaySlot, int targetAddress) {
-	  state = inDelaySlot ? TRIGGERED : CLEARED;
-	  branchTargetAddress = inDelaySlot ? targetAddress : 0;
+	 static void restore(State oldState) {
+		cache = oldState;
+		state = oldState.state;
+		branchTargetAddress = oldState.branchTargetAddress;
+	}
+
+	/**
+	 *  Record the state, to restore it with restore(State) when the instruction that starts now is undone.
+	 *  This method has package visibility.
+	 */
+	static State record() {
+		if (cache == null)
+			cache = new State(state, branchTargetAddress);
+		return cache;
+	}
+
+	/**
+	 *  Whether an instruction that started in the recorded state was in a delay slot; false for no state.
+	 *  This method has package visibility.
+	 */
+	static boolean isInDelaySlot(State recorded) {
+		return recorded != null && recorded.state == TRIGGERED;
 	}
 	
    /**
