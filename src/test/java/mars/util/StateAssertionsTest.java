@@ -14,12 +14,12 @@ import static mars.util.Cpu.Fpr.$f1;
 import static mars.util.Cpu.Fpr.$f2;
 import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Special.HI;
-import static mars.util.StateAssertions.assertDelaySlotRegistered;
 import static mars.util.StateAssertions.assertMemory;
-import static mars.util.StateAssertions.assertNoDelaySlotRegistered;
+import static mars.util.StateAssertions.assertNoRegisteredDelaySlot;
 import static mars.util.StateAssertions.assertNoRegisteredTarget;
 import static mars.util.StateAssertions.assertRegister;
 import static mars.util.StateAssertions.assertRegisterPair;
+import static mars.util.StateAssertions.assertRegisteredDelaySlot;
 import static mars.util.StateAssertions.assertRegisteredTarget;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -160,31 +160,31 @@ class StateAssertionsTest {
     @Test
     void registeredDelaySlot() {
         DelayedBranch.registerDelay();
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
     }
 
     @Test
     void registeredDelaySlotWithATarget() {
         DelayedBranch.register(0x0040000c);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
     }
 
     @Test
     void missingRegisteredDelaySlot() {
-        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertDelaySlotRegistered(cpu));
+        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertRegisteredDelaySlot(cpu));
         assertEquals("delay slot ==> expected: <registered> but was: <none>", error.getMessage());
     }
 
     @Test
     void noRegisteredDelaySlot() {
-        assertNoDelaySlotRegistered(cpu);
+        assertNoRegisteredDelaySlot(cpu);
     }
 
     // a branch that is not taken registers a delay slot too
     @Test
     void unexpectedRegisteredDelaySlot() {
         DelayedBranch.registerDelay();
-        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertNoDelaySlotRegistered(cpu));
+        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> assertNoRegisteredDelaySlot(cpu));
         assertEquals("delay slot ==> expected: <none> but was: <registered>", error.getMessage());
     }
 }

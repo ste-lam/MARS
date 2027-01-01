@@ -16,10 +16,10 @@ import static mars.util.Cpu.Gpr.$t1;
 import static mars.util.Cpu.Gpr.$t2;
 import static mars.util.Cpu.Special.PC;
 import static mars.util.InstructionSimulator.simulate;
-import static mars.util.StateAssertions.assertDelaySlotRegistered;
-import static mars.util.StateAssertions.assertNoDelaySlotRegistered;
+import static mars.util.StateAssertions.assertNoRegisteredDelaySlot;
 import static mars.util.StateAssertions.assertNoRegisteredTarget;
 import static mars.util.StateAssertions.assertRegister;
+import static mars.util.StateAssertions.assertRegisteredDelaySlot;
 import static mars.util.StateAssertions.assertRegisteredTarget;
 
 /**
@@ -52,7 +52,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, 5);
         simulate("beq", $t1.number, $t2.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
     }
 
@@ -69,7 +69,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, value2);
         simulate("beq", $t1.number, $t2.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -86,7 +86,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, 5);
         simulate("beq", $t1.number, $t2.number, offset);
         assertRegister(pc, cpu, PC);
-        assertNoDelaySlotRegistered(cpu);
+        assertNoRegisteredDelaySlot(cpu);
     }
 
     // value1 | value2
@@ -102,7 +102,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, value2);
         simulate("bne", $t1.number, $t2.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
     }
 
@@ -114,7 +114,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, 5);
         simulate("bne", $t1.number, $t2.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -127,7 +127,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, 5);
         simulate("bne", $t1.number, $t2.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertNoDelaySlotRegistered(cpu);
+        assertNoRegisteredDelaySlot(cpu);
     }
 
     @ParameterizedTest
@@ -140,7 +140,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bgez", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
     }
 
@@ -154,7 +154,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bgez", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -178,7 +178,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bgezal", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
     }
 
@@ -192,7 +192,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bgezal", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -226,7 +226,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, 1);
         simulate("bgtz", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
     }
 
@@ -241,7 +241,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bgtz", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -256,7 +256,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("blez", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
     }
 
@@ -267,7 +267,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, 1);
         simulate("blez", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -281,7 +281,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bltz", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
     }
 
@@ -295,7 +295,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bltz", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -319,7 +319,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bltzal", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
     }
 
@@ -333,7 +333,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bltzal", $t1.number, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -358,7 +358,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, 0b11111110);
         simulate("bc1f", 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
     }
 
@@ -370,7 +370,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, 0b00000001);
         simulate("bc1f", 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -385,7 +385,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, fccr);
         simulate("bc1f", cc, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
     }
 
@@ -400,7 +400,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, fccr);
         simulate("bc1f", cc, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -412,7 +412,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, 0b00000001);
         simulate("bc1t", 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
     }
 
@@ -424,7 +424,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, 0b11111110);
         simulate("bc1t", 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -439,7 +439,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, fccr);
         simulate("bc1t", cc, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
     }
 
@@ -454,7 +454,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(FCCR, fccr);
         simulate("bc1t", cc, 2);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
     }
 
@@ -470,7 +470,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, pc);
         simulate("j", instrIndex);
         assertRegister(pc, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(target, cpu);
     }
 
@@ -480,7 +480,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         simulate("j", 0x00100003);
         assertRegister(0x0040000c, cpu, PC);
-        assertNoDelaySlotRegistered(cpu);
+        assertNoRegisteredDelaySlot(cpu);
     }
 
     @Test
@@ -503,7 +503,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, pc);
         simulate("jal", instrIndex);
         assertRegister(pc, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(target, cpu);
     }
 
@@ -521,7 +521,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, 0x0040000c);
         simulate("jr", $t1.number);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
     }
 
@@ -540,7 +540,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t2, 0x0040000c);
         simulate("jalr", $t1.number, $t2.number);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
     }
 
@@ -562,7 +562,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, 0x0040000c);
         simulate("jalr", $t1.number);
         assertRegister(0x00400004, cpu, PC);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
     }
 
@@ -587,7 +587,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value1);
         cpu.setRegister($t2, value2);
         simulate(operator, $t1.number, $t2.number, -1);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x00400000, cpu);
     }
 
@@ -605,7 +605,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value);
         simulate(operator, $t1.number, -1);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x00400000, cpu);
     }
 
@@ -619,7 +619,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister(FCCR, fccr);
         simulate(operator, -1);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x00400000, cpu);
     }
 
@@ -633,7 +633,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister(FCCR, fccr);
         simulate(operator, 1, -1);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x00400000, cpu);
     }
 
@@ -648,7 +648,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, 5);
         cpu.setRegister($t2, 5);
         simulate("beq", $t1.number, $t2.number, 2);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x00400010, cpu);
     }
 
@@ -657,7 +657,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister(PC, 0x00400008);
         cpu.setInDelaySlot();
         simulate("j", 0x00100006);
-        assertDelaySlotRegistered(cpu);
+        assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x00400018, cpu);
     }
 
@@ -678,7 +678,7 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value1);
         cpu.setRegister($t2, value2);
         simulate(operator, $t1.number, $t2.number, 2);
-        assertNoDelaySlotRegistered(cpu);
+        assertNoRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0, cpu); // the one of the jump
     }
 
@@ -697,7 +697,7 @@ class BasicBranchExecutionTest {
         cpu.setInDelaySlot(0);
         cpu.setRegister($t1, value);
         simulate(operator, $t1.number, 2);
-        assertNoDelaySlotRegistered(cpu);
+        assertNoRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0, cpu); // the one of the jump
     }
 
@@ -712,7 +712,7 @@ class BasicBranchExecutionTest {
         cpu.setInDelaySlot(0);
         cpu.setRegister(FCCR, fccr);
         simulate(operator, 2);
-        assertNoDelaySlotRegistered(cpu);
+        assertNoRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0, cpu); // the one of the jump
     }
 
@@ -727,7 +727,7 @@ class BasicBranchExecutionTest {
         cpu.setInDelaySlot(0);
         cpu.setRegister(FCCR, fccr);
         simulate(operator, cc, 2);
-        assertNoDelaySlotRegistered(cpu);
+        assertNoRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0, cpu); // the one of the jump
     }
 }
