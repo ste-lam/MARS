@@ -44,30 +44,153 @@ class BasicBranchExecutionTest {
         Globals.getSettings().setBooleanSettingNonPersistent(DELAYED_BRANCHING_ENABLED, true);
     }
 
-    // equal
-    @Test
-    void beqTaken() throws Exception {
+    // operator | value1 | value2
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "beq | 0x00000005 | 0x00000005", // equal
+            "bne | 0x00000005 | 0x00000004", // greater, only the lowest bit differs
+            "bne | 0x00000004 | 0x00000005", // smaller, only the lowest bit differs
+            "bne | 0x00000005 | 0x80000005"  // only the highest bit differs
+    })
+    void branchOnTwoRegistersTaken(String operator, @Bits int value1, @Bits int value2) throws Exception {
         cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, 5);
-        cpu.setRegister($t2, 5);
-        simulate("beq", $t1.number, $t2.number, 2);
+        cpu.setRegister($t1, value1);
+        cpu.setRegister($t2, value2);
+        simulate(operator, $t1.number, $t2.number, 2);
         assertRegister(0x00400004, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertRegisteredTarget(0x0040000c, cpu);
     }
 
-    // value1 | value2
+    // operator | value1 | value2
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "0x00000005 | 0x00000004", // greater, only the lowest bit differs
-            "0x00000004 | 0x00000005", // smaller, only the lowest bit differs
-            "0x00000005 | 0x80000005"  // only the highest bit differs
+            "beq | 0x00000005 | 0x00000004", // greater, only the lowest bit differs
+            "beq | 0x00000004 | 0x00000005", // smaller, only the lowest bit differs
+            "beq | 0x00000005 | 0x80000005", // only the highest bit differs
+            "bne | 0x00000005 | 0x00000005"  // equal
     })
-    void beqNotTaken(@Bits int value1, @Bits int value2) throws Exception {
+    void branchOnTwoRegistersNotTaken(String operator, @Bits int value1, @Bits int value2) throws Exception {
         cpu.setRegister(PC, 0x00400004);
         cpu.setRegister($t1, value1);
         cpu.setRegister($t2, value2);
-        simulate("beq", $t1.number, $t2.number, 2);
+        simulate(operator, $t1.number, $t2.number, 2);
+        assertRegister(0x00400004, cpu, PC);
+        assertRegisteredDelaySlot(cpu);
+        assertNoRegisteredTarget(cpu);
+    }
+
+    // operator | value
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "bgez   | 0",           // equal
+            "bgez   | 1",           // smallest value above 0
+            "bgezal | 0",           // equal
+            "bgezal | 1",           // smallest value above 0
+            "bgtz   | 1",           // smallest value above 0
+            "blez   | -1",          // largest value below 0
+            "blez   | 0",           // equal
+            "blez   | -2147483648", // only the sign bit
+            "bltz   | -1",          // largest value below 0
+            "bltz   | -2147483648", // only the sign bit
+            "bltzal | -1",          // largest value below 0
+            "bltzal | -2147483648"  // only the sign bit
+    })
+    void branchOnOneRegisterTaken(String operator, int value) throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, value);
+        simulate(operator, $t1.number, 2);
+        assertRegister(0x00400004, cpu, PC);
+        assertRegisteredDelaySlot(cpu);
+        assertRegisteredTarget(0x0040000c, cpu);
+    }
+
+    // operator | value
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "bgez   | -1",          // largest value below 0
+            "bgez   | -2147483648", // only the sign bit
+            "bgezal | -1",          // largest value below 0
+            "bgezal | -2147483648", // only the sign bit
+            "bgtz   | -1",          // largest value below 0
+            "bgtz   | 0",           // equal
+            "bgtz   | -2147483648", // only the sign bit
+            "blez   | 1",           // smallest value above 0
+            "bltz   | 0",           // equal
+            "bltz   | 1",           // smallest value above 0
+            "bltzal | 0",           // equal
+            "bltzal | 1"            // smallest value above 0
+    })
+    void branchOnOneRegisterNotTaken(String operator, int value) throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister($t1, value);
+        simulate(operator, $t1.number, 2);
+        assertRegister(0x00400004, cpu, PC);
+        assertRegisteredDelaySlot(cpu);
+        assertNoRegisteredTarget(cpu);
+    }
+
+    // without a condition code FCC0 is used, the lowest bit
+    // operator | FCCR
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "bc1f | 0b11111110", // only FCC0 is 0
+            "bc1t | 0b00000001"  // only FCC0 is 1
+    })
+    void branchOnTheConditionCodeTaken(String operator, @Bits int fccr) throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister(FCCR, fccr);
+        simulate(operator, 2);
+        assertRegister(0x00400004, cpu, PC);
+        assertRegisteredDelaySlot(cpu);
+        assertRegisteredTarget(0x0040000c, cpu);
+    }
+
+    // without a condition code FCC0 is used, the lowest bit
+    // operator | FCCR
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "bc1f | 0b00000001", // only FCC0 is 1
+            "bc1t | 0b11111110"  // only FCC0 is 0
+    })
+    void branchOnTheConditionCodeNotTaken(String operator, @Bits int fccr) throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister(FCCR, fccr);
+        simulate(operator, 2);
+        assertRegister(0x00400004, cpu, PC);
+        assertRegisteredDelaySlot(cpu);
+        assertNoRegisteredTarget(cpu);
+    }
+
+    // operator | cc | FCCR
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "bc1f | 0 | 0b11111110", // smallest cc: only FCC0 is 0
+            "bc1f | 7 | 0b01111111", // largest cc: only FCC7 is 0
+            "bc1t | 0 | 0b00000001", // smallest cc: only FCC0 is 1
+            "bc1t | 7 | 0b10000000"  // largest cc: only FCC7 is 1
+    })
+    void branchOnANamedConditionCodeTaken(String operator, int cc, @Bits int fccr) throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister(FCCR, fccr);
+        simulate(operator, cc, 2);
+        assertRegister(0x00400004, cpu, PC);
+        assertRegisteredDelaySlot(cpu);
+        assertRegisteredTarget(0x0040000c, cpu);
+    }
+
+    // operator | cc | FCCR
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "bc1f | 0 | 0b00000001", // smallest cc: only FCC0 is 1
+            "bc1f | 7 | 0b10000000", // largest cc: only FCC7 is 1
+            "bc1t | 0 | 0b11111110", // smallest cc: only FCC0 is 0
+            "bc1t | 7 | 0b01111111"  // largest cc: only FCC7 is 0
+    })
+    void branchOnANamedConditionCodeNotTaken(String operator, int cc, @Bits int fccr) throws Exception {
+        cpu.setRegister(PC, 0x00400004);
+        cpu.setRegister(FCCR, fccr);
+        simulate(operator, cc, 2);
         assertRegister(0x00400004, cpu, PC);
         assertRegisteredDelaySlot(cpu);
         assertNoRegisteredTarget(cpu);
@@ -89,35 +212,6 @@ class BasicBranchExecutionTest {
         assertNoRegisteredDelaySlot(cpu);
     }
 
-    // value1 | value2
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "0x00000005 | 0x00000004", // greater, only the lowest bit differs
-            "0x00000004 | 0x00000005", // smaller, only the lowest bit differs
-            "0x00000005 | 0x80000005"  // only the highest bit differs
-    })
-    void bneTaken(@Bits int value1, @Bits int value2) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value1);
-        cpu.setRegister($t2, value2);
-        simulate("bne", $t1.number, $t2.number, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x0040000c, cpu);
-    }
-
-    // equal
-    @Test
-    void bneNotTaken() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, 5);
-        cpu.setRegister($t2, 5);
-        simulate("bne", $t1.number, $t2.number, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertNoRegisteredTarget(cpu);
-    }
-
     // the program continues with the next instruction, it is not in a delay slot
     @Test
     void bneNotTakenWithoutDelayedBranching() throws Exception {
@@ -130,34 +224,6 @@ class BasicBranchExecutionTest {
         assertNoRegisteredDelaySlot(cpu);
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {
-            0, // equal
-            1  // smallest value above 0
-    })
-    void bgezTaken(int value) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value);
-        simulate("bgez", $t1.number, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x0040000c, cpu);
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {
-            -1,         // largest value below 0
-            -2147483648 // only the sign bit
-    })
-    void bgezNotTaken(int value) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value);
-        simulate("bgez", $t1.number, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertNoRegisteredTarget(cpu);
-    }
-
     // taken
     @Test
     void bgezDoesNotLink() throws Exception {
@@ -166,34 +232,6 @@ class BasicBranchExecutionTest {
         cpu.setRegister($ra, 0xDEAD_BEEF);
         simulate("bgez", $t1.number, 2);
         assertRegister(0xDEAD_BEEF, cpu, $ra);
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {
-            0, // equal
-            1  // smallest value above 0
-    })
-    void bgezalTaken(int value) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value);
-        simulate("bgezal", $t1.number, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x0040000c, cpu);
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {
-            -1,         // largest value below 0
-            -2147483648 // only the sign bit
-    })
-    void bgezalNotTaken(int value) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value);
-        simulate("bgezal", $t1.number, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertNoRegisteredTarget(cpu);
     }
 
     // the return address is behind the delay slot
@@ -219,86 +257,6 @@ class BasicBranchExecutionTest {
         assertRegister(0x00400004, cpu, $ra);
     }
 
-    // smallest value above 0
-    @Test
-    void bgtzTaken() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, 1);
-        simulate("bgtz", $t1.number, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x0040000c, cpu);
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {
-            -1,         // largest value below 0
-            0,          // equal
-            -2147483648 // only the sign bit
-    })
-    void bgtzNotTaken(int value) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value);
-        simulate("bgtz", $t1.number, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertNoRegisteredTarget(cpu);
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {
-            -1,         // largest value below 0
-            0,          // equal
-            -2147483648 // only the sign bit
-    })
-    void blezTaken(int value) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value);
-        simulate("blez", $t1.number, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x0040000c, cpu);
-    }
-
-    // smallest value above 0
-    @Test
-    void blezNotTaken() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, 1);
-        simulate("blez", $t1.number, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertNoRegisteredTarget(cpu);
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {
-            -1,         // largest value below 0
-            -2147483648 // only the sign bit
-    })
-    void bltzTaken(int value) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value);
-        simulate("bltz", $t1.number, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x0040000c, cpu);
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {
-            0, // equal
-            1  // smallest value above 0
-    })
-    void bltzNotTaken(int value) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value);
-        simulate("bltz", $t1.number, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertNoRegisteredTarget(cpu);
-    }
-
     // taken
     @Test
     void bltzDoesNotLink() throws Exception {
@@ -307,34 +265,6 @@ class BasicBranchExecutionTest {
         cpu.setRegister($ra, 0xDEAD_BEEF);
         simulate("bltz", $t1.number, 2);
         assertRegister(0xDEAD_BEEF, cpu, $ra);
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {
-            -1,         // largest value below 0
-            -2147483648 // only the sign bit
-    })
-    void bltzalTaken(int value) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value);
-        simulate("bltzal", $t1.number, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x0040000c, cpu);
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {
-            0, // equal
-            1  // smallest value above 0
-    })
-    void bltzalNotTaken(int value) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister($t1, value);
-        simulate("bltzal", $t1.number, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertNoRegisteredTarget(cpu);
     }
 
     // the return address is behind the delay slot
@@ -348,114 +278,6 @@ class BasicBranchExecutionTest {
         cpu.setRegister($t1, value);
         simulate("bltzal", $t1.number, 2);
         assertRegister(0x00400008, cpu, $ra);
-    }
-
-    // without a condition code FCC0 is used, the lowest bit
-    // only FCC0 is 0
-    @Test
-    void bc1fTaken() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister(FCCR, 0b11111110);
-        simulate("bc1f", 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x0040000c, cpu);
-    }
-
-    // without a condition code FCC0 is used, the lowest bit
-    // only FCC0 is 1
-    @Test
-    void bc1fNotTaken() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister(FCCR, 0b00000001);
-        simulate("bc1f", 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertNoRegisteredTarget(cpu);
-    }
-
-    // cc | FCCR
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "0 | 0b11111110", // smallest cc: only FCC0 is 0
-            "7 | 0b01111111"  // largest cc: only FCC7 is 0
-    })
-    void bc1fNamedConditionCodeTaken(int cc, @Bits int fccr) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister(FCCR, fccr);
-        simulate("bc1f", cc, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x0040000c, cpu);
-    }
-
-    // cc | FCCR
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "0 | 0b00000001", // smallest cc: only FCC0 is 1
-            "7 | 0b10000000"  // largest cc: only FCC7 is 1
-    })
-    void bc1fNamedConditionCodeNotTaken(int cc, @Bits int fccr) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister(FCCR, fccr);
-        simulate("bc1f", cc, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertNoRegisteredTarget(cpu);
-    }
-
-    // without a condition code FCC0 is used, the lowest bit
-    // only FCC0 is 1
-    @Test
-    void bc1tTaken() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister(FCCR, 0b00000001);
-        simulate("bc1t", 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x0040000c, cpu);
-    }
-
-    // without a condition code FCC0 is used, the lowest bit
-    // only FCC0 is 0
-    @Test
-    void bc1tNotTaken() throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister(FCCR, 0b11111110);
-        simulate("bc1t", 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertNoRegisteredTarget(cpu);
-    }
-
-    // cc | FCCR
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "0 | 0b00000001", // smallest cc: only FCC0 is 1
-            "7 | 0b10000000"  // largest cc: only FCC7 is 1
-    })
-    void bc1tNamedConditionCodeTaken(int cc, @Bits int fccr) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister(FCCR, fccr);
-        simulate("bc1t", cc, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertRegisteredTarget(0x0040000c, cpu);
-    }
-
-    // cc | FCCR
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "0 | 0b11111110", // smallest cc: only FCC0 is 0
-            "7 | 0b01111111"  // largest cc: only FCC7 is 0
-    })
-    void bc1tNamedConditionCodeNotTaken(int cc, @Bits int fccr) throws Exception {
-        cpu.setRegister(PC, 0x00400004);
-        cpu.setRegister(FCCR, fccr);
-        simulate("bc1t", cc, 2);
-        assertRegister(0x00400004, cpu, PC);
-        assertRegisteredDelaySlot(cpu);
-        assertNoRegisteredTarget(cpu);
     }
 
     // target | pc | instr_index
