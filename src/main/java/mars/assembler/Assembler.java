@@ -179,6 +179,8 @@
     **/
       public List<ProgramStatement> assemble(List<MIPSprogram> tokenizedProgramFiles, boolean extendedAssemblerEnabled,
        	boolean warningsAreErrors) throws ProcessingException {
+         final EnumSet<ParseOption> parseOptions = extendedAssemblerEnabled 
+                 ? EnumSet.of(ParseOption.EXTENDED_ASSEMBLER) : EnumSet.noneOf(ParseOption.class);
       	
          if (tokenizedProgramFiles == null || tokenizedProgramFiles.size() == 0)
             return null;
@@ -237,8 +239,8 @@
                }           	
                this.parseLine(parsedList, tokenList.get(i),
                   sourceLineList.get(i).getSource(), 
-                  sourceLineList.get(i).getLineNumber(), 
-                  extendedAssemblerEnabled, false);
+                  sourceLineList.get(i).getLineNumber(),
+                  parseOptions);
             }
             if (inMacroSegment) {
                errors.add(new ErrorMessage(fileCurrentlyBeingAssembled,
@@ -412,11 +414,12 @@
     * @param tokenList
     * @param source
     * @param sourceLineNumber
-    * @param extendedAssemblerEnabled
-    * @param allowRawAddressing
+    * @param parseOptions
     */
       private void parseLine(List<ProgramStatement> statements, TokenList tokenList, String source,
-       	int sourceLineNumber, boolean extendedAssemblerEnabled, boolean allowRawAddressing) {
+       	int sourceLineNumber, EnumSet<ParseOption> parseOptions) {
+         final boolean extendedAssemblerEnabled = parseOptions.contains(ParseOption.EXTENDED_ASSEMBLER);
+         final boolean allowRawAddressing = parseOptions.contains(ParseOption.RAW_ADDRESSING);
       
          TokenList tokens = this.stripComment(tokenList);
       
@@ -492,7 +495,7 @@
                
                   // recursively parse lines of expanded macro
                   parseLine(statements, tokenList2, "<" + (i-macro.getFromLine()+macro.getOriginalFromLine()) + "> "
-                     + substituted.trim(), sourceLineNumber, extendedAssemblerEnabled, allowRawAddressing);
+                     + substituted.trim(), sourceLineNumber, parseOptions);
                }
                macroPool.popFromCallStack();
             }
@@ -593,7 +596,7 @@
          }
 
          TokenList newTokenList = new Tokenizer().tokenizeLine(sourceLineNumber, instruction, errorList, false);
-         parseLine(ret, newTokenList, first ? source : "", sourceLineNumber, false, true);
+         parseLine(ret, newTokenList, first ? source : "", sourceLineNumber, EnumSet.of(ParseOption.RAW_ADDRESSING));
 
          first = false;
       }
@@ -1530,4 +1533,9 @@
          }
       
       }
+
+   private enum ParseOption {
+      EXTENDED_ASSEMBLER,
+      RAW_ADDRESSING,
    }
+}
