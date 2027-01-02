@@ -72,11 +72,11 @@ public class DelayedBranch {
 	private static final int REGISTERED_NO_TARGET  = 3;
 	private static final int TRIGGERED_NO_TARGET  = 4;
 	
-	static class State {
+	static class Snapshot {
 		private final int state;
 		private final int branchTargetAddress;
 
-		private State(int state, int branchTargetAddress) {
+		private Snapshot(int state, int branchTargetAddress) {
 			this.state = state;
 			this.branchTargetAddress = branchTargetAddress;
 		}
@@ -87,7 +87,7 @@ public class DelayedBranch {
 	private static int branchTargetAddress = 0;
 	
 	// the last recorded State
-	private static State cache = null; 
+	private static Snapshot cache = null; 
 
 
 	/**
@@ -162,21 +162,21 @@ public class DelayedBranch {
 	/**
 	 *  Restore the state that an instruction started with, when that instruction is undone.
 	 *
-	 *  @param oldState the State to restore
+	 *  @param snapshot the State to restore
 	 */
-	static void restore(State oldState) {
-		Objects.requireNonNull(oldState);
-		cache = oldState;
-		state = oldState.state;
-		branchTargetAddress = oldState.branchTargetAddress;
+	static void restore(Snapshot snapshot) {
+		Objects.requireNonNull(snapshot);
+		cache = snapshot;
+		state = snapshot.state;
+		branchTargetAddress = snapshot.branchTargetAddress;
 	}
 
 	/**
-	 *  Record the state, to restore it with restore(State) when the instruction that starts now is undone.
+	 * Record the state, to restore it with {@link #restore(Snapshot)} when the instruction that starts now is undone.
 	 */
-	static State record() {
+	static Snapshot snapshot() {
 		if (cacheIsDirty())
-			cache = new State(state, branchTargetAddress);
+			cache = new Snapshot(state, branchTargetAddress);
 		return cache;
 	}
 

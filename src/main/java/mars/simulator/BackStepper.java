@@ -64,7 +64,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       private Thread simulatorThread;
       private int instructionNumber;
       private int instructionPC;
-      private DelayedBranch.State instructionDelayedBranchState;
+      private DelayedBranch.Snapshot instructionDelayedBranchSnapshot;
       private boolean instructionRecorded;
    	
    	// One can argue using java.util.Stack, given its clumsy implementation.
@@ -133,7 +133,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
             */
                if (step.pc != NOT_PC_VALUE) {
                   RegisterFile.setProgramCounter(step.pc);
-                  DelayedBranch.restore(step.delayedBranchState);
+                  DelayedBranch.restore(step.delayedBranchSnapshot);
                }
                try {
                   switch (step.action) {
@@ -191,7 +191,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
          simulatorThread = Thread.currentThread();
          instructionNumber++;
          instructionPC = pc;
-         instructionDelayedBranchState = DelayedBranch.record();
+         instructionDelayedBranchSnapshot = DelayedBranch.snapshot();
          instructionRecorded = false;
       }
    
@@ -346,7 +346,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
          private int instruction; // number of the instruction whose action is being "undone" here
          private int param1;  // first parameter required by that action
          private int param2;  // optional second parameter required by that action
-         private DelayedBranch.State delayedBranchState; // the recorded DelayedBranch state
+         private DelayedBranch.Snapshot delayedBranchSnapshot; // the recorded DelayedBranch state
       }
    	
    	// *****************************************************************************
@@ -393,7 +393,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
             step.instruction = instructionNumber;
             step.param1 = parm1;
             step.param2 = parm2;
-            step.delayedBranchState = instructionDelayedBranchState;
+            step.delayedBranchSnapshot = instructionDelayedBranchSnapshot;
          }
       	
          // For changes not made by an instruction, such as the user editing a memory or register value
@@ -401,14 +401,14 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           private synchronized void pushExternal(int act, int parm1, int parm2) {
             BackStep latest = empty() ? null : peek();
             int instruction = (latest == null) ? instructionNumber : latest.instruction;
-            DelayedBranch.State delayedBranchState = latest == null ? null : latest.delayedBranchState;
+            DelayedBranch.Snapshot delayedBranchSnapshot = latest == null ? null : latest.delayedBranchSnapshot;
             BackStep step = advance();
             step.action = act;
             step.pc = NOT_PC_VALUE;
             step.instruction = instruction;
             step.param1 = parm1;
             step.param2 = parm2;
-            step.delayedBranchState = delayedBranchState;
+            step.delayedBranchSnapshot = delayedBranchSnapshot;
          }
       	
          // The top moves up one.  If the stack is full, this replaces the oldest entry (goodbye!)
