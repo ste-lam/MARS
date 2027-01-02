@@ -240,7 +240,7 @@
                this.parseLine(parsedList, tokenList.get(i),
                   sourceLineList.get(i).getSource(), 
                   sourceLineList.get(i).getLineNumber(),
-                  parseOptions);
+                  parseOptions, errors);
             }
             if (inMacroSegment) {
                errors.add(new ErrorMessage(fileCurrentlyBeingAssembled,
@@ -415,9 +415,10 @@
     * @param source
     * @param sourceLineNumber
     * @param parseOptions
+    * @param errorList
     */
       private void parseLine(List<ProgramStatement> statements, TokenList tokenList, String source,
-       	int sourceLineNumber, EnumSet<ParseOption> parseOptions) {
+       	int sourceLineNumber, EnumSet<ParseOption> parseOptions, ErrorList errorList) {
          final boolean extendedAssemblerEnabled = parseOptions.contains(ParseOption.EXTENDED_ASSEMBLER);
          final boolean allowRawAddressing = parseOptions.contains(ParseOption.RAW_ADDRESSING);
       
@@ -463,7 +464,7 @@
          // get unique id for this expansion
             int counter = macroPool.getNextCounter();
             if (macroPool.pushOnCallStack(token)) {
-               errors.add(new ErrorMessage(fileCurrentlyBeingAssembled, tokens.get(0)
+               errorList.add(new ErrorMessage(fileCurrentlyBeingAssembled, tokens.get(0)
                   .getSourceLine(), 0, "Detected a macro expansion loop (recursive reference). "));
             } 
             else {
@@ -484,9 +485,9 @@
 
                for (int i = macro.getFromLine() + 1; i < macro.getToLine(); i++) {
                  
-                  String substituted = macro.getSubstitutedLine(i, tokens, counter, errors);
+                  String substituted = macro.getSubstitutedLine(i, tokens, counter, errorList);
                   TokenList tokenList2 = fileCurrentlyBeingAssembled.getTokenizer().tokenizeLine(
-                     i, substituted, errors);
+                     i, substituted, errorList);
                
                   // If token list getProcessedLine() is not empty, then .eqv was performed and it contains the modified source.
                	// Put it into the line to be parsed, so it will be displayed properly in text segment display. DPS 23 Jan 2013
@@ -495,7 +496,7 @@
                
                   // recursively parse lines of expanded macro
                   parseLine(statements, tokenList2, "<" + (i-macro.getFromLine()+macro.getOriginalFromLine()) + "> "
-                     + substituted.trim(), sourceLineNumber, parseOptions);
+                     + substituted.trim(), sourceLineNumber, parseOptions, errorList);
                }
                macroPool.popFromCallStack();
             }
@@ -514,7 +515,7 @@
       // so this will catch anything, including a misspelling of a valid directive (which is
       // a nice thing to do).
          if (tokenType == TokenTypes.IDENTIFIER && token.getValue().charAt(0) == '.') {
-            errors.add(new ErrorMessage(ErrorMessage.WARNING, token.getSourceMIPSprogram(), token
+            errorList.add(new ErrorMessage(ErrorMessage.WARNING, token.getSourceMIPSprogram(), token
                .getSourceLine(), token.getStartPos(), "MARS does not recognize the "
                + token.getValue() + " directive.  Ignored."));
             return;
@@ -552,12 +553,12 @@
             final boolean matched = inst != null;
             if (! matched) {
                inst = instrMatches.get(0);
-               OperandFormat.tokenOperandMatch(tokens, inst, allowRawAddressing, errors);
+               OperandFormat.tokenOperandMatch(tokens, inst, allowRawAddressing, errorList);
             }
          // Here's the place to flag use of extended (pseudo) instructions
          // when setting disabled.
             if (inst instanceof ExtendedInstruction && !extendedAssemblerEnabled) {
-               errors.add(new ErrorMessage(token.getSourceMIPSprogram(), token.getSourceLine(),
+               errorList.add(new ErrorMessage(token.getSourceMIPSprogram(), token.getSourceLine(),
                   token.getStartPos(),
                   "Extended (pseudo) instruction or format not permitted.  See Settings."));
             }
@@ -596,7 +597,7 @@
          }
 
          TokenList newTokenList = new Tokenizer().tokenizeLine(sourceLineNumber, instruction, errorList, false);
-         parseLine(ret, newTokenList, first ? source : "", sourceLineNumber, EnumSet.of(ParseOption.RAW_ADDRESSING));
+         parseLine(ret, newTokenList, first ? source : "", sourceLineNumber, EnumSet.of(ParseOption.RAW_ADDRESSING), errorList);
 
          first = false;
       }
